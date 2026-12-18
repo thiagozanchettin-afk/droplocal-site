@@ -134,13 +134,22 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
 .step .n{font-size:44px;opacity:.35}
 .feat:hover .ic{transform:rotate(-6deg) scale(1.06)}
 .feat .ic{transition:transform .2s}
+.shot{margin-top:48px;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.12);
+ box-shadow:0 40px 120px rgba(255,61,110,.18),0 20px 60px rgba(0,0,0,.5);background:#0b1020;position:relative}
+.shot:before{content:"";position:absolute;inset:-1px;border-radius:20px;padding:1px;background:linear-gradient(135deg,rgba(255,138,0,.6),rgba(255,61,110,.2),transparent 60%);
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.shot .bar{display:flex;align-items:center;gap:7px;padding:12px 16px;background:#141a2e;border-bottom:1px solid rgba(255,255,255,.06)}
+.shot .bar i{width:11px;height:11px;border-radius:50%;background:#2b3350}
+.shot .bar i:first-child{background:#ff5f57}.shot .bar i:nth-child(2){background:#febc2e}.shot .bar i:nth-child(3){background:#28c840}
+.shot .bar span{margin:0 auto;font-size:12px;color:#98a2b3;background:#0b1020;padding:5px 18px;border-radius:8px}
+.shot img{display:block;width:100%;height:auto}
 </style>
 </head>
 <body>
 
 <nav id="nav"><div class="wrap">
   <a href="#" class="logo"><img src="logo.svg" width="34" height="34" alt=""><span class="wm">drop<span class="g">local</span></span></a>
-  <div class="links"><a href="#como">Como funciona</a><a href="#vantagens">Vantagens</a><a href="#faq">Dúvidas</a></div>
+  <div class="links"><a href="#como">Como funciona</a><a href="#app">O app</a><a href="#vantagens">Vantagens</a><a href="#faq">Dúvidas</a></div>
   <a href="app/" class="btn btn-p">Entrar</a>
 </div></nav>
 
@@ -191,6 +200,20 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11h5M11 8.5v5"/></svg></div><div class="n g">01</div></div><h3>A gente encontra</h3><p>Cruzamos o catálogo das lojas da sua cidade com os produtos mais vendidos do marketplace e mostramos onde tem margem.</p></div>
     <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></div><div class="n g">02</div></div><h3>Você anuncia</h3><p>Cada produto vira anúncio com preço já calculado: custo, comissão, frete e imposto. Se não der lucro, não entra.</p></div>
     <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M9.5 13.5l2 2 3.5-4"/></svg></div><div class="n g">03</div></div><h3>Vendeu? Compra.</h3><p>O pedido aparece no app com foto, código de barras e corredor. Você passa na loja, embala e despacha.</p></div>
+  </div>
+</section>
+
+<section id="app" style="padding-top:20px">
+  <div class="wrap center rv">
+    <span class="eyebrow g">Por dentro</span>
+    <h2>Tudo num painel só.</h2>
+    <p class="sub">Custo na loja, menor preço do marketplace, preço sugerido e lucro garantido de cada produto. Um clique para ativar a venda.</p>
+  </div>
+  <div class="wrap rv">
+    <div class="shot">
+      <div class="bar"><i></i><i></i><i></i><span>droplocal.com.br/app</span></div>
+      <img src="app_vitrine.webp" alt="Tela da vitrine do app DropLocal" width="1568" height="662" loading="lazy">
+    </div>
   </div>
 </section>
 
