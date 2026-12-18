@@ -120,6 +120,20 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
  section{padding:80px 0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+.sv{width:24px;height:24px;display:block}
+.feat .ic .sv{width:24px;height:24px}
+.c3 .ic .sv{width:20px;height:20px}
+.ph{color:#ff5a36}
+.ph .big{width:64px;height:64px;stroke-width:1.4}
+.ic{box-shadow:0 8px 20px rgba(255,61,110,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.stp{display:flex;align-items:center;justify-content:space-between}
+.ic2{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff;
+ background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.14);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.ic2 .sv{width:26px;height:26px;color:#ffb38a}
+.step .n{font-size:44px;opacity:.35}
+.feat:hover .ic{transform:rotate(-6deg) scale(1.06)}
+.feat .ic{transition:transform .2s}
 </style>
 </head>
 <body>
@@ -149,7 +163,7 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     </div>
     <div class="mock" aria-hidden="true">
       <div class="card c1">
-        <div class="ph">🧴</div>
+        <div class="ph"><svg class="sv big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3h4v3h-4zM9 6h6l2 4v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V10l2-4z"/><path d="M7 13h10"/></svg></div>
         <h4>Água Sanitária 5 L</h4>
         <div class="row"><span>Custo na loja</span><b>R$ 14,78</b></div>
         <div class="row"><span>Menor preço no marketplace</span><b>R$ 34,53</b></div>
@@ -157,12 +171,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
         <span class="tag">Mais barato que todos</span>
       </div>
       <div class="card c2">
-        <div class="ph" style="height:110px;font-size:48px;background:linear-gradient(135deg,#eef4ff,#f4ebff)">🥫</div>
+        <div class="ph" style="height:110px;background:linear-gradient(135deg,#eef4ff,#f4ebff);color:#6b5bff"><svg class="sv big" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></div>
         <h4>Novo pedido!</h4>
         <div class="row"><span>Comprar na loja</span><b>1 un.</b></div>
         <div class="row"><span>Etapa</span><b style="color:#ff5a36">Embalar</b></div>
       </div>
-      <div class="card c3"><div class="ic">↓</div><div><small>Lucro garantido</small><b>em todo anúncio</b></div></div>
+      <div class="card c3"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 12l6 6 6-6"/></svg></div><div><small>Lucro garantido</small><b>em todo anúncio</b></div></div>
     </div>
   </div>
 </header>
@@ -174,9 +188,9 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <p class="sub">O DropLocal faz a parte chata: encontra os produtos, calcula o preço com lucro e cuida dos anúncios.</p>
   </div>
   <div class="wrap steps">
-    <div class="step rv"><div class="n g">01</div><h3>A gente encontra</h3><p>Cruzamos o catálogo das lojas da sua cidade com os produtos mais vendidos do marketplace e mostramos onde tem margem.</p></div>
-    <div class="step rv"><div class="n g">02</div><h3>Você anuncia</h3><p>Cada produto vira anúncio com preço já calculado: custo, comissão, frete e imposto. Se não der lucro, não entra.</p></div>
-    <div class="step rv"><div class="n g">03</div><h3>Vendeu? Compra.</h3><p>O pedido aparece no app com foto, código de barras e corredor. Você passa na loja, embala e despacha.</p></div>
+    <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/><path d="M8.5 11h5M11 8.5v5"/></svg></div><div class="n g">01</div></div><h3>A gente encontra</h3><p>Cruzamos o catálogo das lojas da sua cidade com os produtos mais vendidos do marketplace e mostramos onde tem margem.</p></div>
+    <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></div><div class="n g">02</div></div><h3>Você anuncia</h3><p>Cada produto vira anúncio com preço já calculado: custo, comissão, frete e imposto. Se não der lucro, não entra.</p></div>
+    <div class="step rv"><div class="stp"><div class="ic2"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M9.5 13.5l2 2 3.5-4"/></svg></div><div class="n g">03</div></div><h3>Vendeu? Compra.</h3><p>O pedido aparece no app com foto, código de barras e corredor. Você passa na loja, embala e despacha.</p></div>
   </div>
 </section>
 
@@ -187,12 +201,12 @@ footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:2
     <p class="sub">Sem capital parado, sem galpão, sem esperar container da China.</p>
   </div>
   <div class="wrap feats">
-    <div class="feat rv"><div class="ic">💸</div><h3>Lucro garantido</h3><p>O preço é recalculado todo dia. Se o custo na loja subir, o anúncio se ajusta ou é pausado sozinho.</p></div>
-    <div class="feat rv"><div class="ic">📍</div><h3>Estoque da sua cidade</h3><p>Produtos de lojas e atacados perto de você. Entrega rápida, sem importação e sem taxa.</p></div>
-    <div class="feat rv"><div class="ic">📸</div><h3>Foto e código de barras</h3><p>Na hora de comprar, o app mostra a foto, a marca e o EAN. Fica fácil achar na prateleira.</p></div>
-    <div class="feat rv"><div class="ic">⚡</div><h3>Milhares de anúncios</h3><p>Cadastro em massa: você aprova e o app publica. Ative só o que quiser vender.</p></div>
-    <div class="feat rv"><div class="ic">📦</div><h3>Pedidos organizados</h3><p>Comprado, embalado, postado. Cada pedido com sua etapa, para nada ficar para trás.</p></div>
-    <div class="feat rv"><div class="ic">🔒</div><h3>Seguro e privado</h3><p>Acesso com usuário e senha, bloqueio contra tentativas e seus dados guardados na sua própria conta.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h3>Lucro garantido</h3><p>O preço é recalculado todo dia. Se o custo na loja subir, o anúncio se ajusta ou é pausado sozinho.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div><h3>Estoque da sua cidade</h3><p>Produtos de lojas e atacados perto de você. Entrega rápida, sem importação e sem taxa.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 8v8M11 8v8M14 8v8M17 8v8"/></svg></div><h3>Foto e código de barras</h3><p>Na hora de comprar, o app mostra a foto, a marca e o EAN. Fica fácil achar na prateleira.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/></svg></div><h3>Milhares de anúncios</h3><p>Cadastro em massa: você aprova e o app publica. Ative só o que quiser vender.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/><path d="M15.5 16.5l1.5 1.5 3-3" /></svg></div><h3>Pedidos organizados</h3><p>Comprado, embalado, postado. Cada pedido com sua etapa, para nada ficar para trás.</p></div>
+    <div class="feat rv"><div class="ic"><svg class="sv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></div><h3>Seguro e privado</h3><p>Acesso com usuário e senha, bloqueio contra tentativas e seus dados guardados na sua própria conta.</p></div>
   </div>
 </section>
 
