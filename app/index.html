@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BocnyZZwJLX6QSO7cHgPqDOVcuFmUlMV/f/kyELdzGQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://script.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Dgy6/Ei/hVWj7yP8McpPVTu2HcN7z4ogBMMZor13lnw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://script.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DropLocal — App</title>
 <meta name="description" content="DropLocal — venda o que está na prateleira da sua cidade.">
@@ -21,6 +21,6 @@
 <iframe src="https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec"
         title="DropLocal" allow="clipboard-write"></iframe>
 <div id="aviso">Não carregou? <a href="https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec" target="_top" rel="noopener">Abrir o app direto</a></div>
-<script>setTimeout(function(){document.getElementById('aviso').style.display='block'},8000)</script>
+<script>var ok=0;document.querySelector('iframe').addEventListener('load',function(){ok=1});setTimeout(function(){if(!ok)document.getElementById('aviso').style.display='block'},10000)</script>
 </body>
 </html>
