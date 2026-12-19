@@ -285,7 +285,7 @@ var MODO_INICIAL="cadastro";
    conversa direto com a API JSON (doPost) do Google Apps Script. */
 (function () {
   if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) return;
-  var API_URL = 'https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec';
+  var API_URL = 'https://droplocal-api-945670094623.us-east1.run.app/api';
   function makeRunner(okFn, errFn) {
     var api = {
       withSuccessHandler: function (fn) { return makeRunner(fn, errFn); },
@@ -1166,10 +1166,10 @@ function tOrquestrador(){
   let h=`<div class="pg-head"><div><h2>Orquestrador de Sincronismos</h2><p>Acompanhe ao vivo os dois motores na nuvem: <b>1) Fornecedores → Vitrine</b> e <b>2) API Mercado Livre → Selecionados</b>.</p></div>
    ${podeAdm?`<button class="btn pri" style="flex:0 0 auto;padding:10px 16px" onclick="acionaOrq('completo',this)">⚡ Rodar rodada completa agora</button>`:''}</div>
   <div class="alerta-topo" style="background:${atrasado?'#fff7e6':'#e8f7ee'};border-color:${atrasado?'#fcd9a8':'#a6e3be'};color:${atrasado?'#92400e':'#166534'}">
-   <span>☁️ <b>100% na Nuvem (Google Apps Script) — 0% dependência do seu PC.</b> ${atrasado
-     ?`Última atualização há <b>${ageMin} min</b>. Confira se os 3 acionadores (<code>roboRapido</code> 30m, <code>roboDiarioA</code> 5h, <code>roboDiarioB</code> 6h) estão ativos no Apps Script.`
+   <span>☁️ <b>100% na Nuvem (${O.ambiente==='cloud-run'?'Google Cloud Run + PostgreSQL':'Google Apps Script'}) — 0% dependência do seu PC.</b> ${atrasado
+     ?`Última atualização há <b>${ageMin} min</b>. Confira se os 3 agendamentos (30m, 5h, 6h) estão ativos no Cloud Scheduler.`
      :`Rodando em dia (último pulso em <b>${dt(D.gerado)}</b>). Seu PC pode ficar desligado.`}</span>
-   ${atrasado?'<a class="btn" style="flex:0 0 auto;text-decoration:none;background:#b45309;color:#fff;border-color:#b45309" href="https://script.google.com/home/projects/1HQT0bsNN3eYJCATU7xAUC1hqXVx64vNyKMHW-HnsUifwkiZ6g9Ir2XXN/triggers" target="_blank">Abrir Acionadores ↗</a>':''}
+   ${atrasado?'<a class="btn" style="flex:0 0 auto;text-decoration:none;background:#b45309;color:#fff;border-color:#b45309" href="https://console.cloud.google.com/cloudscheduler?project=project-5cd48cd7-ff6f-4ad9-9de" target="_blank">Abrir Cloud Scheduler ↗</a>':''}
   </div>
   <div class="orq-grid">
    <div class="funil-card">
