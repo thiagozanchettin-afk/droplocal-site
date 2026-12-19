@@ -247,6 +247,15 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .forn-row .fn-btn{padding:4px 9px;font-size:11.5px;border-radius:8px;border:1px solid var(--li);background:#fff;color:var(--tx);font-weight:700;cursor:pointer}
 .forn-row .fn-btn:hover{border-color:var(--pri);color:var(--pri)}
 .forn-row .fn-btn:disabled{opacity:.5;cursor:wait}
+.ped-calc{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid var(--li)}
+.ped-calc label{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--tx)}
+.ped-calc input{width:96px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font:700 14px inherit;background:#fff;color:var(--tx)}
+.ped-calc .ganho{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
+.ped-calc .ganho.ok{background:var(--okb);color:#067647}
+.ped-calc .ganho.er{background:var(--erb);color:var(--er)}
+.ped-calc .ganho.mu{background:#eef2f6;color:var(--mu)}
+.ped-docs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf7;border:1px solid #f2e4c4}
+.ped-docs .btn{flex:0 0 auto;padding:7px 12px;font-size:12.5px;text-decoration:none}
 @media(max-width:1050px){.funil-grid,.orq-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.fn-bar{width:100%!important;padding:12px 14px}.fn-bar .fn-n{font-size:19px}}
 </style>
@@ -282,10 +291,11 @@ try{window.top.postMessage('droplocal-ok','*')}catch(e){}
 <script>
 var MODO_INICIAL="cadastro";
 /* Adaptador nativo: quando aberto direto em droplocal.com.br/app ou /cadastro (sem iframe do Google Apps Script e sem banner!),
-   conversa direto com a API JSON (doPost) do Google Apps Script. */
+   conversa direto com a API JSON do Google Cloud Run. */
+var API_BASE = 'https://droplocal-api-945670094623.us-east1.run.app';
 (function () {
   if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) return;
-  var API_URL = 'https://droplocal-api-945670094623.us-east1.run.app/api';
+  var API_URL = API_BASE + '/api';
   function makeRunner(okFn, errFn) {
     var api = {
       withSuccessHandler: function (fn) { return makeRunner(fn, errFn); },
@@ -326,7 +336,7 @@ document.addEventListener('click',e=>{if(innerWidth<=900&&e.target.closest&&e.ta
 let D=null, E={}, ABA='painel', LIM=48, EU=null, PEND_USU=0;
 let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return ''}})();
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
-const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'abertos',pedOrig:'todos',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
+const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
 const fornDe=v=>{if(v&&v.fornecedor)return v.fornecedor;const s=String(v&&v.sku||'');if(s.startsWith('ATC-'))return 'Atacadão';if(s.startsWith('FST-'))return 'Festval';if(s.startsWith('CBS-'))return 'Cobasi';return "Sam's Club"};
 const fornsLista=L=>[...new Set((L||[]).map(fornDe))].sort();
 const CATS_ALC={MLB1405:1,MLB194799:1,MLB194809:1,MLB278020:1,MLB269510:1,MLB1416:1,MLB194810:1,MLB194826:1,MLB277634:1,MLB270411:1,MLB277938:1,MLB270404:1,MLB269584:1,MLB194811:1,MLB264310:1,MLB278125:1};
@@ -397,11 +407,33 @@ function grava(pares){
 
 /* ---------- pedidos ---------- */
 const kP=p=>'p:'+p.id+':'+p.item;
-const PODE={dono:'vapn',admin:'vapn',operador:'pn',consulta:''};
+const kC=p=>'c:'+p.id+':'+p.item;
+const PODE={dono:'vapnc',admin:'vapnc',operador:'pnc',consulta:''};
 function pode(t){return EU&&(PODE[EU.nivel]||'').includes(t)}
 function etapa(p){return E[kP(p)]||''}
-function aberto(p){return p.status==='paid' && !['delivered','shipped','cancelled','not_delivered'].includes(p.envio_status) && etapa(p)!=='postado'}
+function custoPago(p){const v=E[kC(p)];if(v==null||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n}
+function fasePedido(p){
+  if(p.status==='cancelled'||p.envio_status==='cancelled')return 'cancelados';
+  if(p.envio_status==='delivered')return 'entregues';
+  if(p.envio_status==='shipped'||etapa(p)==='postado')return 'transporte';
+  if(etapa(p)==='comprado'||etapa(p)==='embalado')return 'despachar';
+  return 'comprar';
+}
+function aberto(p){const f=fasePedido(p);return p.status==='paid'&&(f==='comprar'||f==='despachar')}
 function abertos(){return (D.pedidos||[]).filter(aberto)}
+function calcGanhoPed(p,custoUn){
+  const bruto=(p.qtd||1)*(p.preco_un||0);
+  const com=p.comissao_un!=null?p.comissao_un*(p.qtd||1):bruto*0.14;
+  const frete=p.frete_vendedor!=null?p.frete_vendedor:0;
+  const imp=bruto*0.06, emb=1.50;
+  const liquidoSemCusto=bruto-com-frete-imp-emb;
+  if(custoUn==null||isNaN(custoUn))return {bruto,com,frete,imp,emb,liquidoSemCusto,lucro:null,margem:null};
+  const lucro=liquidoSemCusto-custoUn*(p.qtd||1);
+  return {bruto,com,frete,imp,emb,liquidoSemCusto,lucro,margem:bruto>0?lucro/bruto:0};
+}
+function urlDoc(tipo,docId,dl){
+  return API_BASE+'/doc/'+tipo+'/'+encodeURIComponent(docId)+'?token='+encodeURIComponent(TOKEN)+(dl?'&download=1':'');
+}
 
 function ehAtivoReal(v){return !!(v&&v.pub&&v.pub.status==='active'&&!v.pub.sonda)}
 function extraiQtds(txt){
@@ -601,50 +633,186 @@ function tPainel(){
 }
 
 function tPedidos(){
-  const base=(F.ped==='abertos'?abertos():(D.pedidos||[]));
+  const todos=D.pedidos||[];
   const orig=F.pedOrig||'todos';
-  const L=base.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):true);
-  let h=`<div class="pg-head"><div><h2>Pedidos</h2><p>Vendas pagas do Mercado Livre e etapas até a postagem.</p></div></div>
-  <div class="barra-card"><div class="barra"><select onchange="F.ped=this.value;desenha()">
-    <option value="abertos"${F.ped==='abertos'?' selected':''}>Em aberto (para enviar)</option>
-    <option value="todos"${F.ped==='todos'?' selected':''}>Todos dos últimos 45 dias</option></select>
+  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):true);
+  const grp={comprar:[],despachar:[],transporte:[],entregues:[],cancelados:[]};
+  filOrig.forEach(p=>grp[fasePedido(p)].push(p));
+  let aba=F.ped;
+  if(!aba||aba==='abertos'||aba==='todos'||!grp[aba]){
+    aba=grp.comprar.length?'comprar':grp.despachar.length?'despachar':grp.transporte.length?'transporte':'entregues';
+    F.ped=aba;
+  }
+  const L=grp[aba]||[];
+  const fatEnt=grp.entregues.reduce((a,p)=>a+(p.qtd||1)*(p.preco_un||0),0);
+  const entComCusto=grp.entregues.filter(p=>custoPago(p)!=null);
+  const lucEnt=entComCusto.reduce((a,p)=>a+(calcGanhoPed(p,custoPago(p)).lucro||0),0);
+  let h=`<div class="pg-head"><div><h2>Pedidos — Fluxo Completo</h2><p><b>Comprar</b> (informe o preço na loja e confira o ganho real) → <b>Despachar</b> (NF-e automática + Etiqueta PDF) → <b>Em transporte</b> → <b>Entregues</b>.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">🛒 Para comprar</span><b style="color:${grp.comprar.length?'var(--pri)':'var(--tx)'}">${grp.comprar.length}</b></div>
+   <div class="kpi"><span class="mu">📦 Para despachar</span><b style="color:${grp.despachar.length?'var(--wa)':'var(--tx)'}">${grp.despachar.length}</b></div>
+   <div class="kpi"><span class="mu">🚚 Em transporte</span><b>${grp.transporte.length}</b></div>
+   <div class="kpi"><span class="mu">✅ Entregues (45d)</span><b style="color:var(--ok)">${grp.entregues.length}</b></div>
+   <div class="kpi"><span class="mu">Faturamento entregue</span><b>${rs(fatEnt)}</b></div></div>
+  <div class="chips">
+   <button class="chip ${aba==='comprar'?'on':''}" onclick="F.ped='comprar';desenha()">🛒 Comprar <span class="cn">${grp.comprar.length}</span></button>
+   <button class="chip ${aba==='despachar'?'on':''}" onclick="F.ped='despachar';desenha()">📦 Despachar <span class="cn">${grp.despachar.length}</span></button>
+   <button class="chip ${aba==='transporte'?'on':''}" onclick="F.ped='transporte';desenha()">🚚 Em transporte <span class="cn">${grp.transporte.length}</span></button>
+   <button class="chip ${aba==='entregues'?'on':''}" onclick="F.ped='entregues';desenha()">✅ Entregues <span class="cn">${grp.entregues.length}</span></button>
+   ${grp.cancelados.length?`<button class="chip ${aba==='cancelados'?'on':''}" onclick="F.ped='cancelados';desenha()">✕ Cancelados <span class="cn">${grp.cancelados.length}</span></button>`:''}
+  </div>
+  <div class="barra-card"><div class="barra">
     <select onchange="F.pedOrig=this.value;desenha()">
     <option value="todos"${orig==='todos'?' selected':''}>Origem: Todas</option>
     <option value="sams"${orig==='sams'?' selected':''}>Dropshipping (Fornecedores)</option>
     <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option></select>
+    ${aba==='entregues'&&entComCusto.length?`<span class="tag t-ok">Lucro real apurado (${entComCusto.length} ped.): ${rs(lucEnt)}</span>`:''}
     <span class="cont">${L.length} pedido(s)</span></div></div>`;
-  if(!L.length) h+=`<div class="vazio">Nenhum pedido encontrado com esse filtro.</div>`;
-  h+='<div class="lista">'+L.map(p=>{
-    const et=etapa(p), s=p.sams;
-    const fn=s?fornDe(s):'';
-    const orig=s?`<span class="tag t-wa">Comprar (${esc(fn)})</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
-    const st=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':'t-mu'}">${esc(p.envio)}</span>`:'');
+  const vazios={
+    comprar:'Nenhum pedido aguardando compra agora. Assim que sair uma venda paga, ela entra aqui para você informar o valor na loja e conferir o lucro.',
+    despachar:'Nenhum pedido aguardando despacho. Ao liberar uma compra, ele vem para cá para emitir a NF-e e baixar a etiqueta em PDF.',
+    transporte:'Nenhum pedido em transporte no momento.',
+    entregues:'Nenhum pedido entregue nos últimos 45 dias.',
+    cancelados:'Nenhum pedido cancelado.'
+  };
+  if(!L.length){document.getElementById('tela').innerHTML=h+`<div class="vazio">${vazios[aba]||'Nenhum pedido.'}</div>`;return}
+  h+='<div class="lista">'+L.map((p,idx)=>{
+    const s=p.sams, fn=s?fornDe(s):'';
+    const origTag=s?`<span class="tag t-wa">${esc(fn)}</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
+    const stTag=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':p.envio_status==='shipped'?'t-full':'t-mu'}">${esc(p.envio)}</span>`:'');
+    const cp=custoPago(p);
+    const valIni=cp!=null?cp:(s&&s.custo!=null?s.custo:null);
+    const g=calcGanhoPed(p,valIni);
+    const uid='cp_'+idx;
+    const taxTxt=`Venda ${rs(g.bruto)} · Comissão ML −${rs(g.com)}${g.frete?` · Frete −${rs(g.frete)}`:''} · Imp. 6% −${rs(g.imp)} · Emb. −${rs(g.emb)}`;
+    let blocoFase='';
+    if(aba==='comprar'){
+      blocoFase=`<div class="ped-calc">
+        <label>Preço pago na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${valIni!=null?Number(valIni).toFixed(2).replace('.',','):''}" placeholder="0,00" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
+        <span id="g_${uid}" class="ganho ${g.lucro==null?'mu':g.lucro>=0?'ok':'er'}">${g.lucro==null?'Digite o valor pago para ver o ganho':'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
+      </div>
+      <div class="mu" style="font-size:12px">${taxTxt}</div>
+      <div class="etapas">
+        ${pode('p')?`<button class="btn pri" style="flex:0 0 auto" onclick="confirmarCompra('${id(p.id)}','${id(p.item)}','${uid}',this)">✓ Confirmar compra → Despachar</button>`:''}
+        <a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
+      </div>`;
+    } else if(aba==='despachar'){
+      const nfOk=p.nf&&p.nf.status==='authorized';
+      const podeEtiq=!!p.shipping_id;
+      blocoFase=`<div class="ped-calc">
+        <span>Custo na compra: <b>${cp!=null?rs(cp)+'/un.':'não informado'}</b></span>
+        ${cp!=null?`<span class="ganho ${g.lucro>=0?'ok':'er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        <span class="mu" style="font-size:12px">${taxTxt}</span>
+      </div>
+      <div class="ped-docs">
+        ${nfOk
+          ?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}${p.nf.serie?' (Série '+esc(p.nf.serie)+')':''}</span>`
+          :`<span class="tag t-wa">⏳ ${p.nf&&p.nf.status?'NF-e: '+esc(p.nf.status):'NF-e pendente'}</span>`}
+        ${pode('p')&&!nfOk?`<button class="btn pri" onclick="faturarAgora('${id(p.id)}',this)">⚡ Emitir NF-e / Atualizar</button>`:''}
+        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar DANFE</a>`:''}
+        ${podeEtiq?`<a class="btn pri" href="${urlDoc('etiqueta',p.shipping_id,0)}" target="_blank">🏷️ Etiqueta PDF</a><a class="btn" href="${urlDoc('etiqueta',p.shipping_id,1)}">⬇ Salvar Etiqueta</a>`:'<span class="mu">Sem ID de envio</span>'}
+      </div>
+      <div class="etapas">
+        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','postado']]);toast('✓ Movido para Em transporte');desenha()">🚚 Marcar como postado</button>`:''}
+        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','']]);desenha()">← Voltar p/ Comprar</button>`:''}
+        <a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
+      </div>`;
+    } else if(aba==='transporte'){
+      const nfOk=p.nf&&p.nf.status==='authorized';
+      blocoFase=`<div class="mu" style="font-size:12.5px">${taxTxt}${p.rastreio?' · Rastreio: <b>'+esc(p.rastreio)+'</b>':''}</div>
+      <div class="ped-docs">
+        ${cp!=null?`<span class="tag ${g.lucro>=0?'t-ok':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}</span>`:''}
+        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 DANFE (PDF)</a>`:''}
+        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Rastrear no ML ↗</a>
+      </div>`;
+    } else if(aba==='entregues'){
+      const nfOk=p.nf&&p.nf.status==='authorized';
+      blocoFase=`<div class="ped-calc">
+        <label>Custo pago (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${cp!=null?Number(cp).toFixed(2).replace('.',','):''}" placeholder="informar" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
+        <span id="g_${uid}" class="ganho ${cp==null?'mu':g.lucro>=0?'ok':'er'}">${cp==null?'Informe o custo p/ apurar lucro':'Lucro real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
+        ${pode('c')?`<button class="btn" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="salvaCustoPed('${id(p.id)}','${id(p.item)}','${uid}')">Salvar custo</button>`:''}
+      </div>
+      <div class="mu" style="font-size:12px">${taxTxt}</div>
+      <div class="ped-docs">
+        ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}${p.nf.serie?' (Série '+esc(p.nf.serie)+')':''}</span>`:''}
+        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar PDF</a>`:''}
+        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
+      </div>`;
+    } else {
+      blocoFase=`<div class="etapas"><a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a></div>`;
+    }
     return `<div class="row"><img src="${esc(url(p.foto))}" onclick="zoomPed('${id(p.id)}','${id(p.item)}')" alt="">
       <div class="bd"><div class="nome">${esc(p.titulo)}</div>
       ${p.variacao?`<div class="mu">${esc(p.variacao)}</div>`:''}
-      <div class="lin"><span><b>${p.qtd}×</b> ${rs(p.preco_un)}</span><span class="mu">${dt(p.data)}</span></div>
-      <div>${orig} ${st} ${p.postar_ate&&aberto(p)?`<span class="tag t-er">Postar até ${dt(p.postar_ate)}</span>`:''}</div>
-      ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao)} · ${rs(s.custo)}</div>`:''}
-      <div class="etapas">${ETAPAS.map(([k,t])=>`<button class="${et===k?'on':''}" onclick="grava([['${kP(p)}','${k}']]);desenha()">${t}</button>`).join('')}
-      <a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML</a></div>
-      </div></div>`}).join('')+'</div>';
+      <div class="lin"><span><b>${p.qtd}×</b> ${rs(p.preco_un)}</span><span class="mu">Pedido #${esc(p.id)} · ${dt(p.data)}</span></div>
+      <div>${origTag} ${stTag} ${p.postar_ate&&aberto(p)?`<span class="tag t-er">Postar até ${dt(p.postar_ate)}</span>`:''}</div>
+      ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao||'')} · site ${rs(s.custo)}</div>`:''}
+      ${blocoFase}
+      </div></div>`;
+  }).join('')+'</div>';
   document.getElementById('tela').innerHTML=h;
+}
+function parsePrecoBR(txt){const n=parseFloat(String(txt||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.]/g,''));return isNaN(n)||n<0?null:Math.round(n*100)/100}
+function atualizaGanhoUI(oid,item,uid){
+  const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
+  const el=document.getElementById('g_'+uid), inp=document.getElementById(uid);
+  if(!p||!el||!inp)return;
+  const val=parsePrecoBR(inp.value);
+  const g=calcGanhoPed(p,val);
+  el.className='ganho '+(g.lucro==null?'mu':g.lucro>=0?'ok':'er');
+  el.textContent=g.lucro==null?'Digite o valor pago para ver o ganho':'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+}
+function salvaCustoPed(oid,item,uid){
+  const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
+  const inp=document.getElementById(uid); if(!p||!inp)return;
+  const val=parsePrecoBR(inp.value);
+  if(val==null)return toast('Informe um valor válido (ex.: 14,50).');
+  grava([[kC(p),val.toFixed(2)]]);
+  desenha();
+}
+function confirmarCompra(oid,item,uid,btn){
+  const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
+  if(!p)return;
+  const inp=document.getElementById(uid);
+  const val=inp?parsePrecoBR(inp.value):null;
+  const pares=[[kP(p),'comprado']];
+  if(val!=null)pares.push([kC(p),val.toFixed(2)]);
+  if(btn){btn.disabled=true;btn.textContent='⏳ Liberando e faturando…'}
+  grava(pares);
+  F.ped='despachar';
+  desenha();
+  // Já dispara a verificação/emissão da NF-e automaticamente no ML ao liberar a compra!
+  google.script.run.withSuccessHandler(r=>{
+    if(r&&r.nf){(D.pedidos||[]).filter(x=>String(x.id)===oid).forEach(x=>{x.nf=r.nf;if(r.envio_status)x.envio_status=r.envio_status});desenha()}
+    toast(r&&r.ok?'✓ Compra liberada e NF-e autorizada! Etiqueta pronta.':'✓ Movido para Despachar — confira a NF-e e a etiqueta.');
+  }).withFailureHandler(()=>{toast('✓ Compra liberada em Despachar')}).faturarPedido(oid,TOKEN);
+}
+function faturarAgora(oid,btn){
+  if(btn){btn.disabled=true;btn.textContent='⏳ Consultando/Emitindo NF-e…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent='⚡ Emitir NF-e / Atualizar'}
+    if(r&&r.nf){(D.pedidos||[]).filter(x=>String(x.id)===oid).forEach(x=>{x.nf=r.nf;if(r.envio_status)x.envio_status=r.envio_status})}
+    desenha();
+    if(r&&r.ok) toast('✓ NF-e autorizada! DANFE e etiqueta liberadas.');
+    else toast((r&&r.motivo)||'NF-e ainda pendente no ML.');
+  }).withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='⚡ Emitir NF-e / Atualizar'}toast('Erro: '+(e.message||e))}).faturarPedido(oid,TOKEN);
 }
 function zoomPed(id,item){const p=D.pedidos.find(x=>x.id===id&&x.item===item);if(p.sams){const v=(D.vitrine||[]).find(x=>x.sku===p.sams.sku);if(v)return zoom(v.sku)}abre(`<h3>${esc(p.titulo)}</h3><div class="fotos"><img src="${esc(url(p.foto))}"></div><p><a href="${esc(url(p.link))}" target="_blank">Abrir anúncio</a></p><button class="btn" onclick="fecha()">Fechar</button>`)}
 
 /* ---------- lista de compras ---------- */
-function paraComprar(){return abertos().filter(p=>etapa(p)==='')}
+function paraComprar(){return (D.pedidos||[]).filter(p=>p.status==='paid'&&fasePedido(p)==='comprar')}
 function tComprar(){
   const L=paraComprar(), g={}, est={};
   L.forEach(p=>{if(p.sams){const k=p.sams.sku;(g[k]=g[k]||{s:p.sams,q:0,ps:[]});g[k].q+=p.qtd;g[k].ps.push(p)}else{const k=p.item;(est[k]=est[k]||{p:p,q:0,ps:[]});est[k].q+=p.qtd;est[k].ps.push(p)}});
   const G=Object.values(g).sort((a,b)=>(a.s.secao||'').localeCompare(b.s.secao||'')), S=Object.values(est);
-  let h='<div class="pg-head"><div><h2>Lista de Compras</h2><p>Itens pagos agrupados por seção/corredor com código de barras e limite de preço na prateleira.</p></div></div>';
-  if(!L.length){document.getElementById('tela').innerHTML=h+'<div class="vazio">Nada para comprar agora. Quando sair uma venda de dropshipping, ele aparece aqui com foto, código de barras, fornecedor e seção.</div>';return}
+  let h='<div class="pg-head"><div><h2>Lista de Compras</h2><p>Itens pagos agrupados por fornecedor/seção. Preencha o preço na prateleira para conferir o ganho real antes de liberar para <b>Despachar</b>.</p></div></div>';
+  if(!L.length){document.getElementById('tela').innerHTML=h+'<div class="vazio">Nada para comprar agora. Quando sair uma venda de dropshipping, ela aparece aqui com foto, código de barras, fornecedor, preço na loja e ganho real.</div>';return}
   window._G=g;window._S=est;
   if(G.length){
     h+=`<h2 class="sec">Fornecedores (Drop) — ${G.length} produto(s), total estimado ${rs(G.reduce((a,x)=>a+x.q*x.s.custo,0))}</h2>`;
     let secAtual='__init__';
-    G.forEach(x=>{
+    G.forEach((x,i)=>{
       const fn=fornDe(x.s);
       const sec=fn+' · '+(x.s.secao||'Sem seção').split(' > ')[0];
       if(sec!==secAtual){
@@ -655,22 +823,48 @@ function tComprar(){
       const v=(D.vitrine||[]).find(z=>z.sku===x.s.sku);
       const nota=E['n:'+x.s.sku]||'';
       const lim=v&&v.custo!=null&&v.lucro!=null?(v.custo+v.lucro):null;
+      const gTot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,x.s.custo).lucro||0),0);
+      const uid='lc_'+i;
       h+=`<div class="row"><img src="${esc(url(x.s.foto))}" onclick="zoom('${id(x.s.sku)}')" alt="">
        <div class="bd"><div class="nome">${esc(x.s.nome)}</div><div class="mu">${esc(x.s.marca||'')} · <b>${esc(x.s.secao||'')}</b></div>
         <div class="ean">${esc(x.s.ean||'')}</div>
         <div class="mu">${esc(fn)}: <b>${rs(x.s.custo)}</b>${lim?` · <span title="Acima deste valor na prateleira a venda dá prejuízo">Limite p/ lucrar: <b>${rs(lim)}</b></span>`:''} · <a href="${esc(url(x.s.link_sams))}" target="_blank">ver no site</a></div>
+        <div class="ped-calc"><label>Preço na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${x.s.custo!=null?Number(x.s.custo).toFixed(2).replace('.',','):''}" oninput="atualizaGanhoCompra('${id(x.s.sku)}','${uid}')"></label>
+         <span id="g_${uid}" class="ganho ${gTot>=0?'ok':'er'}">Ganho real: ${rs(gTot)}</span></div>
         ${nota?`<div class="nota-box">📝 ${esc(nota)}</div>`:''}
-        <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1)">Peguei ✓</button></div></div>
+        <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1,'${uid}')">✓ Comprei → ir para Despachar</button></div></div>
        <div class="qtd">${x.q}×</div></div>`;
     });
     if(secAtual!=='__init__')h+='</div>';
   }
   if(S.length){h+=`<h2 class="sec">Do seu estoque — ${S.length} produto(s)</h2><div class="lista">`+S.map(x=>`
     <div class="row"><img src="${esc(url(x.p.foto))}" alt=""><div class="bd"><div class="nome">${esc(x.p.titulo)}</div>${x.p.variacao?`<div class="mu">${esc(x.p.variacao)}</div>`:''}
-     <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.p.item)}',0)">Separado ✓</button></div></div><div class="qtd">${x.q}×</div></div>`).join('')+'</div>';}
+     <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.p.item)}',0)">Separado → Despachar ✓</button></div></div><div class="qtd">${x.q}×</div></div>`).join('')+'</div>';}
   document.getElementById('tela').innerHTML=h;
 }
-function peguei(k,sams){const x=(sams?window._G:window._S)[k];grava(x.ps.map(p=>[kP(p),'comprado']));desenha()}
+function atualizaGanhoCompra(sku,uid){
+  const x=window._G&&window._G[sku], inp=document.getElementById(uid), el=document.getElementById('g_'+uid);
+  if(!x||!inp||!el)return;
+  const val=parsePrecoBR(inp.value);
+  if(val==null){el.className='ganho mu';el.textContent='Digite o valor na loja';return}
+  const tot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,val).lucro||0),0);
+  el.className='ganho '+(tot>=0?'ok':'er');
+  el.textContent='Ganho real: '+rs(tot);
+}
+function peguei(k,sams,uid){
+  const x=(sams?window._G:window._S)[k]; if(!x)return;
+  const inp=uid?document.getElementById(uid):null;
+  const val=inp?parsePrecoBR(inp.value):null;
+  const pares=[];
+  x.ps.forEach(p=>{pares.push([kP(p),'comprado']);if(val!=null)pares.push([kC(p),val.toFixed(2)])});
+  grava(pares);
+  // Dispara verificação/faturamento em segundo plano para cada pedido liberado
+  [...new Set(x.ps.map(p=>String(p.id)))].forEach(oid=>{
+    google.script.run.withSuccessHandler(r=>{if(r&&r.nf)(D.pedidos||[]).filter(p=>String(p.id)===oid).forEach(p=>{p.nf=r.nf})}).withFailureHandler(()=>{}).faturarPedido(oid,TOKEN);
+  });
+  toast('✓ Liberado para Despachar! Conferindo NF-e e etiqueta…');
+  desenha();
+}
 
 /* ---------- vitrine ---------- */
 const kV=v=>'v:'+v.sku, kN=v=>'n:'+v.sku;
