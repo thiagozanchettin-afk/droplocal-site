@@ -1,34 +1,1570 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bF1F6jxCeaJ6sUJxwfsTLXsOaB45gl9QkQZTzlMCHNw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://script.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DropLocal — App</title>
 <meta name="description" content="DropLocal — venda o que está na prateleira da sua cidade.">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="../logo.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../logo.png">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#ff5a36">
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='f' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff8a00'/><stop offset='1' stop-color='%23ff3d6e'/></linearGradient></defs><rect rx='19' fill='url(%23f)'/><path d='M32 11c-9.4 0-17 7.4-17 16.6C15 39.5 32 53 32 53s17-13.5 17-25.4C49 18.4 41.4 11 32 11z' fill='%23fff'/><path d='M29.5 19h5v10.5h5.5L32 38.5l-8-9h5.5z' fill='url(%23f)'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  html,body{margin:0;height:100%;background:#0b1020;font-family:system-ui,sans-serif}
-  iframe{border:0;width:100%;height:100%;display:block;background:#fff}
-  #aviso{display:none;position:fixed;inset:0;background:#0b1020;color:#fff;align-items:center;justify-content:center;text-align:center;padding:24px}
-  #aviso .c{max-width:420px}
-  #aviso h2{font-size:22px;margin:16px 0 8px}
-  #aviso p{color:#c4cad6;line-height:1.5;font-size:15px;margin:0 0 20px}
-  #aviso a{display:inline-block;padding:13px 22px;border-radius:999px;background:linear-gradient(135deg,#ff8a00,#ff3d6e);color:#fff;font-weight:700;text-decoration:none}
-  #aviso small{display:block;margin-top:14px;color:#8a93a6}
+:root{--bg:#f5f6fa;--card:#fff;--tx:#0b1020;--mu:#667085;--li:#e9ebf2;
+--g1:#ff8a00;--g2:#ff3d6e;--grad:linear-gradient(135deg,var(--g1),var(--g2));
+--pri:#ff5a36;--ok:#12b76a;--okb:#e7f8ef;--wa:#b54708;--wab:#fff4e5;--er:#e5484d;--erb:#ffecee;
+--r:16px;--sh:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.06);--sh2:0 10px 30px rgba(16,24,40,.12)}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;-webkit-font-smoothing:antialiased}
+.wm{font-weight:800;letter-spacing:-.04em;color:var(--tx)}
+.wm i{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.slog{display:block;font-weight:500;font-size:11.5px;color:var(--mu);letter-spacing:0;margin-top:-1px}
+header{background:rgba(255,255,255,.82);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+ padding:12px 16px 10px;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--li)}
+header h1{margin:0;font-size:22px;display:flex;align-items:center;gap:12px;max-width:1300px;margin:0 auto}
+header small{font-weight:500;color:var(--mu);font-size:12px}
+nav{display:flex;gap:6px;margin:10px auto 0;overflow-x:auto;max-width:1300px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{border:1px solid var(--li);background:#fff;color:var(--tx);padding:8px 14px;border-radius:999px;font:600 13.5px/1 inherit;font-family:inherit;cursor:pointer;white-space:nowrap;transition:.15s}
+nav button:hover{border-color:#d0d5dd}
+nav button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+nav .n{background:var(--grad);color:#fff;border-radius:999px;padding:2px 7px;font-size:11px;margin-left:6px}
+main{padding:18px 16px 40px;max-width:1300px;margin:0 auto}
+.barra{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.barra input,.barra select,input,select{padding:10px 12px;border:1px solid var(--li);border-radius:12px;font:inherit;font-size:14px;background:#fff;color:var(--tx);outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 4px rgba(255,90,54,.12)}
+.barra input[type=search]{flex:1;min-width:200px}
+.cont{color:var(--mu);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
+.card .img{height:190px;background:#fff center/contain no-repeat;background-origin:content-box;padding:12px;border-bottom:1px solid var(--li);cursor:zoom-in;position:relative}
+.card .img .tag{position:absolute;left:10px;top:10px}
+.card .bd{padding:14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nome{font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.mu{color:var(--mu);font-size:13px}
+.lin{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.big{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.tag{display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:999px;font-weight:700}
+.t-ok{background:var(--okb);color:#067647}.t-wa{background:var(--wab);color:var(--wa)}.t-er{background:var(--erb);color:#c01048}.t-mu{background:#f2f4f7;color:#475467}.t-full{background:var(--ok);color:#fff}
+.acoes{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.acoes button,.btn{flex:1;border:1px solid var(--li);background:#fff;color:var(--tx);border-radius:12px;padding:10px;cursor:pointer;font:600 14px inherit;font-family:inherit;transition:.15s}
+.acoes button:hover,.btn:hover{background:#f9fafb}
+.btn.pri,.acoes button.on-a{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(255,61,110,.25)}
+.acoes button.on-d{background:var(--tx);color:#fff;border-color:var(--tx)}
+.preco{background:#f9fafb;border:1px solid var(--li);border-radius:12px;padding:10px}
+.lista{display:flex;flex-direction:column;gap:12px}
+.row{background:#fff;border-radius:var(--r);box-shadow:var(--sh);display:flex;gap:14px;padding:14px;align-items:flex-start}
+.row img{width:100px;height:100px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--li);padding:6px;cursor:zoom-in;flex:none}
+.row .bd{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.etapas{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.etapas button{border:1px solid var(--li);background:#fff;border-radius:999px;padding:6px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.etapas button.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.ean{font-family:ui-monospace,Consolas,monospace;font-size:20px;letter-spacing:2px;font-weight:700}
+.qtd{font-size:30px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;min-width:56px;text-align:center}
+.vazio{background:#fff;border-radius:var(--r);padding:40px;text-align:center;color:var(--mu);box-shadow:var(--sh)}
+.sec{margin:24px 0 10px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}
+.kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
+.plano{background:#fff;border-radius:20px;padding:22px;line-height:1.55;box-shadow:var(--sh)}
+.plano li{margin-bottom:6px}
+.login{box-shadow:var(--sh2);border:1px solid var(--li)}
+.login h3{font-size:22px;letter-spacing:-.02em;margin:18px 0 4px}
+.login input{width:100%;padding:12px 14px!important;border-radius:12px!important}
+.login button{background:var(--grad)!important;color:#fff!important;border:0!important;border-radius:12px!important;padding:12px!important;font-weight:700!important;box-shadow:0 6px 16px rgba(255,61,110,.25)}
+#modal{position:fixed;inset:0;background:rgba(11,16,32,.55);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+#modal .box{background:#fff;border-radius:20px;max-width:780px;width:100%;max-height:92vh;overflow:auto;padding:20px;box-shadow:var(--sh2)}
+#modal .fotos{display:flex;gap:10px;overflow-x:auto}
+#modal .fotos img{height:260px;max-width:100%;object-fit:contain;border:1px solid var(--li);border-radius:12px}
+table.cu{border-collapse:collapse;width:100%;font-size:14px}table.cu td{padding:6px 8px;border-bottom:1px solid var(--li)}table.cu td:last-child{text-align:right;font-weight:600}
+.mais{display:block;margin:20px auto;padding:12px 28px;max-width:280px}
+textarea{width:100%;border:1px solid var(--li);border-radius:12px;padding:10px;font:inherit}
+a{color:var(--pri)}
+#carregando{padding:80px;text-align:center;color:var(--mu)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:30;display:none;box-shadow:var(--sh2)}
+@media (max-width:600px){header h1{font-size:19px}.slog{display:none}.card .img{height:160px}.row img{width:78px;height:78px}.big{font-size:19px}main{padding:14px 12px 40px}}
+
+/* ---- barra lateral recolhível + largura total ---- */
+:root{--sw:72px;--sw2:236px;--hh:64px}
+header{height:var(--hh);padding:0 16px;display:flex;align-items:center}
+header h1{max-width:none;width:100%;margin:0}
+#menuBtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--li);background:#fff;font-size:18px;cursor:pointer;flex:none;color:var(--tx)}
+#menuBtn:hover{background:#f2f4f7}
+#lado{position:fixed;top:var(--hh);left:0;bottom:0;width:var(--sw);background:#fff;border-right:1px solid var(--li);z-index:6;transition:width .2s ease;overflow:hidden}
+body.menuAberto #lado{width:var(--sw2)}
+nav{flex-direction:column;gap:4px;margin:0;padding:12px;max-width:none;overflow:visible}
+nav button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;border-radius:12px;padding:10px 12px;font:600 14px inherit;font-family:inherit;color:#344054;position:relative;text-align:left}
+nav button:hover{background:#f2f4f7}
+nav button.on{background:var(--tx);color:#fff}
+nav button .i{font-size:20px;width:24px;text-align:center;flex:none}
+nav button .t{white-space:nowrap;opacity:0;transition:opacity .15s}
+body.menuAberto nav button .t{opacity:1}
+nav .n{margin-left:auto}
+body:not(.menuAberto) nav .n{position:absolute;top:3px;left:30px;margin:0;padding:1px 6px;font-size:10px}
+main{max-width:none;margin:0 0 0 var(--sw);padding:20px 24px 40px;transition:margin .2s ease}
+body.menuAberto main{margin-left:var(--sw2)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+@media (max-width:900px){
+ body.menuAberto main{margin-left:var(--sw)}
+ body.menuAberto #lado{box-shadow:var(--sh2)}
+}
+@media (max-width:600px){
+ :root{--sw:60px}
+ nav{padding:8px}
+ nav button{padding:10px 8px}
+ main{padding:14px 10px 40px}
+}
+
+/* ---- ícones da barra no estilo da marca ---- */
+nav button .i{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--mu);background:transparent;transition:.15s;font-size:0}
+nav button:hover .i{color:var(--pri);background:rgba(255,90,54,.08)}
+nav button.on{background:transparent;color:var(--tx)}
+nav button.on .i{background:var(--grad);color:#fff;box-shadow:0 6px 14px rgba(255,61,110,.3)}
+nav button.on .t{font-weight:700}
+nav button{padding:6px 8px;gap:10px}
+body.menuAberto nav button.on{background:rgba(255,90,54,.07)}
+body:not(.menuAberto) nav .n{top:0;left:34px}
+
+/* abre com os nomes ao passar o mouse (sem empurrar a tela) */
+@media (hover:hover){
+ #lado:hover{width:var(--sw2);box-shadow:var(--sh2)}
+ #lado:hover nav button .t{opacity:1}
+ #lado:hover nav .n{position:static;margin-left:auto;padding:2px 7px;font-size:11px}
+}
+
+/* ---- níveis de acesso ---- */
+.niveis{display:flex;flex-direction:column;gap:8px;margin:8px 0 18px;padding:14px;border:1px solid var(--li);border-radius:14px}
+.nvl{display:flex;gap:10px;align-items:baseline}.nvl .tag{flex:none;min-width:130px;text-align:center}
+.nvt-admin{background:var(--grad);color:#fff}.nvt-operador{background:#e0eaff;color:#3538cd}.nvt-consulta{background:#f2f4f7;color:#475467}.nvt-dono{background:var(--tx);color:var(--bg)}
+body.nv-operador .ac-vit,body.nv-consulta .ac-vit,body.nv-consulta .ac-op{display:none!important}
+body.nv-consulta .etapas,body.nv-consulta textarea{pointer-events:none;opacity:.55}
+@media (max-width:600px){.nvl{flex-direction:column}.nvl .tag{min-width:0}}
+#quem{display:flex;align-items:center;gap:8px}.sairBtn,.icoBtn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid var(--li);background:#fff;color:inherit;font:inherit;font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;transition:.15s}.sairBtn:hover,.icoBtn:hover{background:var(--grad);color:#fff;border-color:transparent}.icoBtn{padding:6px 10px}.icoBtn:disabled{opacity:.5;cursor:wait}@media(max-width:600px){.sairBtn span,.icoBtn span{display:none}}
+.st-robo{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.st-robo.ok{background:var(--okb);color:#067647}.st-robo.wa{background:var(--wab);color:var(--wa)}
+.alerta-topo{background:#fdecec;border:1px solid #f7b9be;color:#991b1b;border-radius:14px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.alerta-topo button{border:1px solid #e5484d;background:#e5484d;color:#fff;border-radius:10px;padding:7px 14px;font:600 13px inherit;cursor:pointer}
+.nota-box{background:#fff8db;border:1px solid #f5df8c;color:#7a5600;border-radius:10px;padding:7px 10px;font-size:13px;margin:4px 0}
+.sec-comp{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);padding-left:4px}
+.senhaw{position:relative;display:block}.senhaw input{width:100%;box-sizing:border-box;padding-right:42px!important}.senhaw .olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none!important;border:0!important;box-shadow:none!important;color:#8a93a6!important;cursor:pointer;padding:6px!important;display:flex;width:auto!important;min-width:0!important;margin:0!important}.senhaw .olho:hover{color:#ff7a1a!important}
+.usu{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.usu-cab{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:12px}.usu-cab h3{margin:0 0 4px}.usu-cab p{margin:0}
+.usu-n{white-space:nowrap;font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--li)}
+.uc{background:var(--card);border:1px solid var(--li);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--sh,none)}
+.uc-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.uc-av{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#ff8a00,#ff3d6e);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.uc-id{display:flex;flex-direction:column;min-width:0;flex:1}.uc-id .mu{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.uc-tags{display:flex;gap:6px;flex-wrap:wrap}
+.uc-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 12px}
+.usu label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mu,#6b7280)}
+.usu label select,.usu label input{padding:9px 10px;border:1px solid var(--li);border-radius:10px;font:inherit;font-size:14px;font-weight:400;color:var(--tx);background:var(--bg,#fff);width:100%;box-sizing:border-box}
+.uc-acoes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.uc-acoes .btn{flex:0 0 auto;padding:8px 14px}.uc-esp{flex:1}
+.uc-rem{color:#c0392b!important}.uc-conf{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}
+.usu-niv{margin-top:6px}.usu-niv summary{cursor:pointer;font-weight:600;padding:8px 0}
+.usu-novo{position:sticky;top:12px;margin:0!important;max-width:none!important}.usu-novo h3{margin-top:0}.usu-novo .lista{gap:10px}
+@media(max-width:1100px){.usu{grid-template-columns:1fr}.usu-novo{position:static}}
+@media(max-width:700px){.uc-form{grid-template-columns:1fr}}
+.cus{margin:8px 0 6px;padding:8px 0 6px;border-top:1px dashed var(--li);border-bottom:1px dashed var(--li);font-size:12.5px;color:var(--mu,#6b7280)}.cus .lin{margin:2px 0;gap:6px}.cus .lin span:last-child{white-space:nowrap}.cus small{font-size:10.5px;opacity:.8}
+.aguarda{display:flex;flex-direction:column;gap:2px;background:#eef6ff;border:1px solid #cfe3ff;color:#1d4f91;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:6px 0}.aguarda b{font-size:13px}
+.t-cat{background:#fff3e0;color:#b45309;border:1px solid #fcd9a8}
+.disp{font-size:12.5px;border-radius:8px;padding:6px 8px;margin:6px 0;line-height:1.35}.disp span{opacity:.85}.disp.ok{background:#e8f7ee;color:#166534}.disp.wa{background:#fff7e6;color:#92400e}.disp.er{background:#fdecec;color:#991b1b}.disp.mu{background:#f1f3f7;color:#4b5563}
+
+/* ---- upgrade visual v42: grupos no menu, cabeçalho de página, chips e gráfico de funil ---- */
+.nav-grp{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#98a2b3;padding:12px 12px 4px;white-space:nowrap;overflow:hidden;opacity:0;max-height:0;padding-top:0;padding-bottom:0;transition:.15s}
+body.menuAberto .nav-grp,#lado:hover .nav-grp{opacity:1;max-height:36px;padding:12px 12px 4px}
+body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-top:4px}
+#lado{overflow-y:auto;scrollbar-width:thin}
+.pg-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.pg-head h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.pg-head p{margin:3px 0 0;color:var(--mu);font-size:13.5px}
+.barra-card{background:#fff;border:1px solid var(--li);border-radius:16px;padding:12px;box-shadow:var(--sh);margin-bottom:16px}
+.barra-card .barra{margin-bottom:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--li);background:#fff;color:#344054;border-radius:999px;padding:7px 14px;font:600 13px inherit;cursor:pointer;transition:.15s}
+.chip:hover{border-color:#d0d5dd;background:#f9fafb}
+.chip.on{background:var(--tx);color:#fff;border-color:var(--tx)}
+.chip .cn{background:rgba(0,0,0,.07);border-radius:999px;padding:1px 7px;font-size:11.5px;font-weight:700}
+.chip.on .cn{background:rgba(255,255,255,.22);color:#fff}
+.sub-hdr{display:flex;align-items:center;gap:8px;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--li);font-size:14px;font-weight:800;color:#344054}
+.sub-hdr span{font-weight:600;color:var(--mu);font-size:12.5px}
+.funil-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr);gap:20px;align-items:start}
+.funil-card{background:#fff;border:1px solid var(--li);border-radius:20px;padding:22px;box-shadow:var(--sh)}
+.funil-card h3{margin:0 0 4px;font-size:17px;font-weight:800;letter-spacing:-.01em}
+.funil-card .sub{margin:0 0 18px;color:var(--mu);font-size:13px}
+.funil{display:flex;flex-direction:column;align-items:center;gap:4px}
+.fn-step{width:100%;display:flex;flex-direction:column;align-items:center}
+.fn-bar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px;border-radius:14px;color:#fff;cursor:pointer;border:0;font:inherit;text-align:left;transition:transform .15s,box-shadow .15s;box-shadow:0 6px 16px rgba(16,24,40,.08)}
+.fn-bar:hover{transform:translateY(-2px) scale(1.01);box-shadow:0 10px 24px rgba(16,24,40,.14)}
+.fn-bar .fn-l{display:flex;flex-direction:column;min-width:0}
+.fn-bar .fn-t{font-weight:800;font-size:14.5px;letter-spacing:-.01em}
+.fn-bar .fn-s{font-size:12px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fn-bar .fn-r{text-align:right;flex:none}
+.fn-bar .fn-n{font-size:22px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.fn-bar .fn-p{font-size:11px;opacity:.9;font-weight:600}
+.fn-conv{font-size:11.5px;color:var(--mu);font-weight:600;padding:2px 0;display:flex;align-items:center;gap:6px}
+.side-list{display:flex;flex-direction:column;gap:10px}
+.side-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--li);border-radius:14px;background:#fafbfe;cursor:pointer;transition:.15s}
+.side-item:hover{border-color:#d0d5dd;background:#fff;box-shadow:var(--sh)}
+.side-item b{font-size:18px;font-weight:800}
+.side-item .sl-t{font-weight:700;font-size:14px;color:var(--tx)}
+.side-item .sl-s{font-size:12px;color:var(--mu)}
+.side-col{display:flex;flex-direction:column;gap:18px}
+.badge-drop{display:inline-flex;align-items:center;gap:5px;background:rgba(255,90,54,.1);color:var(--pri);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.badge-loja{display:inline-flex;align-items:center;gap:5px;background:#eef4ff;color:#1d4ed8;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.card-hdr h3{margin:0}
+.loja-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.loja-kpi{background:#f8fafc;border:1px solid var(--li);border-radius:14px;padding:12px 14px}
+.loja-kpi span{display:block;font-size:12px;color:var(--mu);font-weight:600}
+.loja-kpi b{display:block;font-size:20px;font-weight:800;margin-top:2px;letter-spacing:-.02em;color:var(--tx)}
+.loja-kpi small{display:block;font-size:11.5px;color:var(--mu);margin-top:2px}
+.loja-acts{display:flex;gap:8px;flex-wrap:wrap}
+.loja-acts .btn{flex:1;padding:9px 12px;font-size:13px}
+.st-robo{cursor:pointer;border:1px solid transparent;font:700 11.5px inherit;transition:.15s}
+.st-robo:hover{filter:brightness(.95);transform:translateY(-1px)}
+.st-robo.on{box-shadow:0 0 0 2px var(--pri)}
+.orq-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.prog{height:9px;background:#eef2f6;border-radius:999px;overflow:hidden;margin:10px 0 6px}
+.prog-fill{height:100%;border-radius:999px;background:var(--grad);transition:width .3s ease}
+.prog-fill.bl{background:linear-gradient(135deg,#2563eb,#06b6d4)}
+.orq-meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mu);margin-bottom:10px;flex-wrap:wrap}
+.orq-times{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mu);padding:10px 12px;background:#f8fafc;border:1px solid var(--li);border-radius:12px;margin:10px 0 12px}
+.orq-times b{color:var(--tx)}
+.hist-list{display:flex;flex-direction:column;gap:8px}
+.hist-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--li);border-radius:12px;background:#fafbfe;flex-wrap:wrap;font-size:13px}
+.hist-row .ht{font-weight:700;white-space:nowrap;color:var(--tx)}
+.hist-row .hr{flex:1;min-width:200px;color:#344054}
+.hist-row .hd{font-size:12px;color:var(--mu);white-space:nowrap}
+.forn-list{display:flex;flex-direction:column;gap:6px;margin:10px 0 12px}
+.forn-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--li);border-radius:11px;background:#fafbfe;font-size:12.5px;flex-wrap:wrap}
+.forn-row .fn-info{display:flex;flex-direction:column;gap:2px;min-width:140px;flex:1}
+.forn-row .fn-info b{font-size:13px;color:var(--tx)}
+.forn-row .fn-info span{font-size:11.5px;color:var(--mu)}
+.forn-row .fn-stat{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.forn-row .fn-btn{padding:4px 9px;font-size:11.5px;border-radius:8px;border:1px solid var(--li);background:#fff;color:var(--tx);font-weight:700;cursor:pointer}
+.forn-row .fn-btn:hover{border-color:var(--pri);color:var(--pri)}
+.forn-row .fn-btn:disabled{opacity:.5;cursor:wait}
+@media(max-width:1050px){.funil-grid,.orq-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.fn-bar{width:100%!important;padding:12px 14px}.fn-bar .fn-n{font-size:19px}}
 </style>
 </head>
 <body>
-<iframe src="https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec"
-        title="DropLocal" allow="clipboard-write"></iframe>
-<div id="aviso"><div class="c"><img src="../logo.svg" width="56" height="56" alt="">
-<h2>O app não carregou</h2>
-<p>Confira sua internet e tente de novo. Se continuar, abra o app direto pelo botão abaixo.</p>
-<a href="https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec" target="_blank" rel="noopener">Abrir o app</a>
-<small>Ao voltar para esta aba, ela tenta de novo sozinha.</small></div></div>
-<script>var ok=0,v=0;addEventListener('message',function(e){if(e.data==='droplocal-ok'){ok=1;document.getElementById('aviso').style.display='none'}});setTimeout(function(){if(!ok){v=1;document.getElementById('aviso').style.display='flex'}},9000);addEventListener('focus',function(){if(v&&!ok)location.reload()})</script>
+<header>
+  <h1><button id="menuBtn" onclick="alternaMenu()" title="Abrir/fechar menu" aria-label="Menu">☰</button><svg width="36" height="36" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#g1)"/><path d="M32 11c-9.4 0-17 7.4-17 16.6C15 39.5 32 53 32 53s17-13.5 17-25.4C49 18.4 41.4 11 32 11z" fill="#fff"/><path d="M29.5 19h5v10.5h5.5L32 38.5l-8-9h5.5z" fill="url(#g1)"/></svg><span><span class="wm">drop<i>local</i></span><span class="slog">venda o que está na prateleira da sua cidade</span></span> <small id="atual"></small><span id="stRobo"></span><span style="flex:1"></span><small id="quem"></small></h1>
+</header>
+<aside id="lado"><nav id="abas"></nav></aside>
+<main id="tela"><div id="carregando">Carregando dados…</div></main>
+<div id="modal" onclick="if(event.target.id==='modal')fecha()"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+try{window.top.postMessage('droplocal-ok','*')}catch(e){}
+
+/* Proteção contra "clickjacking": o app só pode aparecer dentro do próprio Google ou do droplocal.com.br */
+(function () {
+  var ok = ['https://script.google.com', 'https://droplocal.com.br', 'https://www.droplocal.com.br'];
+  var anc = window.location.ancestorOrigins;
+  var bloqueia = false;
+  if (anc && anc.length) {
+    bloqueia = ok.indexOf(anc[anc.length - 1]) < 0;
+  } else if (window.self !== window.top && document.referrer) {
+    bloqueia = !ok.some(function (o) { return document.referrer.indexOf(o) === 0; });
+  }
+  if (bloqueia) {
+    document.documentElement.innerHTML = '<body style="font-family:sans-serif;padding:30px">Acesse pelo endereço oficial: <a href="https://droplocal.com.br" target="_top">droplocal.com.br</a></body>';
+    throw new Error('moldura não autorizada');
+  }
+})();
+</script>
+<script>
+var MODO_INICIAL="";
+/* Adaptador nativo: quando aberto direto em droplocal.com.br/app ou /cadastro (sem iframe do Google Apps Script e sem banner!),
+   conversa direto com a API JSON (doPost) do Google Apps Script. */
+(function () {
+  if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) return;
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwlLcEy3aOFL-TYBr9uEr3rKMcgOrcwbBKswmnn7EwAwa-0sDaJ6Vy0HTnIefPHXkF5/exec';
+  function makeRunner(okFn, errFn) {
+    var api = {
+      withSuccessHandler: function (fn) { return makeRunner(fn, errFn); },
+      withFailureHandler: function (fn) { return makeRunner(okFn, fn); }
+    };
+    return new Proxy(api, {
+      get: function (target, prop) {
+        if (prop in target) return target[prop];
+        if (typeof prop !== 'string') return undefined;
+        return function () {
+          var args = Array.prototype.slice.call(arguments);
+          fetch(API_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            credentials: 'omit',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ fn: prop, args: args })
+          }).then(function (r) {
+            if (!r.ok) throw new Error('Servidor indisponível (HTTP ' + r.status + '). Tente novamente.');
+            return r.text();
+          }).then(function (txt) {
+            var j;
+            try { j = JSON.parse(txt); } catch (e) { throw new Error('Resposta inesperada do servidor. Recarregue a página.'); }
+            if (j && j.ok) { if (okFn) okFn(j.data); }
+            else { if (errFn) errFn(new Error((j && j.error) || 'Erro no servidor.')); }
+          }).catch(function (err) {
+            if (errFn) errFn(err instanceof Error ? err : new Error(String(err || 'Erro de conexão.')));
+          });
+        };
+      }
+    });
+  }
+  window.google = { script: { run: makeRunner(null, null) } };
+})();
+function alternaMenu(){const f=document.body.classList.toggle('menuAberto');try{localStorage.setItem('crm_menu',f?'1':'0')}catch(e){}}
+try{if(localStorage.getItem('crm_menu')!=='0'&&innerWidth>900)document.body.classList.add('menuAberto')}catch(e){}
+document.addEventListener('click',e=>{if(innerWidth<=900&&e.target.closest&&e.target.closest('#abas button'))document.body.classList.remove('menuAberto')});
+let D=null, E={}, ABA='painel', LIM=48, EU=null, PEND_USU=0;
+let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return ''}})();
+function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
+const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'abertos',pedOrig:'todos',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
+const fornDe=v=>{if(v&&v.fornecedor)return v.fornecedor;const s=String(v&&v.sku||'');if(s.startsWith('ATC-'))return 'Atacadão';if(s.startsWith('FST-'))return 'Festval';if(s.startsWith('CBS-'))return 'Cobasi';return "Sam's Club"};
+const fornsLista=L=>[...new Set((L||[]).map(fornDe))].sort();
+const CATS_ALC={MLB1405:1,MLB194799:1,MLB194809:1,MLB278020:1,MLB269510:1,MLB1416:1,MLB194810:1,MLB194826:1,MLB277634:1,MLB270411:1,MLB277938:1,MLB270404:1,MLB269584:1,MLB194811:1,MLB264310:1,MLB278125:1};
+function ehAlcool(v){if(!v)return false;if(v.cat_ml&&CATS_ALC[v.cat_ml])return true;if(/^\s*vinhos?\b|bebidas?\s*>\s*(?:cervejas?|destilados?|espumantes?|vinhos?)|alco[oó]lic/i.test(v.secao||''))return true;return /bebida\s+alco[oó]lic/i.test(v.nome||'')}
+const ICO={
+  "painel": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"2\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"2\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"2\"/>",
+  "pedidos": "<path d=\"M21 8l-9-5-9 5v8l9 5 9-5V8z\"/><path d=\"M3 8l9 5 9-5M12 13v8\"/>",
+  "comprar": "<path d=\"M6 7h12l-1 13H7L6 7z\"/><path d=\"M9 7a3 3 0 0 1 6 0\"/>",
+  "vitrine": "<path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11V9z\"/><path d=\"M5 13v7h14v-7M10 20v-4h4v4\"/>",
+  "selecionados": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>",
+  "aprovados": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"5\"/><path d=\"M8.5 12.2l2.4 2.4 4.6-5\"/>",
+  "avenda": "<path d=\"M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z\"/><path d=\"M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11\"/>",
+  "loja": "<path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><path d=\"M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5\"/>",
+  "orquestrador": "<polyline points=\"22 12 18 12 15 21 9 3 6 12 2 12\"/>",
+  "saude": "<path d=\"M12 21s-7-4.5-7-10.5V5.5L12 3l7 2.5v5C19 16.5 12 21 12 21z\"/><path d=\"M9 12l2 2 4-4\"/>",
+  "usuarios": "<circle cx=\"9\" cy=\"8.5\" r=\"3.5\"/><path d=\"M3 20a6 6 0 0 1 12 0\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6\"/>"
+};
+const icone=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
+const MENU_GRUPOS=[
+  {g:'Operação', itens:[['painel','Painel'],['pedidos','Pedidos'],['comprar','Comprar']]},
+  {g:'Funil Dropshipping', itens:[['vitrine','Vitrine'],['selecionados','Selecionados'],['aprovados','Aprovados'],['avenda','À venda']]},
+  {g:'Conta', itens:[['orquestrador','Orquestrador'],['saude','Saúde ML'],['loja','Minha loja'],['usuarios','Usuários']]}
+];
+const ETAPAS=[['','Novo'],['comprado','Comprado'],['embalado','Embalado'],['postado','Postado']];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function url(u){u=String(u||'');return /^https?:\/\//i.test(u)?u:''}
+function id(x){return String(x==null?'':x).replace(/[^A-Za-z0-9_-]/g,'')}
+function rs(v){return v==null?'—':'R$ '+Number(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function pct(v){return v==null?'—':Math.round(v*100)+'%'}
+function dt(s){if(!s)return'';const d=new Date(s);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1800)}
+
+function atualizaTopo(){
+  if(!D)return;
+  document.getElementById('atual').textContent='Última atualização: '+dt(D.gerado);
+  const ageMin=D.gerado?Math.round((Date.now()-new Date(D.gerado).getTime())/60000):999;
+  const st=document.getElementById('stRobo');
+  if(st){
+    const atrasado=ageMin>45;
+    const onCls=ABA==='orquestrador'?' on':'';
+    const tit=atrasado?'Orquestrador sem rodada há '+ageMin+' min — clique para abrir':'Orquestrador na nuvem em dia — clique para ver as rodadas';
+    st.innerHTML=`<button type="button" class="st-robo ${atrasado?'wa':'ok'}${onCls}" onclick="vai('orquestrador')" title="${tit}">⚡ ${atrasado?'Há '+ageMin+' min':'Orquestrador'}</button>`;
+  }
+}
+function aplicaDados(r){D=JSON.parse(r.json);if(D&&Array.isArray(D.vitrine))D.vitrine=D.vitrine.filter(v=>!ehAlcool(v));E=r.estado||{};atualizaTopo();desenha()}
+function carregar(aviso){
+  const b=document.getElementById('refBtn'); if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(r=>{if(b)b.disabled=false;aplicaDados(r);if(aviso)toast('Dados atualizados ✓')})
+    .withFailureHandler(e=>{if(b)b.disabled=false;if(String(e.message||e).includes('SESSAO'))return telaLogin();document.getElementById('tela').innerHTML='<div class="vazio">Erro ao carregar: '+esc(e.message||e)+'</div>'}).getDados(TOKEN);
+}
+function sincronizarAgora(){
+  const b=document.getElementById('syncBtn'); if(b)b.disabled=true;
+  toast('Sincronizando com o Mercado Livre…');
+  google.script.run.withSuccessHandler(r=>{if(b)b.disabled=false;aplicaDados(r);toast('Robô rodou e atualizou tudo ✓')})
+    .withFailureHandler(e=>{if(b)b.disabled=false;if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro ao sincronizar: '+(e.message||e))}).atualizarAgora(TOKEN);
+}
+function grava(pares){
+  const ant=pares.map(p=>[p[0],Object.prototype.hasOwnProperty.call(E,p[0])?E[p[0]]:undefined]);
+  pares.forEach(p=>{if(p[1]==='')delete E[p[0]];else E[p[0]]=p[1]});
+  google.script.run.withSuccessHandler(()=>toast('Salvo ✓')).withFailureHandler(e=>{
+    ant.forEach(([k,v])=>{if(v===undefined)delete E[k];else E[k]=v});
+    desenha();
+    if(String(e.message||e).includes('SESSAO')){toast('Sessão expirada: entre de novo');return telaLogin()}
+    toast('Erro ao salvar: '+(e.message||e));
+  }).salvar(pares,TOKEN);
+}
+
+/* ---------- pedidos ---------- */
+const kP=p=>'p:'+p.id+':'+p.item;
+const PODE={dono:'vapn',admin:'vapn',operador:'pn',consulta:''};
+function pode(t){return EU&&(PODE[EU.nivel]||'').includes(t)}
+function etapa(p){return E[kP(p)]||''}
+function aberto(p){return p.status==='paid' && !['delivered','shipped','cancelled','not_delivered'].includes(p.envio_status) && etapa(p)!=='postado'}
+function abertos(){return (D.pedidos||[]).filter(aberto)}
+
+function ehAtivoReal(v){return !!(v&&v.pub&&v.pub.status==='active'&&!v.pub.sonda)}
+function extraiQtds(txt){
+  let t=String(txt||'').toLowerCase().replace(/\b\d+\s*em\s*1\b/g,' ').replace(/\b\d+[ªº]\b/g,' ');
+  const out={}, pats=[
+    /\bkit\s*(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,/\bpack\s*(?:econ[oô]mico\s*)?(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,
+    /\b(\d+)\s*-?\s*pack\b/g,/\bfardo\s*(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,
+    /\b(\d+)\s*[x×\/]\s*\d+[\.,]?\d*\s*(?:ml|l|g|kg|un|und|uni|pcs|p[cç]s)?\b/g,/\bpacote\s*x\s*(\d+)\b/g,
+    /\b(?:c\/|com\s+|de\s+|\()?\s*(\d+)\s*(?:un(?:i(?:d(?:ades?)?)?)?|unds?|u\b|latas?|pacotes?|pcts?|caixas?|garrafas?|pe[cç]as?|p[cç]s?|ta[cç]as?|rolos?|sach[eê]s?|c[aá]psulas?|refis?|l[aâ]minas?|recargas?|frascos?|potes?|tubos?|barras?|tabletes?|folhas?|fardos?)\b/g,
+    /\bleve\s*(\d+)\b/g,/\bl(\d+)p\d+\b/g,/\b(?:combo|conjunto|jogo|caixa)\s*(?:c\/|com\s*|de\s*)?(\d+)\b/g,
+    /^\s*(\d+)\s+[a-z\u00c0-\u00ff]{3,}/g,/\b(?:com|c\/)\s*(\d+)\b/g
+  ];
+  pats.forEach(re=>{let m;while((m=re.exec(t))!==null){const n=parseInt(m[1],10);if(n>=2&&n<=200)out[n]=1}});
+  return out;
+}
+function extraiKitExp(txt){
+  let t=String(txt||'').toLowerCase().replace(/\b\d+\s*em\s*1\b/g,' ');
+  const out={}, pats=[
+    /\bkit\s*(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,/\bpack\s*(?:econ[oô]mico\s*)?(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,
+    /\b(\d+)\s*-?\s*pack\b/g,/\bfardo\s*(?:c\/|com\s*|de\s*|x\s*)?(\d+)\b/g,
+    /\b(\d+)\s*[x×]\s*\d+[\.,]?\d*\s*(?:ml|l|g|kg)\b/g,
+    /\b(?:pacote|caixa)\s*(?:c\/|com\s*|de\s*)?(\d+)\s*(?:un(?:i(?:d(?:ades?)?)?)?|latas?|garrafas?|pacotes?|caixas?)\b/g,
+    /\b(\d+)\s*(?:latas?|garrafas?|caixas?|pacotes?|pcts?|fardos?)\b/g,/\b(?:com|c\/|\()\s*(\d+)\s*unidades?\b/g
+  ];
+  pats.forEach(re=>{let m;while((m=re.exec(t))!==null){const n=parseInt(m[1],10);if(n>=2&&n<=100)out[n]=1}});
+  return out;
+}
+function ehKitDivergente(nf,nm){
+  if(!nf||!nm)return null;
+  const qs=extraiQtds(nf), qm=extraiQtds(nm), ksQ=Object.keys(qs), kmQ=Object.keys(qm);
+  if(ksQ.some(k=>qm[k]))return null;
+  const rxInt=/\b(ch[aá]|c[aá]psul|sach[eê]|pastilha|comprimid|fralda|len[cç]o|guardanap|saco|bombom|bombon|bala|pilha|carga|l[aâ]mina|roupa\s*[ií]ntima|absorvente|esponja|chocolate\s+lindt)\b/i;
+  const ks=Object.keys(extraiKitExp(nf)), km=Object.keys(extraiKitExp(nm));
+  if(km.length){
+    if(/^\s*pack\b/i.test(nf)&&!ksQ.length)return null;
+    if(!(rxInt.test(nf)&&!/\bkit\s*(?:c\/|com\s*)?\d+\s*(?:caixas?|pacotes?|pcts?|potes?|frascos?|emb)/i.test(nm)&&!/\b\d+\s*(?:caixas?|pacotes?|fardos?)\b/i.test(nm)))
+      return {qs:ksQ.length?Math.max(...ksQ.map(Number)):1, qm:Math.max(...km.map(Number))};
+  }
+  if(ks.length&&!kmQ.length){
+    if(/\bkit\b/i.test(nm)&&nf.includes('+'))return null;
+    if(!(rxInt.test(nf)&&!/\b(pack|kit|fardo)\s*(?:c\/|com\s*|de\s*)?\d+/i.test(nf)))
+      return {qs:Math.max(...ks.map(Number)), qm:1};
+  }
+  return null;
+}
+function alertaDivergencia(v){
+  if(!v)return null;
+  const kd=ehKitDivergente(v.nome,v.nome_ml);
+  if(kd) return {tipo:'kit', msg:`⚠️ Possível KIT/Qtd diferente: fornecedor ${kd.qs} un. × catálogo ML ${kd.qm} un.`};
+  if(v.ml_min&&v.preco_venda&&v.ml_min>=v.preco_venda*2.2){
+    const mult=(v.ml_min/v.preco_venda).toFixed(1).replace('.',',');
+    return {tipo:'preco', msg:`⚠️ Preço ML ${mult}× acima — confira se é outro catálogo ou preço inflado`};
+  }
+  return null;
+}
+function ehSelecionado(v){return !!(v&&v.fonte_ml==='api'&&v.competitivo)}
+function ehSelecionadoLimpo(v){return ehSelecionado(v)&&!alertaDivergencia(v)}
+function ehCandidato(v){return !!(v&&v.competitivo&&v.fonte_ml!=='api'&&v.pub&&v.pub.item_id&&!ehAlcool(v))}
+function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.sams))}
+function contagensFunil(){
+  const V=(D&&D.vitrine)||[];
+  const cad=V.filter(v=>v.pub&&v.pub.item_id);
+  const audit=V.filter(v=>v.fonte_ml==='api');
+  const sel=V.filter(v=>ehSelecionadoLimpo(v));
+  const selDiv=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v));
+  const selPend=sel.filter(v=>!stV(v));
+  const aprTodos=V.filter(v=>stV(v)==='aprovado');
+  const aprPaus=aprTodos.filter(v=>!ehAtivoReal(v));
+  const avSams=V.filter(ehAtivoReal);
+  const lojaTodos=(D&&D.loja)||[];
+  const avLoja=lojaTodos.filter(x=>x.status==='active');
+  const pausLoja=lojaTodos.filter(x=>x.status==='paused');
+  const pedOk=((D&&D.pedidos)||[]).filter(p=>p.status!=='cancelled');
+  const pedSams=pedOk.filter(ehPedSams);
+  const pedLoja=pedOk.filter(p=>!ehPedSams(p));
+  const ab=abertos();
+  const abSams=ab.filter(ehPedSams).length;
+  const abLoja=ab.filter(p=>!ehPedSams(p)).length;
+  const vendasSams=new Set(pedSams.map(p=>p.id)).size;
+  const fatSams=pedSams.reduce((a,p)=>a+p.qtd*p.preco_un,0);
+  const vendasLoja=new Set(pedLoja.map(p=>p.id)).size;
+  const fatLoja=pedLoja.reduce((a,p)=>a+p.qtd*p.preco_un,0);
+  const visSams=avSams.reduce((a,v)=>a+(v.pub.visitas7d||0),0);
+  const visLoja=avLoja.reduce((a,x)=>a+(x.visitas7d||0),0);
+  const visConta=(D&&D.resumo&&D.resumo.visitas_7d!=null)?D.resumo.visitas_7d:(visSams+visLoja);
+  return {
+    vit:V.length, cad:cad.length, audit:audit.length, sel:sel.length, selPend:selPend.length,
+    aprTodos:aprTodos.length, aprPaus:aprPaus.length,
+    avSams:avSams.length, visSams, vendasSams, fatSams, abSams,
+    avLoja:avLoja.length, pausLoja:pausLoja.length, visLoja, vendasLoja, fatLoja, abLoja,
+    avTotal:avSams.length+avLoja.length, vendasN:vendasSams+vendasLoja, fat:fatSams+fatLoja, vis7:visConta
+  };
+}
+function abas(){
+  const nv=EU?EU.nivel:'';
+  const C=contagensFunil();
+  const nA=abertos().length, nC=paraComprar().length;
+  const nS=((D&&D.saude&&D.saude.pendentes&&D.saude.pendentes.length)||0)+((D&&D.saude&&D.saude.sem_fiscal)||0);
+  const badges={pedidos:nA,comprar:nC,selecionados:C.selPend,aprovados:C.aprPaus,avenda:C.avSams,saude:nS,usuarios:PEND_USU};
+  const permOp={pedidos:1,comprar:1,vitrine:1};
+  let html='';
+  MENU_GRUPOS.forEach(gr=>{
+    const itens=gr.itens.filter(([k])=>{
+      if(k==='usuarios')return nv==='dono';
+      if(nv==='operador')return !!permOp[k];
+      return true;
+    });
+    if(!itens.length)return;
+    html+=`<div class="nav-grp">${esc(gr.g)}</div>`+itens.map(([k,tx])=>{
+      const n=badges[k]||0;
+      return `<button class="${k===ABA?'on':''}" onclick="vai('${k}')" title="${tx}"><span class="i">${icone(k)}</span><span class="t">${tx}</span>${n?`<span class="n">${n}</span>`:''}</button>`;
+    }).join('');
+  });
+  document.getElementById('abas').innerHTML=html;
+}
+function bannerAlertas(){
+  const n=(D&&D.resumo&&D.resumo.alertas)||0;
+  if(!n||EU&&EU.nivel==='operador')return '';
+  return `<div class="alerta-topo"><span>⚠️ <b>${n} ${n===1?'anúncio precisa':'anúncios precisam'} de atenção manual</b> (falha ao pausar no Mercado Livre).</span><button onclick="F.vitMl='alertas';vai('vitrine')">Ver alertas</button></div>`;
+}
+function vai(k){ABA=k;LIM=48;desenha();window.scrollTo(0,0)}
+function desenha(){
+  const nv=EU?EU.nivel:'';
+  const mapa={painel:tPainel,pedidos:tPedidos,comprar:tComprar,vitrine:tVitrine,selecionados:tSelecionados,aprovados:tAprovados,avenda:tAVenda,loja:tLoja,orquestrador:tOrquestrador,saude:tSaude,usuarios:tUsuarios};
+  if(nv==='operador'&&!({pedidos:1,comprar:1,vitrine:1})[ABA])ABA='pedidos';
+  if(!mapa[ABA])ABA=nv==='operador'?'pedidos':'painel';
+  atualizaTopo();
+  abas();
+  mapa[ABA]();
+  const bn=bannerAlertas();
+  if(bn&&ABA!=='usuarios'){const el=document.getElementById('tela');el.insertAdjacentHTML('afterbegin',bn)}
+}
+
+/* ---------- painel com gráfico de funil ---------- */
+function tPainel(){
+  const C=contagensFunil(), S=(D&&D.saude)||{}, sd=S.sonda||{};
+  const nA=abertos().length, nC=paraComprar().length;
+  const forns=fornsLista((D&&D.vitrine)||[]);
+  const pctStr=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+  const etapas=[
+    {k:'vitrine', t:'1. Vitrine (Fornecedores ↔ ML)', s:`${C.cad} cadastrados no ML de ${C.vit} mapeados`, n:C.vit, p:'100% base', w:100, cor:'linear-gradient(135deg,#344054,#475467)'},
+    {k:'saude', t:'2. Auditados (API ML)', s:sd.ativa?`Sonda ligada · ${sd.em_sonda||0} em leitura agora`:'Conferidos contra o ganhador real do catálogo', n:C.audit, p:pctStr(C.audit,C.cad)+' dos cadastrados', w:86, cor:'linear-gradient(135deg,#f59e0b,#ff8a00)', conv:`↓ ${pctStr(C.audit,C.cad)} dos cadastrados auditados na API oficial`},
+    {k:'selecionados', t:'3. Selecionados (Ganho real)', s:'Nosso preço ≤ ganhador oficial da API ML', n:C.sel, p:C.selPend?`${C.selPend} p/ avaliar`:'Todos avaliados', w:74, cor:'linear-gradient(135deg,#ff7a1a,#ff5a36)', conv:`↓ ${pctStr(C.sel,Math.max(1,C.audit))} dos auditados têm ganho real`},
+    {k:'aprovados', t:'4. Aprovados', s:`${C.aprPaus} prontos p/ ativar · organizados por seção`, n:C.aprTodos, p:pctStr(C.aprTodos,Math.max(1,C.sel||C.cad))+' aproveit.', w:62, cor:'linear-gradient(135deg,#ff5a36,#ff3d6e)', conv:`↓ ${C.aprTodos} produto(s) aprovados para venda`},
+    {k:'avenda', t:'5. À venda (Dropshipping)', s:`Somente anúncios Drop ativos · ${C.visSams} visitas (7d)`, n:C.avSams, p:C.visSams+' visitas/7d', w:50, cor:'linear-gradient(135deg,#e11d48,#c026d3)', conv:`↓ ${C.avSams} anúncio(s) Drop ativos gerando visitas`},
+    {k:'pedidos_drop', t:'6. Vendas Dropshipping (45d)', s:`Faturamento ${rs(C.fatSams)} · ${C.abSams} em aberto`, n:C.vendasSams, p:rs(C.fatSams), w:40, cor:'linear-gradient(135deg,#12b76a,#059669)', conv:`↓ Conversão final em vendas Dropshipping`}
+  ];
+  const clicaEtapa=k=>k==='pedidos_drop'?"F.ped='todos';F.pedOrig='sams';vai('pedidos')":`vai('${k}')`;
+  let h=`<div class="pg-head"><div><h2>Painel de Performance</h2><p>O funil abaixo é 100% Dropshipping (pronto para múltiplos fornecedores locais). Sua loja de estoque próprio fica separada ao lado.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">Selecionados (Drop)</span><b>${C.sel}</b></div>
+   <div class="kpi"><span class="mu">À venda (Drop)</span><b>${C.avSams}</b></div>
+   <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${C.visSams}</b></div>
+   <div class="kpi"><span class="mu">Vendas 45d (Drop)</span><b>${C.vendasSams}</b></div>
+   <div class="kpi"><span class="mu">Faturamento 45d (Drop)</span><b>${rs(C.fatSams)}</b></div></div>
+  <div class="funil-grid">
+   <div class="funil-card">
+    <div class="card-hdr"><h3>Funil de Performance</h3><span class="badge-drop">Dropshipping · ${forns.length} fornecedor${forns.length===1?'':'es'}</span></div>
+    <p class="sub">Fornecedores ativos: ${esc(forns.join(', ')||'—')} · Vitrine → Auditados API → Selecionados → Aprovados → À venda → Vendas</p>
+    <div class="funil">${etapas.map((e,i)=>`
+      ${i?`<div class="fn-conv">${esc(e.conv)}</div>`:''}
+      <div class="fn-step"><button class="fn-bar" style="width:${e.w}%;background:${e.cor}" onclick="${clicaEtapa(e.k)}">
+       <span class="fn-l"><span class="fn-t">${esc(e.t)}</span><span class="fn-s">${esc(e.s)}</span></span>
+       <span class="fn-r"><div class="fn-n">${e.n}</div><div class="fn-p">${esc(e.p)}</div></span>
+      </button></div>`).join('')}</div>
+   </div>
+   <div class="side-col">
+    <div class="funil-card">
+     <div class="card-hdr"><h3>Minha Loja</h3><span class="badge-loja">Estoque Próprio</span></div>
+     <p class="sub" style="margin-bottom:0">Anúncios e vendas que já eram da sua loja (fora do funil Drop)</p>
+     <div class="loja-grid">
+      <div class="loja-kpi"><span>Anúncios ativos</span><b>${C.avLoja}</b><small>${C.pausLoja} pausado(s)</small></div>
+      <div class="loja-kpi"><span>Visitas (7 dias)</span><b>${C.visLoja}</b><small>Total conta: ${C.vis7}</small></div>
+      <div class="loja-kpi"><span>Vendas (45 dias)</span><b>${C.vendasLoja}</b><small>${C.abLoja} em aberto</small></div>
+      <div class="loja-kpi"><span>Faturamento (45d)</span><b>${rs(C.fatLoja)}</b><small>Total conta: ${rs(C.fat)}</small></div>
+     </div>
+     <div class="loja-acts">
+      <button class="btn" onclick="vai('loja')">Ver anúncios da loja →</button>
+      <button class="btn" onclick="F.ped='todos';F.pedOrig='estoque';vai('pedidos')">Pedidos da loja →</button>
+     </div>
+    </div>
+    <div class="funil-card">
+     <h3>Resumo operacional</h3>
+     <p class="sub">Atalhos rápidos do dia a dia</p>
+     <div class="side-list">
+      <div class="side-item" onclick="F.ped='abertos';F.pedOrig='todos';vai('pedidos')"><div><div class="sl-t">Pedidos em aberto</div><div class="sl-s">Drop: ${C.abSams} · Estoque próprio: ${C.abLoja}</div></div><b style="color:${nA?'var(--pri)':'var(--ok)'}">${nA}</b></div>
+      <div class="side-item" onclick="vai('comprar')"><div><div class="sl-t">Lista de compras (Drop)</div><div class="sl-s">Itens ainda não marcados como comprados</div></div><b>${nC}</b></div>
+      <div class="side-item" onclick="vai('selecionados')"><div><div class="sl-t">Selecionados p/ aprovar</div><div class="sl-s">Confirmados pela API oficial do ML</div></div><b style="color:var(--ok)">${C.selPend}</b></div>
+      <div class="side-item" onclick="vai('saude')"><div><div class="sl-t">Sonda de preços reais</div><div class="sl-s">${sd.ativa?`Looping 24/7 (25 a cada 30 min · ${sd.sondados_24h||0} hoje)`:'Pausada — clique para retomar'}</div></div><span class="tag ${sd.ativa?'t-ok':'t-mu'}">${sd.ativa?'LOOP':'OFF'}</span></div>
+      <div class="side-item" onclick="vai('vitrine')"><div><div class="sl-t">Varredura da Vitrine (Fornecedores)</div><div class="sl-s">Looping contínuo · volta ${(S.varredura&&S.varredura.volta)||1}${(S.varredura&&S.varredura.total_cats)?` (${S.varredura.cat_idx||0}/${S.varredura.total_cats} cats)`:''}</div></div><span class="tag t-ok">LOOP</span></div>
+      <div class="side-item" onclick="vai('saude')"><div><div class="sl-t">Saúde da conta ML</div><div class="sl-s">Pendentes: ${(S.pendentes||[]).length} · Sem fiscal: ${S.sem_fiscal||0}</div></div><span class="tag ${((S.pendentes||[]).length+(S.sem_fiscal||0))?'t-er':'t-ok'}">${((S.pendentes||[]).length+(S.sem_fiscal||0))?'Ver':'OK ✓'}</span></div>
+     </div>
+    </div>
+   </div>
+  </div>`;
+  document.getElementById('tela').innerHTML=h;
+}
+
+function tPedidos(){
+  const base=(F.ped==='abertos'?abertos():(D.pedidos||[]));
+  const orig=F.pedOrig||'todos';
+  const L=base.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):true);
+  let h=`<div class="pg-head"><div><h2>Pedidos</h2><p>Vendas pagas do Mercado Livre e etapas até a postagem.</p></div></div>
+  <div class="barra-card"><div class="barra"><select onchange="F.ped=this.value;desenha()">
+    <option value="abertos"${F.ped==='abertos'?' selected':''}>Em aberto (para enviar)</option>
+    <option value="todos"${F.ped==='todos'?' selected':''}>Todos dos últimos 45 dias</option></select>
+    <select onchange="F.pedOrig=this.value;desenha()">
+    <option value="todos"${orig==='todos'?' selected':''}>Origem: Todas</option>
+    <option value="sams"${orig==='sams'?' selected':''}>Dropshipping (Fornecedores)</option>
+    <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option></select>
+    <span class="cont">${L.length} pedido(s)</span></div></div>`;
+  if(!L.length) h+=`<div class="vazio">Nenhum pedido encontrado com esse filtro.</div>`;
+  h+='<div class="lista">'+L.map(p=>{
+    const et=etapa(p), s=p.sams;
+    const fn=s?fornDe(s):'';
+    const orig=s?`<span class="tag t-wa">Comprar (${esc(fn)})</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
+    const st=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':'t-mu'}">${esc(p.envio)}</span>`:'');
+    return `<div class="row"><img src="${esc(url(p.foto))}" onclick="zoomPed('${id(p.id)}','${id(p.item)}')" alt="">
+      <div class="bd"><div class="nome">${esc(p.titulo)}</div>
+      ${p.variacao?`<div class="mu">${esc(p.variacao)}</div>`:''}
+      <div class="lin"><span><b>${p.qtd}×</b> ${rs(p.preco_un)}</span><span class="mu">${dt(p.data)}</span></div>
+      <div>${orig} ${st} ${p.postar_ate&&aberto(p)?`<span class="tag t-er">Postar até ${dt(p.postar_ate)}</span>`:''}</div>
+      ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao)} · ${rs(s.custo)}</div>`:''}
+      <div class="etapas">${ETAPAS.map(([k,t])=>`<button class="${et===k?'on':''}" onclick="grava([['${kP(p)}','${k}']]);desenha()">${t}</button>`).join('')}
+      <a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML</a></div>
+      </div></div>`}).join('')+'</div>';
+  document.getElementById('tela').innerHTML=h;
+}
+function zoomPed(id,item){const p=D.pedidos.find(x=>x.id===id&&x.item===item);if(p.sams){const v=(D.vitrine||[]).find(x=>x.sku===p.sams.sku);if(v)return zoom(v.sku)}abre(`<h3>${esc(p.titulo)}</h3><div class="fotos"><img src="${esc(url(p.foto))}"></div><p><a href="${esc(url(p.link))}" target="_blank">Abrir anúncio</a></p><button class="btn" onclick="fecha()">Fechar</button>`)}
+
+/* ---------- lista de compras ---------- */
+function paraComprar(){return abertos().filter(p=>etapa(p)==='')}
+function tComprar(){
+  const L=paraComprar(), g={}, est={};
+  L.forEach(p=>{if(p.sams){const k=p.sams.sku;(g[k]=g[k]||{s:p.sams,q:0,ps:[]});g[k].q+=p.qtd;g[k].ps.push(p)}else{const k=p.item;(est[k]=est[k]||{p:p,q:0,ps:[]});est[k].q+=p.qtd;est[k].ps.push(p)}});
+  const G=Object.values(g).sort((a,b)=>(a.s.secao||'').localeCompare(b.s.secao||'')), S=Object.values(est);
+  let h='<div class="pg-head"><div><h2>Lista de Compras</h2><p>Itens pagos agrupados por seção/corredor com código de barras e limite de preço na prateleira.</p></div></div>';
+  if(!L.length){document.getElementById('tela').innerHTML=h+'<div class="vazio">Nada para comprar agora. Quando sair uma venda de dropshipping, ele aparece aqui com foto, código de barras, fornecedor e seção.</div>';return}
+  window._G=g;window._S=est;
+  if(G.length){
+    h+=`<h2 class="sec">Fornecedores (Drop) — ${G.length} produto(s), total estimado ${rs(G.reduce((a,x)=>a+x.q*x.s.custo,0))}</h2>`;
+    let secAtual='__init__';
+    G.forEach(x=>{
+      const fn=fornDe(x.s);
+      const sec=fn+' · '+(x.s.secao||'Sem seção').split(' > ')[0];
+      if(sec!==secAtual){
+        if(secAtual!=='__init__')h+='</div>';
+        secAtual=sec;
+        h+=`<div class="sec-comp">${esc(sec)}</div><div class="lista">`;
+      }
+      const v=(D.vitrine||[]).find(z=>z.sku===x.s.sku);
+      const nota=E['n:'+x.s.sku]||'';
+      const lim=v&&v.custo!=null&&v.lucro!=null?(v.custo+v.lucro):null;
+      h+=`<div class="row"><img src="${esc(url(x.s.foto))}" onclick="zoom('${id(x.s.sku)}')" alt="">
+       <div class="bd"><div class="nome">${esc(x.s.nome)}</div><div class="mu">${esc(x.s.marca||'')} · <b>${esc(x.s.secao||'')}</b></div>
+        <div class="ean">${esc(x.s.ean||'')}</div>
+        <div class="mu">${esc(fn)}: <b>${rs(x.s.custo)}</b>${lim?` · <span title="Acima deste valor na prateleira a venda dá prejuízo">Limite p/ lucrar: <b>${rs(lim)}</b></span>`:''} · <a href="${esc(url(x.s.link_sams))}" target="_blank">ver no site</a></div>
+        ${nota?`<div class="nota-box">📝 ${esc(nota)}</div>`:''}
+        <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1)">Peguei ✓</button></div></div>
+       <div class="qtd">${x.q}×</div></div>`;
+    });
+    if(secAtual!=='__init__')h+='</div>';
+  }
+  if(S.length){h+=`<h2 class="sec">Do seu estoque — ${S.length} produto(s)</h2><div class="lista">`+S.map(x=>`
+    <div class="row"><img src="${esc(url(x.p.foto))}" alt=""><div class="bd"><div class="nome">${esc(x.p.titulo)}</div>${x.p.variacao?`<div class="mu">${esc(x.p.variacao)}</div>`:''}
+     <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.p.item)}',0)">Separado ✓</button></div></div><div class="qtd">${x.q}×</div></div>`).join('')+'</div>';}
+  document.getElementById('tela').innerHTML=h;
+}
+function peguei(k,sams){const x=(sams?window._G:window._S)[k];grava(x.ps.map(p=>[kP(p),'comprado']));desenha()}
+
+/* ---------- vitrine ---------- */
+const kV=v=>'v:'+v.sku, kN=v=>'n:'+v.sku;
+function stV(v){return E[kV(v)]||''}
+function filtraV(base){
+  const b=F.busca.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  let L=base.filter(v=>{
+    if(F.forn && fornDe(v)!==F.forn) return false;
+    if(F.secao && (v.secao||'').split(' > ')[0]!==F.secao) return false;
+    if(b && !casaTexto(v,F.busca)) return false;
+    if(F.filtro==='barato' && !v.competitivo) return false;
+    if(F.filtro==='api_ganha' && !(v.fonte_ml==='api' && v.competitivo)) return false;
+    if(F.filtro==='api_semfull' && !(v.fonte_ml==='api' && v.competitivo && !v.ml_full)) return false;
+    if(F.filtro==='lucromin' && !(v.lucro_no_min>=10)) return false;
+    if(F.filtro==='naolido' && v.lido) return false;
+    if(F.filtro==='semfull' && (v.ml_full||!v.lido)) return false;
+    if(F.filtro==='giro' && !(v.vendas_mes>=30)) return false;
+    return true});
+  const o={rec:(a,b)=>(b.competitivo-a.competitivo)||((b.vendas_mes||0)-(a.vendas_mes||0))||(b.lucro-a.lucro),
+    lucro:(a,b)=>b.lucro-a.lucro, giro:(a,b)=>(b.vendas_mes||0)-(a.vendas_mes||0), margem:(a,b)=>(b.lucro_no_min||-999)-(a.lucro_no_min||-999),
+    perto:(a,b)=>(a.acima_pct==null?999:a.acima_pct)-(b.acima_pct==null?999:b.acima_pct), barato:(a,b)=>a.preco_venda-b.preco_venda}[F.ordem];
+  return L.sort(o);
+}
+const MOTIVO_DISP={penalized_item:'anúncio penalizado (ex.: reputação/qualidade)',item_not_opted_in:'ainda entrando na disputa',shipping_conditions:'condição de envio pior',non_trusted_seller:'vendedor sem reputação suficiente',manufacturing_time:'prazo de disponibilidade',winner_has_better_shipping:'quem ganha tem envio melhor',temporarily_winning:'ganhando por pouco tempo',better_price:'preço mais baixo de outro'};
+function tagCat(){return '<span class="tag t-cat" title="Anúncio de catálogo: disputa a mesma página com outros vendedores">Catálogo ML</span>'}
+const BOOST_NM={fulfillment:'FULL',free_shipping:'Frete grátis',same_day_shipping:'Mesmo dia',free_installments:'Sem juros',shipping_collect:'Coleta'};
+function refConcHTML(d,ref){
+  const parts=[];
+  if(d&&d.win!=null){
+    const bs=(d.win_boosts||[]).map(b=>BOOST_NM[b]).filter(Boolean);
+    parts.push('Ganhador atual: <b>'+rs(d.win)+'</b>'+(bs.length?' ('+bs.join(' · ')+')':''));
+  }
+  const pid=ref&&ref.pid;
+  const lnk=pid?`<a href="https://www.mercadolivre.com.br/p/${id(pid)}" target="_blank" style="color:inherit;font-weight:600;text-decoration:underline">Ver catálogo ↗</a>`:'';
+  if(lnk)parts.push(lnk);
+  if(!parts.length)return '';
+  return `<br><span>${parts.join(' · ')}</span>`;
+}
+function disputaHTML(d,ref){if(!d)return '';const m=d.motivo?(MOTIVO_DISP[d.motivo]||d.motivo):'', extra=refConcHTML(d,ref);
+  const ptw=d.ptw!=null?' · para ganhar 1º lugar: <b>'+rs(d.ptw)+'</b>':'';
+  if(d.st==='winning')return `<div class="disp ok">🥇 <b>Ganhando o catálogo</b> (1º lugar)${extra}</div>`;
+  if(d.st==='sharing_first_place')return `<div class="disp ok">🥇 <b>Dividindo o 1º lugar</b>${d.n?' com '+d.n+' vendedor(es)':''}${extra}</div>`;
+  if(d.st==='competing')return `<div class="disp wa">⚔️ <b>Perdendo a disputa</b>${ptw}${m?'<br><span>'+esc(m)+'</span>':''}${extra}</div>`;
+  if(d.st==='listed')return `<div class="disp er">⛔ <b>Sem chance de ganhar</b>${ptw}${m?' · '+esc(m):''}${extra}</div>`;
+  if(d.st==='not_listed')return `<div class="disp mu">⏳ <b>Entrando na disputa</b> · o ML leva algumas horas${extra}</div>`;
+  return '';}
+function cardV(v){
+  const st=stV(v), ativo=ehAtivoReal(v), div=alertaDivergencia(v), sel=ehSelecionadoLimpo(v);
+  let tag=!v.lido?'<span class="tag t-mu">ML ainda não lido</span>':v.ml_min==null?'<span class="tag t-mu">Sem vendedor no ML</span>':
+    v.competitivo?(v.fonte_ml==='api'?(div?'<span class="tag t-er">⚠️ Conferir catálogo/kit</span>':'<span class="tag t-ok">✓ Ganho real confirmado (API)</span>'):'<span class="tag t-ok">Mais barato (leitura prévia)</span>'):`<span class="tag t-wa">${v.acima_pct}% acima do menor</span>`;
+  const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':sel?'<span class="tag t-ok">🎯 Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
+  let rodape='';
+  if(ABA==='avenda'){
+    rodape='';
+  } else if(st==='aprovado'){
+    rodape=`<div class="acoes ac-vit"><button onclick="devolve('${id(v.sku)}',this)">✕ Remover dos Aprovados</button></div>`;
+  } else if(ABA==='selecionados'){
+    rodape=`<div class="acoes ac-vit"><button class="on-a" onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button><button class="${st==='descartado'?'on-d':''}" onclick="marca('${id(v.sku)}','descartado')">${st==='descartado'?'↺ Restaurar':'✕ Descartar'}</button></div>`;
+  } else {
+    rodape=`<div class="acoes ac-vit"><button onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button></div>`;
+  }
+  const fn=fornDe(v);
+  const qBusca=encodeURIComponent((v.nome||'').slice(0,80)).replace(/%20/g,'-');
+  const boxMl=v.nome_ml?`<div class="mu" style="font-size:12px;line-height:1.3;margin:2px 0 4px"><b>ML:</b> <a href="${esc(url(v.link_ml))}" target="_blank" style="color:inherit;text-decoration:underline">${esc(v.nome_ml)} ↗</a> · <a href="https://lista.mercadolivre.com.br/${qBusca}" target="_blank" title="Buscar este produto no ML para conferir outros catálogos">🔍 Mercado</a></div>`:'';
+  const boxDiv=div?`<div class="disp ${div.tipo==='kit'?'er':'wa'}" style="margin:4px 0"><b>${esc(div.msg)}</b></div>`:'';
+  return `<div class="card"><div class="img" style="background-image:url('${encodeURI(url(v.foto)).replace(/'/g,'%27')}')" onclick="zoom('${id(v.sku)}')">${badgeTop}</div>
+   <div class="bd"><div class="nome">${esc(v.nome)}</div>${boxMl}<div style="margin:2px 0 4px">${tagCat()} <span class="tag t-mu">${esc(fn)}</span></div><div class="mu">${esc(v.marca||'')} · ${esc((v.secao||'').split(' > ').slice(-1)[0])}</div>${boxDiv}
+   <div class="lin"><span>${esc(fn)}</span><b>${rs(v.custo)}</b></div>
+   <div class="lin"><span>Menor no ML ${v.ml_full?'<span class="tag t-full">FULL</span>':''} ${v.fonte_ml==='api'?'<span class="tag t-ok" title="Preço oficial do ganhador lido pela API do Mercado Livre">API ML</span>':''}</span><b>${rs(v.ml_min)}</b></div>
+   <div class="lin mu"><span>${v.ml_vendedores!=null?v.ml_vendedores+' vendedor(es)':''}</span><span>${v.vendas_mes!=null?'~'+v.vendas_mes+' vendas/mês':''}</span></div>
+   <div class="preco"><div class="lin"><span>Vender por</span><span class="big">${rs(v.preco_venda)}</span></div>
+   ${v.comissao!=null?`<div class="cus">
+    <div class="lin"><span>Comissão do ML</span><span>− ${rs(v.comissao)}</span></div>
+    <div class="lin"${v.frete?'':' title="Abaixo de R$ 79 o frete é pago pelo comprador"'}><span>Frete do ML${v.frete?'':' ⓘ'}</span><span>${v.frete?'− '+rs(v.frete):rs(0)}</span></div>
+    <div class="lin"><span>Imposto (6%)</span><span>− ${rs(v.preco_venda*0.06)}</span></div>
+    <div class="lin"><span>Embalagem</span><span>− ${rs(1.5)}</span></div>
+    <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
+   <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
+   <div>${tag}</div>${blocoPub(v)}${rodape}
+   </div></div>`;
+}
+const kA=v=>'a:'+v.sku;
+function blocoPub(v){
+  const p=v.pub;
+  if(!p) return '<div class="mu">Ainda não cadastrado no ML</div>';
+  if(!p.item_id) return `<div><span class="tag t-er" title="${esc(p.erro||'')}">Erro no cadastro ML</span> <span class="mu">${esc((p.erro||'').slice(0,90))}</span></div>`;
+  const pedido=E[kA(v)]||'', acao=pedido.split('@')[0], pend=pedido&&p.pedido_aplicado!==pedido;
+  const ativo=p.status==='active'&&!p.sonda;
+  const btn=v._enviando?`<button disabled>⏳ Aguarde…</button>`
+    :pend?`<button onclick="pedeML('${id(v.sku)}','${acao}')">⚡ Aplicar ${acao==='ativar'?'ativação':'pausa'} agora</button>`
+    :ativo?`<button onclick="pedeML('${id(v.sku)}','pausar')">⏸ Pausar venda</button>`
+    :(stV(v)==='aprovado'&&(ABA==='aprovados'||ABA==='avenda')?`<button class="pri" onclick="pedeML('${id(v.sku)}','ativar')">▶ Ativar venda</button>`:`<span class="mu" style="font-size:12.5px">${stV(v)==='aprovado'?'Pronto para ativar na aba <b>Aprovados</b>.':'Aprove primeiro para ativar em <b>Aprovados</b>.'}</span>`);
+  return `<div class="preco" style="background:#fffbe6"><div class="lin"><span>No ML: <span class="tag ${ativo?'t-ok':p.sonda?'t-wa':'t-mu'}">${ativo?'À venda':p.sonda?'🔍 Sonda API':p.status==='paused'?'Pausado':esc(p.status)}</span></span><a href="https://www.mercadolivre.com.br/anuncios/${id(p.item_id)}/modificar" target="_blank" class="mu">${esc(p.item_id)}</a></div>
+    ${p.sonda?'<div class="mu">Ativo brevemente no preço garantido só para ler o ganhador oficial; pausa sozinho na próxima rodada.</div>':''}
+    ${ativo&&p.visitas7d!=null?`<div class="lin mu"><span>👁 Visitas (7 dias)</span><b>${p.visitas7d}</b></div>`:''}
+    ${ativo?disputaHTML(p.disputa,v):''}
+    ${p.alerta?`<div style="color:#fff;background:var(--er);padding:4px 8px;border-radius:6px;font-size:13px">${esc(p.alerta)}</div>`:''}
+    ${p.aviso&&!pend?`<div class="mu" style="color:var(--er)">${esc(p.aviso)}</div>`:''}
+    ${pend?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
+    <div class="acoes ac-vit">${btn}</div></div>`;
+}
+function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
+  E[kA(v)]=acao+'@'+Date.now();v._enviando=1;desenha();toast(acao==='ativar'?'Ativando no Mercado Livre…':'Pausando no Mercado Livre…');
+  google.script.run.withSuccessHandler(r=>{delete v._enviando;if(r&&r.pedido)E[kA(v)]=r.pedido;if(r&&r.v)Object.assign(v,r.v);if(r&&r.pub){v.pub=r.pub;if(r.preco_venda)v.preco_venda=r.preco_venda;
+      toast(r.pub.aviso?r.pub.aviso:(r.pub.status==='active'?'✓ À venda! Movido para a aba À venda':'✓ Pausado! Voltou para Aprovados'));
+      if(depois&&r.pub.status!=='active')depois();}else toast('Pedido na fila: o robô aplica em instantes.');desenha()})
+   .withFailureHandler(e=>{delete v._enviando;toast(e.message||e);desenha()}).pedirAnuncio(sku,acao,TOKEN)}
+function ganhando(v){return ehAtivoReal(v)&&v.pub.disputa&&(v.pub.disputa.st==='winning'||v.pub.disputa.st==='sharing_first_place')}
+function perdendo(v){return ehAtivoReal(v)&&v.pub.disputa&&(v.pub.disputa.st==='competing'||v.pub.disputa.st==='listed')}
+function casaTexto(v,q){if(!q)return true;const b=q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return (v.nome+' '+(v.marca||'')+' '+(v.ean||'')+' '+((v.pub&&v.pub.item_id)||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(b)}
+function devolve(sku,btn){
+  if(!pode('v'))return toast('Seu nível de acesso não permite.');
+  const v=D.vitrine.find(x=>x.sku===sku);
+  const ativo=v&&v.pub&&(ehAtivoReal(v)||((E[kA(v)]||'').startsWith('ativar@')&&v.pub.pedido_aplicado!==E[kA(v)]));
+  if(ativo){
+    if(btn&&!btn.dataset.ok){
+      btn.dataset.ok=1; btn.classList.add('uc-conf'); btn.textContent='Confirmar: pausar ML e remover';
+      setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='✕ Remover dos Aprovados'}},5000);
+      return;
+    }
+    if(!pode('a'))return toast('Este anúncio está ativo no ML e seu nível não permite pausar.');
+    pedeML(sku,'pausar',()=>{grava([[kV(v),'']]);toast('✓ Anúncio pausado e removido dos Aprovados');desenha()});
+    return;
+  }
+  grava([[kV(v),'']]);toast('Removido dos Aprovados');desenha();
+}
+function marca(sku,s){if(!pode('v'))return toast('Seu nível de acesso não permite aprovar.');const v=D.vitrine.find(x=>x.sku===sku);grava([[kV(v),stV(v)===s?'':s]]);if(s==='aprovado')toast('✓ Foi para a aba Aprovados');desenha()}
+
+/* ---------- 1. vitrine (integração Fornecedores ↔ ML) ---------- */
+function baseVitrine(){
+  return (D.vitrine||[]).filter(v=>{
+    if(ehAlcool(v))return false;
+    if(F.vitMl==='cadastrados')return v.pub&&v.pub.item_id;
+    if(F.vitMl==='erros')return v.pub&&!v.pub.item_id;
+    if(F.vitMl==='sem_cad')return !v.pub;
+    if(F.vitMl==='api')return v.fonte_ml==='api';
+    if(F.vitMl==='alertas')return v.pub&&v.pub.alerta;
+    return true;
+  });
+}
+function tVitrine(){
+  const V=D.vitrine||[], cad=V.filter(v=>v.pub&&v.pub.item_id).length, er=V.filter(v=>v.pub&&!v.pub.item_id).length, aud=V.filter(v=>v.fonte_ml==='api').length, al=V.filter(v=>v.pub&&v.pub.alerta).length;
+  const forns=fornsLista(V);
+  const secs=[...new Set(V.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
+  const L=filtraV(baseVitrine());
+  const sel=(k,o)=>o.map(([v,t])=>`<option value="${v}"${F[k]===v?' selected':''}>${t}</option>`).join('');
+  let h=`<div class="pg-head"><div><h2>Vitrine — Fornecedores ↔ ML</h2><p>Todos os produtos de dropshipping mapeados, status de cadastro no Mercado Livre e conferência da sonda oficial.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">Na vitrine</span><b>${V.length}</b></div>
+   <div class="kpi"><span class="mu">Cadastrados no ML</span><b>${cad}</b></div>
+   <div class="kpi"><span class="mu">Auditados (API ML)</span><b>${aud}</b></div>
+   <div class="kpi"><span class="mu">Erros de cadastro</span><b>${er}</b></div></div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar produto, marca, EAN ou MLB…" value="${esc(F.busca)}" oninput="F.busca=this.value;LIM=48;redesenhaLista()">
+   <select onchange="F.forn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${forns.map(s=>`<option${F.forn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.secao=this.value;LIM=48;desenha()"><option value="">Todas as seções</option>${secs.map(s=>`<option${F.secao===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.vitMl=this.value;LIM=48;desenha()">${sel('vitMl',[['todos','Status ML: Todos'],['cadastrados','Cadastrados no ML'],['api','Auditados pela API ML'],['erros','Com erro de cadastro'],['sem_cad','Ainda não cadastrados'],...(al?[['alertas','Com alerta ('+al+')']]:[])])}</select>
+   <select onchange="F.filtro=this.value;LIM=48;desenha()">${sel('filtro',[['todos','Competitividade: Todos'],['api_ganha','✅ Ganhador confirmado (API ML)'],['api_semfull','✅ Ganhador API sem FULL'],['barato','Fico mais barato que o ML'],['lucromin','Lucro ≥ R$10 no menor preço'],['giro','≥ 30 vendas/mês'],['semfull','Concorrente não é Full']])}</select>
+   <select onchange="F.ordem=this.value;desenha()">${sel('ordem',[['rec','Recomendado'],['perto','Mais perto do menor preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['margem','Lucro no preço mínimo'],['barato','Mais baratos']])}</select>
+   <span class="cont" id="cont"></span></div></div><div class="grid" id="lista"></div><div id="maisbox"></div>`;
+  document.getElementById('tela').innerHTML=h;
+  redesenhaLista(L);
+}
+function redesenhaLista(L){
+  if(!L)L=filtraV(baseVitrine());
+  document.getElementById('cont').textContent=L.length+' produto(s)';
+  document.getElementById('lista').innerHTML=L.slice(0,LIM).map(cardV).join('')||'<div class="vazio">Nenhum produto com esses filtros.</div>';
+  document.getElementById('maisbox').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaLista()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+
+/* ---------- 2. selecionados (ganho real confirmado pela API ML) ---------- */
+function listaSelecionados(){
+  const V=D.vitrine||[];
+  const tab=F.selTab||'confirmados';
+  let L=V.filter(v=>{
+    if(tab==='confirmados')return ehSelecionadoLimpo(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
+    if(tab==='divergentes')return ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
+    if(tab==='candidatos')return ehCandidato(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
+    if(tab==='descartados')return stV(v)==='descartado';
+    return false;
+  });
+  L=L.filter(v=>{
+    if(F.selForn&&fornDe(v)!==F.selForn)return false;
+    if(F.selSec&&(v.secao||'').split(' > ')[0]!==F.selSec)return false;
+    if(F.selFull==='semfull'&&v.ml_full)return false;
+    if(F.selFull==='comfull'&&!v.ml_full)return false;
+    return casaTexto(v,F.selBusca);
+  });
+  const ord={
+    vantagem:(a,b)=>((b.ml_min||0)-b.preco_venda)-((a.ml_min||0)-a.preco_venda)||(b.lucro-a.lucro),
+    lucro:(a,b)=>b.lucro-a.lucro,
+    giro:(a,b)=>(b.vendas_mes||0)-(a.vendas_mes||0),
+    barato:(a,b)=>a.preco_venda-b.preco_venda
+  }[F.selOrdem||'vantagem'];
+  return L.sort(ord);
+}
+function tSelecionados(){
+  const V=D.vitrine||[];
+  const conf=V.filter(v=>ehSelecionadoLimpo(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const divL=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const confSemFull=conf.filter(v=>!v.ml_full).length;
+  const cand=V.filter(v=>ehCandidato(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const desc=V.filter(v=>stV(v)==='descartado');
+  const lm=conf.reduce((a,v)=>a+v.lucro,0);
+  const baseSelTab=F.selTab==='divergentes'?divL:F.selTab==='candidatos'?cand:F.selTab==='descartados'?desc:conf;
+  const fornsSel=fornsLista(baseSelTab);
+  const secs=[...new Set(baseSelTab.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
+  const L=listaSelecionados();
+  let h=`<div class="pg-head"><div><h2>Selecionados — Ganho Real no Catálogo</h2><p>Produtos validados pela API oficial do ML. Possíveis kits ou catálogos com preço discrepante (≥ 2,2×) ficam separados em <b>⚠️ Conferir divergência</b>.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">Confirmados limpos</span><b>${conf.length}</b></div>
+   <div class="kpi"><span class="mu">Sem FULL (melhores)</span><b>${confSemFull}</b></div>
+   <div class="kpi"><span class="mu">Conferir divergência</span><b style="color:${divL.length?'var(--wa)':'var(--tx)'}">${divL.length}</b></div>
+   <div class="kpi"><span class="mu">Na fila da sonda API</span><b>${cand.length}</b></div>
+   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(conf.length?lm/conf.length:0)}</b></div></div>
+  <div class="chips">
+   <button class="chip ${(F.selTab||'confirmados')==='confirmados'?'on':''}" onclick="F.selTab='confirmados';F.selSec='';LIM=48;desenha()">✅ Confirmados prontos <span class="cn">${conf.length}</span></button>
+   <button class="chip ${F.selTab==='divergentes'?'on':''}" onclick="F.selTab='divergentes';F.selSec='';LIM=48;desenha()">⚠️ Conferir divergência <span class="cn">${divL.length}</span></button>
+   <button class="chip ${F.selTab==='candidatos'?'on':''}" onclick="F.selTab='candidatos';F.selSec='';LIM=48;desenha()">🔍 Aguardando sonda API <span class="cn">${cand.length}</span></button>
+   <button class="chip ${F.selTab==='descartados'?'on':''}" onclick="F.selTab='descartados';F.selSec='';LIM=48;desenha()">✕ Descartados <span class="cn">${desc.length}</span></button>
+  </div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar produto, marca, EAN ou MLB…" value="${esc(F.selBusca)}" oninput="F.selBusca=this.value;LIM=48;redesenhaSel()">
+   <select onchange="F.selForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsSel.map(s=>`<option${F.selForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.selSec=this.value;LIM=48;desenha()"><option value="">Todas as seções</option>${secs.map(s=>`<option${F.selSec===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.selFull=this.value;LIM=48;desenha()">${[['todos','Concorrente: Todos'],['semfull','Sem FULL (mais fácil ganhar)'],['comfull','Concorrente FULL']].map(([k,t])=>`<option value="${k}"${F.selFull===k?' selected':''}>${t}</option>`).join('')}</select>
+   <select onchange="F.selOrdem=this.value;desenha()">${[['vantagem','Maior vantagem de preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.selOrdem||'vantagem')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <span class="cont" id="contSel"></span></div></div><div class="grid" id="listaSel"></div><div id="maisSel"></div>`;
+  document.getElementById('tela').innerHTML=h;
+  redesenhaSel(L);
+}
+function redesenhaSel(L){
+  if(!L)L=listaSelecionados();
+  document.getElementById('contSel').textContent=L.length+' produto(s)';
+  const vazioMsg=(F.selTab||'confirmados')==='confirmados'
+    ?'Nenhum produto confirmado ainda aguardando aprovação. A sonda automática audita <b>25 produtos a cada 30 min</b> — clique em <b>⚡ Sincronizar</b> ou confira a aba <b>Aguardando sonda API</b> acima.'
+    :'Nenhum produto com esses filtros.';
+  document.getElementById('listaSel').innerHTML=L.length?L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${vazioMsg}</div>`;
+  document.getElementById('maisSel').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaSel()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+
+/* ---------- 3. aprovados (com subcategorias) ---------- */
+function listaAprovados(){
+  const base=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
+  const ver=F.aprVer||'pausados';
+  let L=base.filter(v=>{
+    if(ver==='pausados'&&ehAtivoReal(v))return false;
+    if(F.aprForn&&fornDe(v)!==F.aprForn)return false;
+    if(F.aprSec&&(v.secao||'Sem categoria').split(' > ')[0]!==F.aprSec)return false;
+    return casaTexto(v,F.aprBusca);
+  });
+  const ord={
+    lucro:(a,b)=>b.lucro-a.lucro,
+    giro:(a,b)=>(b.vendas_mes||0)-(a.vendas_mes||0),
+    barato:(a,b)=>a.preco_venda-b.preco_venda,
+    nome:(a,b)=>(a.nome||'').localeCompare(b.nome||'')
+  }[F.aprOrdem||'lucro'];
+  return L.sort(ord);
+}
+function tAprovados(){
+  const todos=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
+  const paus=todos.filter(v=>!ehAtivoReal(v)), at=todos.length-paus.length;
+  const lm=todos.reduce((a,v)=>a+v.lucro,0);
+  const baseChips=(F.aprVer||'pausados')==='pausados'?paus:todos;
+  const porSec={};
+  baseChips.forEach(v=>{const s=(v.secao||'Sem categoria').split(' > ')[0];porSec[s]=(porSec[s]||0)+1});
+  const secs=Object.keys(porSec).sort();
+  window._APR_SECS=secs;
+  if(F.aprSec&&!porSec[F.aprSec])F.aprSec='';
+  const fornsApr=fornsLista(baseChips);
+  const L=listaAprovados();
+  let h=`<div class="pg-head"><div><h2>Aprovados — Dropshipping</h2><p>Somente produtos de dropshipping aprovados por você, organizados por subcategoria. Itens de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">Prontos p/ ativar</span><b>${paus.length}</b></div>
+   <div class="kpi"><span class="mu">Já em À venda</span><b>${at}</b></div>
+   <div class="kpi"><span class="mu">Subcategorias</span><b>${secs.length}</b></div>
+   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(todos.length?lm/todos.length:0)}</b></div></div>
+  <div class="chips">
+   <button class="chip ${!F.aprSec?'on':''}" onclick="F.aprSec='';LIM=48;desenha()">Todas <span class="cn">${baseChips.length}</span></button>
+   ${secs.map((s,i)=>`<button class="chip ${F.aprSec===s?'on':''}" onclick="F.aprSec=window._APR_SECS[${i}];LIM=48;desenha()">${esc(s)} <span class="cn">${porSec[s]}</span></button>`).join('')}
+  </div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar aprovado por nome, marca, EAN ou MLB…" value="${esc(F.aprBusca)}" oninput="F.aprBusca=this.value;LIM=48;redesenhaApr()">
+   <select onchange="F.aprForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsApr.map(s=>`<option${F.aprForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.aprVer=this.value;F.aprSec='';LIM=48;desenha()">${[['pausados','Prontos p/ ativar (pausados)'],['todos','Todos aprovados (incl. À venda)']].map(([k,t])=>`<option value="${k}"${(F.aprVer||'pausados')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <select onchange="F.aprOrdem=this.value;desenha()">${[['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço'],['nome','Ordem alfabética']].map(([k,t])=>`<option value="${k}"${(F.aprOrdem||'lucro')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <span class="cont" id="contApr"></span></div></div><div id="listaApr"></div><div id="maisApr"></div>`;
+  document.getElementById('tela').innerHTML=h;
+  redesenhaApr(L);
+}
+function redesenhaApr(L){
+  if(!L)L=listaAprovados();
+  document.getElementById('contApr').textContent=L.length+' produto(s)';
+  const el=document.getElementById('listaApr');
+  if(!L.length){
+    el.innerHTML='<div class="vazio">Nenhum aprovado nesta visão. Vá em <b>Selecionados</b> ou <b>Vitrine</b> e toque em ✓ Aprovar.</div>';
+    document.getElementById('maisApr').innerHTML='';
+    return;
+  }
+  const fatia=L.slice(0,LIM);
+  if(!F.aprSec){
+    const grupos={};
+    fatia.forEach(v=>{const k=v.secao||'Sem categoria';(grupos[k]=grupos[k]||[]).push(v)});
+    el.innerHTML=Object.keys(grupos).sort().map(k=>`<div class="sub-hdr">${esc(k)} <span>(${grupos[k].length})</span></div><div class="grid">${grupos[k].map(cardV).join('')}</div>`).join('');
+  } else {
+    el.innerHTML='<div class="grid">'+fatia.map(cardV).join('')+'</div>';
+  }
+  document.getElementById('maisApr').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaApr()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+
+/* ---------- 4. à venda (ativos reais no Mercado Livre) ---------- */
+function listaAVenda(){
+  let L=(D.vitrine||[]).filter(ehAtivoReal);
+  const f=F.avFiltro||'todos';
+  L=L.filter(v=>{
+    if(F.avForn&&fornDe(v)!==F.avForn)return false;
+    if(!casaTexto(v,F.avBusca))return false;
+    const st=v.pub&&v.pub.disputa&&v.pub.disputa.st;
+    if(f==='ganhando')return ganhando(v);
+    if(f==='perdendo')return st==='competing';
+    if(f==='bloqueado')return st==='listed';
+    if(f==='entrando')return !st||st==='not_listed';
+    return true;
+  });
+  const ord={
+    visitas:(a,b)=>((b.pub&&b.pub.visitas7d)||0)-((a.pub&&a.pub.visitas7d)||0)||(b.lucro-a.lucro),
+    lucro:(a,b)=>b.lucro-a.lucro,
+    barato:(a,b)=>a.preco_venda-b.preco_venda
+  }[F.avOrdem||'visitas'];
+  return L.sort(ord);
+}
+function tAVenda(){
+  const sams=(D.vitrine||[]).filter(ehAtivoReal);
+  const fornsAv=fornsLista(sams);
+  const ga=sams.filter(ganhando).length;
+  const v7=sams.reduce((a,v)=>a+(v.pub.visitas7d||0),0);
+  const lm=sams.reduce((a,v)=>a+v.lucro,0);
+  const L=listaAVenda();
+  let h=`<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Somente anúncios de dropshipping realmente ativos agora (excluindo sonda temporária). Anúncios de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b></div>
+   <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${v7}</b></div>
+   <div class="kpi"><span class="mu">Ganhando catálogo</span><b>${ga}</b></div>
+   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(sams.length?lm/sams.length:0)}</b></div></div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar anúncio ativo por nome, marca, EAN ou MLB…" value="${esc(F.avBusca)}" oninput="F.avBusca=this.value;LIM=48;redesenhaAV()">
+   ${fornsAv.length?`<select onchange="F.avForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsAv.map(s=>`<option${F.avForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
+   <select onchange="F.avFiltro=this.value;LIM=48;desenha()">${[['todos','Disputa: Todos'],['ganhando','🥇 Ganhando catálogo (1º)'],['perdendo','⚔️ Perdendo disputa'],['bloqueado','⛔ Restrito / sem chance'],['entrando','⏳ Entrando na disputa']].map(([k,t])=>`<option value="${k}"${(F.avFiltro||'todos')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <select onchange="F.avOrdem=this.value;desenha()">${[['visitas','Mais visitas (7 dias)'],['lucro','Maior lucro'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.avOrdem||'visitas')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <span class="cont" id="contAV"></span></div></div>
+  <div class="grid" id="listaAV"></div><div id="maisAV"></div>`;
+  document.getElementById('tela').innerHTML=h;
+  redesenhaAV(L);
+}
+function redesenhaAV(L){
+  if(!L)L=listaAVenda();
+  document.getElementById('contAV').textContent=L.length+' anúncio(s) Drop';
+  document.getElementById('listaAV').innerHTML=L.length?L.slice(0,LIM).map(cardV).join(''):'<div class="vazio">Nenhum anúncio de dropshipping à venda com esses filtros. Ative seus produtos na aba <b>Aprovados</b>.</div>';
+  document.getElementById('maisAV').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaAV()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+function zoom(sku){
+  const v=D.vitrine.find(x=>x.sku===sku); if(!v) return;
+  const fn=fornDe(v);
+  const fotos=(v.fotos&&v.fotos.length?v.fotos:[v.foto]).filter(Boolean);
+  const imp=v.preco_venda*D.regras.imposto;
+  abre(`<h3 style="margin-top:0">${esc(v.nome)}</h3>
+   <div class="fotos">${fotos.map(f=>`<img src="${esc(url(f))}">`).join('')}</div>
+   <p class="mu">${esc(fn)} · ${esc(v.marca||'')} · ${esc(v.secao||'')}</p>
+   <div class="ean">${esc(v.ean||'')}</div>
+   ${v.promo?`<p><span class="tag t-ok">Promoção (${esc(fn)}): ${esc(v.promo)}</span></p>`:''}
+   <p>${esc(v.desc||'Sem descrição no site do fornecedor.')}</p>
+   <h4>Conta do preço</h4>
+   <table class="cu"><tr><td>Preço de venda no ML</td><td><b>${rs(v.preco_venda)}</b></td></tr>
+   <tr><td>Custo (${esc(fn)})</td><td>− ${rs(v.custo)}</td></tr>
+   <tr><td>Comissão + taxa fixa do ML</td><td>− ${rs(v.comissao)}</td></tr>
+   <tr><td>Frete grátis (pago por você acima de R$ 79)</td><td>− ${rs(v.frete)}</td></tr>
+   <tr><td>Imposto (${Math.round(D.regras.imposto*100)}%)</td><td>− ${rs(imp)}</td></tr>
+   <tr><td>Embalagem</td><td>− ${rs(D.regras.embalagem)}</td></tr>
+   <tr><td><b>Lucro</b></td><td><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></td></tr></table>
+   <p class="mu">Menor preço hoje no ML: ${rs(v.ml_min)}${v.ml_full?' (Full)':''}${v.lucro_no_min!=null?` — se você vendesse a esse preço, o lucro seria ${rs(v.lucro_no_min)}`:''}.</p>
+   <p class="mu">Nome no catálogo do ML: ${esc(v.nome_ml||'')}</p>
+   ${blocoPub(v)}
+   <h4>Anotação</h4><textarea id="nota" rows="2" placeholder="Ex.: fica no corredor 12, só tem na caixa de 6…">${esc(E[kN(v)]||'')}</textarea>
+   <div class="acoes"><button class="btn pri ac-op" onclick="grava([['${kN(v)}',document.getElementById('nota').value]])">Salvar anotação</button>
+   <a class="btn" style="text-align:center;text-decoration:none;color:inherit" href="${esc(url(v.link_sams))}" target="_blank">Ver em ${esc(fn)}</a>
+   <a class="btn" style="text-align:center;text-decoration:none;color:inherit" href="${esc(url(v.link_ml))}" target="_blank">Ver no ML</a>
+   <button class="btn" onclick="fecha()">Fechar</button></div>`);
+}
+function abre(h){document.getElementById('mbox').innerHTML=h;document.getElementById('modal').style.display='flex'}
+function fecha(){document.getElementById('modal').style.display='none'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecha()});
+
+/* ---------- loja ---------- */
+function tLoja(){
+  const C=contagensFunil();
+  const L=D.loja||[], at=L.filter(x=>x.status==='active');
+  let h=`<div class="pg-head"><div><h2>Minha Loja — Estoque Próprio</h2><p>Seus anúncios próprios (fora do Dropshipping) e resultados dos últimos 45 dias.</p></div></div>
+  <div class="kpis"><div class="kpi"><span class="mu">Anúncios ativos</span><b>${at.length}</b></div><div class="kpi"><span class="mu">Pausados</span><b>${L.length-at.length}</b></div>
+   <div class="kpi"><span class="mu">Visitas 7d (Loja)</span><b>${C.visLoja}</b></div>
+   <div class="kpi"><span class="mu">Pedidos 45d (Loja)</span><b>${C.vendasLoja}</b></div>
+   <div class="kpi"><span class="mu">Faturamento 45d (Loja)</span><b>${rs(C.fatLoja)}</b></div></div>`;
+  h+='<div class="lista">'+L.map(x=>`<div class="row"><img src="${esc(url(x.foto))}" alt=""><div class="bd"><div class="nome">${esc(x.titulo)}</div>
+   <div class="lin"><span>${rs(x.preco)} · estoque ${x.estoque} · ${x.vendidos||0} vendidos${x.visitas7d!=null?' · 👁 '+x.visitas7d+' visitas (7d)':''}</span><span>${x.catalogo?tagCat()+' ':''}<span class="tag ${x.status==='active'?'t-ok':'t-mu'}">${x.status==='active'?'Ativo':'Pausado'}</span></span></div>${x.status==='active'?disputaHTML(x.disputa,x):''}
+   <div><a href="${esc(url(x.link))}" target="_blank">Abrir anúncio</a>${x.pid?` · <a href="https://www.mercadolivre.com.br/p/${id(x.pid)}" target="_blank">Ver concorrentes ↗</a>`:''}</div></div></div>`).join('')+'</div>';
+  document.getElementById('tela').innerHTML=h;
+}
+
+/* ---------- saúde ML ---------- */
+function tSaude(){
+  const S=D.saude;
+  const hdr='<div class="pg-head"><div><h2>Saúde da Conta ML</h2><p>Monitoramento de pendências, dados fiscais, sonda de preços reais, concorrência e políticas.</p></div></div>';
+  if(!S){document.getElementById('tela').innerHTML=hdr+'<div class="vazio">Clique em <b>⚡ Sincronizar</b> no topo para carregar os indicadores de saúde da conta no Mercado Livre.</div>';return}
+  const pends=S.pendentes||[], pols=S.politicas||[], oos=S.sem_estoque||[], conc=S.concorrencia||[];
+  const podeAdm=EU&&(EU.dono||EU.nivel==='admin');
+  let h=hdr+`<div class="kpis">
+   <div class="kpi"><span class="mu">Pendentes p/ corrigir</span><b>${pends.length}</b></div>
+   <div class="kpi"><span class="mu">Sem dados fiscais (Drop)</span><b>${S.sem_fiscal||0}</b></div>
+   <div class="kpi"><span class="mu">Disputa catálogo</span><b>${conc.length}</b></div>
+   <div class="kpi"><span class="mu">Inativos (políticas)</span><b>${S.politicas_total||0}</b></div>
+   <div class="kpi"><span class="mu">Sem estoque (pausados)</span><b>${S.sem_estoque_total||0}</b></div></div>`;
+  if(S.sem_fiscal>0&&podeAdm){
+    h+=`<div class="alerta-topo" style="background:#fff7e6;border-color:#fcd9a8;color:#92400e"><span>🧾 <b>${S.sem_fiscal} anúncio(s) de Dropshipping</b> ainda sem dados fiscais/SKU preenchidos. O robô preenche automaticamente toda madrugada e antes de ativar.</span><button style="background:#b45309;border-color:#b45309" onclick="corrigirFiscais(this)">⚡ Preencher lote agora</button></div>`;
+  }
+  const sd=S.sonda||{}, vr=S.varredura||{};
+  if(podeAdm){
+    h+=`<div class="alerta-topo" style="background:${sd.ativa?'#e8f7ee':'#eef6ff'};border-color:${sd.ativa?'#a6e3be':'#cfe3ff'};color:${sd.ativa?'#166534':'#1d4f91'}"><span>🔍 <b>Sonda de preço real (API ML — Looping 24/7):</b> ${sd.ativa?'<b>RODANDO EM LOOPING</b>':'Pausada'} · <b>${sd.sondados_24h||0}</b> nas últimas 24h · <b>${sd.sondados||0}</b> nos últimos 7d${sd.em_sonda?' · <b>'+sd.em_sonda+'</b> em leitura agora':''}. Varre 100% do catálogo em looping contínuo (25 a cada 30 min, no preço garantido, sem bebidas alcoólicas).</span><button style="background:${sd.ativa?'#c0392b':'#1d4f91'};border-color:${sd.ativa?'#c0392b':'#1d4f91'}" onclick="trocaSonda(${sd.ativa?0:1},this)">${sd.ativa?'⏸ Pausar sonda e lote':'▶ Retomar sonda automática'}</button></div>`;
+    h+=`<div class="alerta-topo" style="background:#eef6ff;border-color:#cfe3ff;color:#1d4f91"><span>🔄 <b>Varredura contínua de Fornecedores (Vitrine → ML):</b> <b>LOOPING 24/7</b> · Volta <b>#${vr.volta||1}</b>${vr.total_cats?` · categoria <b>${vr.cat_idx||0}/${vr.total_cats}</b>`:''}${vr.novos_ciclo?` · <b>+${vr.novos_ciclo}</b> novos nesta volta`:''}. Busca novos produtos no Sam's, simula preço em Curitiba, casa com o catálogo ML e cadastra anúncios pausados com dados fiscais automaticamente.</span></div>`;
+  }
+  h+=`<h2 class="sec">Pendentes para corrigir (${pends.length})</h2>`;
+  h+=pends.length?'<div class="lista">'+pends.map(x=>`<div class="row"><div class="bd"><div class="nome">${esc(x.titulo)} <span class="tag t-er">${esc(x.subgrupo||'Moderação')}</span> ${x.sams?'<span class="tag t-wa">Sam\'s</span>':''}</div>
+    <div class="mu">${esc(x.id)} · ${esc(x.motivo)}</div>${x.solucao?`<div class="mu"><b>Solução:</b> ${esc(x.solucao)}</div>`:''}
+    <div class="acoes" style="margin-top:8px"><a class="btn" style="flex:0 0 auto;text-decoration:none;color:inherit" href="${esc(url(x.link))}" target="_blank">Abrir no ML</a>${x.sams&&podeAdm?`<button class="btn uc-rem" style="flex:0 0 auto" onclick="encerrarMod('${id(x.id)}',this)">Encerrar pausado</button>`:''}</div></div></div>`).join('')+'</div>'
+    :'<div class="vazio">Nenhum anúncio pendente para corrigir 🎉</div>';
+
+  h+=`<h2 class="sec">Para ganhar da concorrência no catálogo (${conc.length})</h2>`;
+  h+=conc.length?'<div class="lista">'+conc.map(x=>`<div class="row"><div class="bd"><div class="nome">${esc(x.titulo)} <span class="tag ${x.origem==='sams'?'t-wa':'t-mu'}">${x.origem==='sams'?'Sam\'s':'Minha loja'}</span></div>
+    <div class="mu">${esc(x.id)} · seu preço: <b>${rs(x.preco)}</b></div>${disputaHTML(x.disputa,x)}
+    <div><a href="${esc(url(x.link))}" target="_blank">Modificar anúncio</a></div></div></div>`).join('')+'</div>'
+    :'<div class="vazio">Nenhum anúncio ativo perdendo a disputa de catálogo.</div>';
+
+  h+=`<h2 class="sec">Sem estoque (${S.sem_estoque_total||0}${oos.length<(S.sem_estoque_total||0)?' · mostrando '+oos.length:''})</h2>`;
+  h+=oos.length?'<div class="lista">'+oos.map(x=>`<div class="row"><div class="bd"><div class="nome">${esc(x.titulo)}</div>
+    <div class="mu">${esc(x.id)}${x.sku?' · SKU '+esc(x.sku):''}${x.preco!=null?' · '+rs(x.preco):''} · <a href="${esc(url(x.link))}" target="_blank">Repor no ML ↗</a></div></div></div>`).join('')+'</div>'
+    :'<div class="vazio">Nenhum anúncio sem estoque.</div>';
+
+  h+=`<h2 class="sec">Inativos por políticas (${S.politicas_total||0}${pols.length<(S.politicas_total||0)?' · mostrando '+pols.length:''})</h2>`;
+  h+=pols.length?'<div class="lista">'+pols.map(x=>`<div class="row"><div class="bd"><div class="nome">${esc(x.titulo)}</div>
+    <div class="mu">${esc(x.id)}${x.criado?' · criado '+esc(x.criado):''}${x.motivo?' · '+esc(x.motivo):''} · <a href="${esc(url(x.link))}" target="_blank">Ver no ML ↗</a></div></div></div>`).join('')+'</div>'
+    :'<div class="vazio">Nenhum anúncio inativo por política.</div>';
+  document.getElementById('tela').innerHTML=h;
+}
+function corrigirFiscais(btn){
+  if(btn){btn.disabled=true;btn.textContent='Preenchendo…'}
+  toast('Preenchendo dados fiscais no Mercado Livre…');
+  google.script.run.withSuccessHandler(r=>{toast('✓ '+(r&&r.corrigidos||0)+' anúncio(s) atualizados');carregar()})
+    .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='⚡ Preencher lote agora'}toast(e.message||e)}).corrigirFiscaisAgora(TOKEN);
+}
+function trocaSonda(ligar,btn){
+  if(btn){btn.disabled=true;btn.textContent=ligar?'Ligando…':'Desligando e pausando…'}
+  toast(ligar?'Retomando sonda e abrindo lote de 25…':'Pausando sonda e lote atual…');
+  google.script.run.withSuccessHandler(r=>{toast(ligar?('✓ Sonda ligada ('+(r&&r.abertos||0)+' abertos no 1º lote)'):('✓ Sonda desligada ('+(r&&r.recolhidos||0)+' pausados de volta)'));carregar()})
+    .withFailureHandler(e=>{if(btn)btn.disabled=false;toast(e.message||e)}).alternarSonda(!!ligar,TOKEN);
+}
+function encerrarMod(iid,btn){
+  if(btn&&!btn.dataset.ok){btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent='Confirmar encerramento';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='Encerrar pausado'}},4000);return}
+  if(btn){btn.disabled=true;btn.textContent='Encerrando…'}
+  google.script.run.withSuccessHandler(()=>{toast('✓ Anúncio encerrado no ML');carregar()})
+    .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='Encerrar pausado'}toast(e.message||e)}).fecharModerado(iid,TOKEN);
+}
+
+/* ---------- orquestrador (2 sincronismos em nuvem) ---------- */
+function tOrquestrador(){
+  const O=(D&&D.orquestrador)||{}, S=(D&&D.saude)||{}, sd=S.sonda||{}, vr=S.varredura||{};
+  const C=contagensFunil();
+  const mf=O.motor_fornecedor||{
+    volta:vr.volta||1, cat_idx:vr.cat_idx||0, total_cats:vr.total_cats||0, cat_nome:'', pct_volta:0,
+    novos_volta:vr.novos_ciclo||0, ultima_varredura:vr.ultima||null, ultima_diaria_a:null, ultima_diaria_b:null,
+    total_vitrine:C.vit, total_cadastrados:C.cad, faltam_cadastrar:Math.max(0,C.vit-C.cad)
+  };
+  const mm=O.motor_ml||{
+    ativa:sd.ativa!==false, lote:sd.lote||25, em_sonda:sd.em_sonda||0, sonda_ini:null,
+    elegiveis:sd.elegiveis||C.cad, auditados_total:C.audit, nunca_sondados:Math.max(0,(sd.elegiveis||C.cad)-C.audit),
+    sondados_24h:sd.sondados_24h||0, pct_cobertura:(sd.elegiveis||C.cad)?Math.round(C.audit/(sd.elegiveis||C.cad)*100):0,
+    selecionados_api:C.sel, ultima_rodada:D.gerado||null
+  };
+  const hist=Array.isArray(O.historico)?O.historico:[];
+  const ageMin=D.gerado?Math.round((Date.now()-new Date(D.gerado).getTime())/60000):999;
+  const atrasado=ageMin>45;
+  const podeAdm=EU&&(EU.dono||EU.nivel==='admin');
+  const tipoNm={rapido:'Rodada 30m',vitrine:'Vitrine Forn.',diarioA:'Diário 5h',diarioB:'Diário 6h'};
+  const fornsOrq=Array.isArray(mf.por_fornecedor)&&mf.por_fornecedor.length?mf.por_fornecedor:[
+    {id:'sams',nome:"Sam's Club",volta:mf.volta||1,cat_idx:mf.cat_idx||0,total_cats:mf.total_cats||0,pct_volta:mf.pct_volta||0,vitrine:C.vit,cadastrados:C.cad,ultima:mf.ultima_varredura},
+    {id:'atacadao',nome:'Atacadão',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null},
+    {id:'festval',nome:'Festval',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null},
+    {id:'cobasi',nome:'Cobasi',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null}
+  ];
+  let h=`<div class="pg-head"><div><h2>Orquestrador de Sincronismos</h2><p>Acompanhe ao vivo os dois motores na nuvem: <b>1) Fornecedores → Vitrine</b> e <b>2) API Mercado Livre → Selecionados</b>.</p></div>
+   ${podeAdm?`<button class="btn pri" style="flex:0 0 auto;padding:10px 16px" onclick="acionaOrq('completo',this)">⚡ Rodar rodada completa agora</button>`:''}</div>
+  <div class="alerta-topo" style="background:${atrasado?'#fff7e6':'#e8f7ee'};border-color:${atrasado?'#fcd9a8':'#a6e3be'};color:${atrasado?'#92400e':'#166534'}">
+   <span>☁️ <b>100% na Nuvem (Google Apps Script) — 0% dependência do seu PC.</b> ${atrasado
+     ?`Última atualização há <b>${ageMin} min</b>. Confira se os 3 acionadores (<code>roboRapido</code> 30m, <code>roboDiarioA</code> 5h, <code>roboDiarioB</code> 6h) estão ativos no Apps Script.`
+     :`Rodando em dia (último pulso em <b>${dt(D.gerado)}</b>). Seu PC pode ficar desligado.`}</span>
+   ${atrasado?'<a class="btn" style="flex:0 0 auto;text-decoration:none;background:#b45309;color:#fff;border-color:#b45309" href="https://script.google.com/home/projects/1HQT0bsNN3eYJCATU7xAUC1hqXVx64vNyKMHW-HnsUifwkiZ6g9Ir2XXN/triggers" target="_blank">Abrir Acionadores ↗</a>':''}
+  </div>
+  <div class="orq-grid">
+   <div class="funil-card">
+    <div class="card-hdr"><h3>1. Sincronismo Fornecedores (Vitrine)</h3><span class="badge-drop">4 LOJAS · LOOPING 24/7</span></div>
+    <p class="sub">Varre em rodízio suave (2 págs/loja a cada 2h, 1 POST por vez com jitter humano e pausa preventiva anti-bloqueio) Sam's Club, Atacadão, Festval e Cobasi.</p>
+    <div class="prog"><div class="prog-fill" style="width:${Math.min(100,Math.max(4,mf.pct_volta||0))}%"></div></div>
+    <div class="orq-meta"><span>Próximo no rodízio: <b>${esc(mf.cat_nome||'Sam\'s Club')}</b></span><span>Volta #${mf.volta||1}${mf.total_cats?` · ${mf.cat_idx}/${mf.total_cats} (${mf.pct_volta}%)`:''}</span></div>
+    <div class="loja-grid">
+     <div class="loja-kpi"><span>Na Vitrine</span><b>${mf.total_vitrine}</b><small>sem alcoólicos/perecíveis</small></div>
+     <div class="loja-kpi"><span>Cadastrados ML</span><b>${mf.total_cadastrados}</b><small>${mf.faltam_cadastrar} p/ cadastrar</small></div>
+     <div class="loja-kpi"><span>Novos nesta volta</span><b>+${mf.novos_volta||0}</b><small>descobertos no loop</small></div>
+     <div class="loja-kpi"><span>Lojas integradas</span><b>${fornsOrq.length}</b><small>${esc(fornsOrq.map(x=>x.nome).join(', '))}</small></div>
+    </div>
+    <div class="forn-list">${fornsOrq.map(f=>`<div class="forn-row">
+     <div class="fn-info"><b>${esc(f.nome)}${f.cooldown_ate?` <span class="tag t-wa" style="margin-left:4px" title="Loja respondeu HTTP ${f.cooldown_code||429}; pausa automática para evitar bloqueio">🛡️ Pausa até ${dt(f.cooldown_ate)}</span>`:''}</b><span>${f.total_cats?`Volta #${f.volta||1} · cat ${f.cat_idx}/${f.total_cats} (${f.pct_volta}%)`:'Pronto para iniciar 1ª varredura'}${f.ultima?' · '+dt(f.ultima):''}</span></div>
+     <div class="fn-stat"><span class="tag t-mu">${f.vitrine||0} vitrine</span><span class="tag t-ok">${f.cadastrados||0} ML</span>${podeAdm?`<button type="button" class="fn-btn" onclick="acionaOrq('vitrine:${id(f.id)}',this)" title="Varrer lote suave de ${esc(f.nome)} agora">▶ Varrer</button>`:''}</div>
+    </div>`).join('')}</div>
+    <div class="orq-times">
+     <div>Última varredura incremental: <b>${mf.ultima_varredura?dt(mf.ultima_varredura):'Ainda não rodou'}</b></div>
+     <div>Preços completos do dia (5h): <b>${mf.ultima_diaria_a?dt(mf.ultima_diaria_a):'Aguardando 5h'}</b></div>
+     <div>Ajuste de preços no ML (6h): <b>${mf.ultima_diaria_b?dt(mf.ultima_diaria_b):'Aguardando 6h'}</b></div>
+    </div>
+    ${podeAdm?`<div class="loja-acts"><button class="btn" onclick="acionaOrq('vitrine',this)">▶ Rodar próximo do rodízio</button><button class="btn" onclick="vai('vitrine')">Abrir Vitrine →</button></div>`:''}
+   </div>
+
+   <div class="funil-card">
+    <div class="card-hdr"><h3>2. Sincronismo API Mercado Livre</h3><span class="badge-loja">${mm.ativa?'LOOPING '+mm.lote+'/CICLO':'PAUSADA'}</span></div>
+    <p class="sub">Audita 25 anúncios a cada 30 min no preço garantido, lê o ganhador real da API ML, pausa de volta e alimenta Selecionados.</p>
+    <div class="prog"><div class="prog-fill bl" style="width:${Math.min(100,Math.max(4,mm.pct_cobertura||0))}%"></div></div>
+    <div class="orq-meta"><span>Cobertura do catálogo: <b>${mm.auditados_total}/${mm.elegiveis}</b> (${mm.pct_cobertura}%)</span><span>~1.200/dia (1 volta ≈ 24h)</span></div>
+    <div class="loja-grid">
+     <div class="loja-kpi"><span>Em leitura agora</span><b>${mm.em_sonda}</b><small>${mm.sonda_ini?'aberto '+dt(mm.sonda_ini):'aguardando próximo lote'}</small></div>
+     <div class="loja-kpi"><span>Auditados (24h)</span><b>${mm.sondados_24h}</b><small>via API oficial ML</small></div>
+     <div class="loja-kpi"><span>Faltam 1ª leitura</span><b>${mm.nunca_sondados}</b><small>depois gira em loop</small></div>
+     <div class="loja-kpi"><span>Selecionados (API)</span><b style="color:var(--ok)">${mm.selecionados_api}</b><small>ganho real confirmado</small></div>
+    </div>
+    <div class="orq-times">
+     <div>Última rodada 30 min: <b>${mm.ultima_rodada?dt(mm.ultima_rodada):(D.gerado?dt(D.gerado):'—')}</b></div>
+     <div>Ritmo: <b>${mm.lote||25} anúncios por ciclo · a cada 30 min · 24h/dia</b></div>
+     <div>Proteções: <b>preço normal garantido · sem bebidas alcoólicas · fiscal verificado</b></div>
+    </div>
+    ${podeAdm?`<div class="loja-acts"><button class="btn" onclick="acionaOrq('sonda',this)">▶ Rodar rodada ML agora</button><button class="btn" onclick="trocaSonda(${mm.ativa?0:1},this)">${mm.ativa?'⏸ Pausar sonda':'▶ Retomar sonda'}</button></div>`:''}
+   </div>
+  </div>
+
+  <div class="funil-card">
+   <div class="card-hdr"><h3>Histórico das últimas rodadas</h3><span class="mu" style="font-size:12.5px">${hist.length} registro(s) recentes</span></div>
+   <p class="sub">Cada execução automática ou manual gravada direto pela nuvem do Google.</p>
+   ${hist.length?'<div class="hist-list">'+hist.map(x=>`<div class="hist-row">
+     <span class="tag ${x.ok?'t-ok':'t-er'}">${x.ok?'✓ OK':'✕ Erro'}</span>
+     <span class="tag t-mu">${esc(tipoNm[x.tipo]||x.tipo)}</span>
+     <span class="ht">${dt(x.em)}</span>
+     <span class="hr">${esc(x.resumo||'—')}</span>
+     <span class="hd">${x.dur_s||0}s</span>
+   </div>`).join('')+'</div>'
+   :'<div class="vazio" style="margin:0">Ainda não há rodadas registradas após a atualização. Clique em <b>⚡ Rodar rodada completa agora</b> acima ou aguarde a próxima execução automática de 30 min.</div>'}
+  </div>`;
+  document.getElementById('tela').innerHTML=h;
+}
+function acionaOrq(modo,btn){
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Executando na nuvem…'}
+  toast(String(modo||'').startsWith('vitrine')?'Varrendo lote de fornecedor na nuvem…':modo==='sonda'?'Rodando sonda e pedidos no ML…':'Executando os 2 sincronismos na nuvem…');
+  google.script.run.withSuccessHandler(r=>{if(btn){btn.disabled=false;btn.textContent=origTxt}aplicaDados(r);toast('✓ Rodada concluída na nuvem')})
+    .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent=origTxt}if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro: '+(e.message||e))}).rodarOrquestrador(modo,TOKEN);
+}
+
+/* ---------- login e usuários ---------- */
+const LOGO_AUTH='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#g2)"/><path d="M32 11c-9.4 0-17 7.4-17 16.6C15 39.5 32 53 32 53s17-13.5 17-25.4C49 18.4 41.4 11 32 11z" fill="#fff"/><path d="M29.5 19h5v10.5h5.5L32 38.5l-8-9h5.5z" fill="url(#g2)"/></svg><div><b style="font-size:24px"><span class="wm">drop<i>local</i></span></b><div class="mu">venda o que está na prateleira da sua cidade</div></div></div>';
+function telaLogin(msg,ok){
+  guardaToken('');EU=null;PEND_USU=0;
+  document.getElementById('abas').innerHTML='';document.getElementById('quem').innerHTML='';document.getElementById('atual').textContent='';const st=document.getElementById('stRobo');if(st)st.innerHTML='';
+  document.getElementById('tela').innerHTML=`<div class="plano login" style="max-width:420px;margin:48px auto">
+   ${LOGO_AUTH}<h3>Entrar</h3>
+   <p class="mu">Use seu usuário (ou e-mail) e senha aprovados para acessar o DropLocal.</p>
+   <form onsubmit="entrar(event)"><div class="lista">
+   <input id="lu" autocomplete="username" placeholder="Usuário ou e-mail" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="ls" type="password" autocomplete="current-password" placeholder="Senha" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <button class="btn pri" id="lbtn" type="submit">Entrar</button>
+   <div id="lmsg" class="mu" style="color:${ok?'var(--ok)':'var(--er)'};font-weight:${ok?'700':'400'}">${esc(msg||'')}</div>
+   <a href="#" class="mu" onclick="esqueci();return false" style="text-align:center">Esqueci a senha</a>
+   <hr style="border:0;border-top:1px solid var(--li);margin:4px 0">
+   <button type="button" class="btn" onclick="telaCadastro()">Não tem acesso? Solicitar cadastro</button></div></form></div>`;
+}
+function telaCadastro(){
+  guardaToken('');EU=null;PEND_USU=0;
+  document.getElementById('abas').innerHTML='';document.getElementById('quem').innerHTML='';document.getElementById('atual').textContent='';const st=document.getElementById('stRobo');if(st)st.innerHTML='';
+  document.getElementById('tela').innerHTML=`<div class="plano login" style="max-width:440px;margin:36px auto">
+   ${LOGO_AUTH}<h3>Solicitar acesso</h3>
+   <p class="mu">Preencha seus dados abaixo. Vamos enviar um código de 6 dígitos para confirmar seu e-mail e encaminhar seu cadastro para aprovação.</p>
+   <form onsubmit="enviaCadastro(event)"><div class="lista">
+   <input id="cn" autocomplete="name" placeholder="Seu nome completo" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="cu" autocomplete="username" placeholder="Usuário desejado (ex.: joao ou seu e-mail)" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="ce" type="email" autocomplete="email" placeholder="Seu e-mail (para confirmar e receber o acesso)" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="cs" type="password" autocomplete="new-password" placeholder="Crie uma senha (mínimo 8 caracteres)" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="cs2" type="password" autocomplete="new-password" placeholder="Repita a senha" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <input id="cm" placeholder="Observação / loja ou função (opcional)" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <button class="btn pri" id="cbtn" type="submit">Continuar e confirmar e-mail →</button>
+   <div id="lmsg" class="mu" style="color:var(--er)"></div>
+   <a href="#" class="mu" onclick="telaLogin();return false" style="text-align:center">← Já tenho conta (Entrar)</a></div></form></div>`;
+}
+let CAD_ID='';
+function enviaCadastro(ev){
+  ev.preventDefault();
+  const n=document.getElementById('cn').value, u=document.getElementById('cu').value, em=document.getElementById('ce').value,
+        s=document.getElementById('cs').value, s2=document.getElementById('cs2').value, m=document.getElementById('cm').value;
+  const msg=document.getElementById('lmsg'), b=document.getElementById('cbtn');
+  if(s!==s2){msg.textContent='As duas senhas não são iguais.';return}
+  msg.textContent='Enviando código para seu e-mail…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(r=>{
+    CAD_ID=r.id;
+    document.querySelector('.login').innerHTML=`${LOGO_AUTH}
+     <h3>Confirme seu e-mail</h3>
+     <p class="mu" style="line-height:1.55">Enviamos um código de 6 dígitos para <b id="cpara">${esc(r.para)}</b>. Digite-o abaixo para validar seu cadastro (olhe também o spam).</p>
+     <form onsubmit="confirmaCad(event)"><div class="lista">
+      <input id="ccod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="padding:12px;border:1px solid var(--li);border-radius:10px;font-size:24px;letter-spacing:8px;text-align:center;font-weight:700">
+      <button class="btn pri" id="ccbtn" type="submit">Confirmar e-mail ✓</button>
+      <div id="lmsg" class="mu" style="color:var(--er)"></div>
+      <button type="button" id="reenv" class="btn" disabled onclick="reenviaCad()">Reenviar código</button>
+      <a href="#" class="mu" onclick="telaCadastro();return false" style="text-align:center">← Corrigir dados</a>
+     </div></form>`;
+    contaReenvio(60);
+    setTimeout(()=>{const i=document.getElementById('ccod');i&&i.focus()},50);
+  }).withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).solicitarAcesso(u,n,em,s,m);
+}
+function reenviaCad(){
+  const b=document.getElementById('reenv'); if(b){b.disabled=true;b.textContent='Enviando…'}
+  google.script.run.withSuccessHandler(r=>{const p=document.getElementById('cpara');if(p)p.textContent=r.para;document.getElementById('lmsg').textContent='Novo código enviado!';contaReenvio(60)})
+    .withFailureHandler(e=>{document.getElementById('lmsg').textContent=e.message||e;contaReenvio(60)}).reenviarCodigoCadastro(CAD_ID);
+}
+function confirmaCad(ev){
+  ev.preventDefault();
+  const b=document.getElementById('ccbtn'), msg=document.getElementById('lmsg');
+  msg.textContent='Confirmando…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(r=>{
+    document.querySelector('.login').innerHTML=`
+     <div style="text-align:center;padding:6px 0 12px">
+      <div style="width:64px;height:64px;border-radius:20px;background:var(--grad);color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 10px 24px rgba(255,61,110,.28)">✓</div>
+      <span class="tag t-ok" style="font-size:12.5px;padding:5px 12px">E-mail confirmado com sucesso</span>
+      <h3 style="margin:14px 0 6px;font-size:22px;letter-spacing:-.02em">Seja muito bem-vindo(a), ${esc(r.nome)}!</h3>
+      <p class="mu" style="margin:0;line-height:1.55">É uma alegria ter você no <b>DropLocal</b>.</p>
+     </div>
+     <div style="background:#fff7e6;border:1px solid #fcd9a8;color:#92400e;border-radius:14px;padding:14px 16px;margin:12px 0;line-height:1.55;font-size:14px">
+      <b>⏳ Aguardando aprovação do administrador</b><br>
+      Seu cadastro (<b>${esc(r.usuario)}</b>) já foi enviado para análise. Assim que o administrador aprovar seu acesso, enviaremos um e-mail para <b>${esc(r.para)}</b> liberando sua entrada.
+     </div>
+     <div style="background:#f8fafc;border:1px solid var(--li);border-radius:14px;padding:12px 14px;margin:10px 0 16px;font-size:13px;color:#475467;line-height:1.65">
+      <b style="color:var(--tx);display:block;margin-bottom:4px">O que espera por você no DropLocal:</b>
+      • Produtos das lojas da sua cidade com lucro calculado<br>
+      • Geração e emissão de NF-e automatizada<br>
+      • Etiqueta de envio impressa direto no sistema
+     </div>
+     <button class="btn pri" style="width:100%" onclick="telaLogin()">Ir para a tela de login</button>`;
+  }).withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).confirmarCadastro(CAD_ID,document.getElementById('ccod').value);
+}
+let RESET='';
+function esqueci(){
+  const box=document.querySelector('.login'), u=(document.getElementById('lu')||{}).value||'';
+  box.innerHTML=`${LOGO_AUTH}<h3>Recuperar senha</h3><p class="mu">Digite seu <b>usuário ou e-mail cadastrado</b>. Vamos enviar um código de 6 dígitos para criar uma senha nova.</p>
+   <form onsubmit="pedeReset(event)"><div class="lista">
+   <input id="ru" autocomplete="username" placeholder="Usuário ou e-mail cadastrado" value="${esc(u)}" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+   <button class="btn pri" id="rbtn" type="submit">Enviar código →</button>
+   <div id="lmsg" class="mu" style="color:var(--er)"></div>
+   <a href="#" class="mu" onclick="telaLogin();return false" style="text-align:center">← Voltar para o login</a></div></form>`;
+  setTimeout(()=>{const i=document.getElementById('ru');i&&i.focus()},50);
+}
+function pedeReset(ev){
+  ev.preventDefault();
+  const b=document.getElementById('rbtn'), msg=document.getElementById('lmsg');
+  msg.textContent='Enviando código…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(r=>{RESET=r.id;
+    document.querySelector('.login').innerHTML=`${LOGO_AUTH}<h3>Crie a senha nova</h3>
+     <p class="mu" style="line-height:1.55">Se o usuário ou e-mail tiver conta ativa, o código de 6 dígitos chegou agora (olhe também o spam). Vale por <b>15 minutos</b>.</p>
+     <form onsubmit="fazReset(event)"><div class="lista">
+     <input id="rc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="padding:12px;border:1px solid var(--li);border-radius:10px;font-size:24px;letter-spacing:8px;text-align:center;font-weight:700">
+     <input id="rn" type="password" autocomplete="new-password" placeholder="Senha nova (mínimo 8 caracteres)" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+     <input id="rn2" type="password" autocomplete="new-password" placeholder="Repita a senha nova" style="padding:10px;border:1px solid var(--li);border-radius:8px;font-size:15px">
+     <button class="btn pri" id="rfbtn" type="submit">Salvar senha nova ✓</button>
+     <div id="lmsg" class="mu" style="color:var(--er)"></div>
+     <button type="button" id="reenv" class="btn" disabled onclick="reenviaReset()">Reenviar código</button>
+     <a href="#" class="mu" onclick="esqueci();return false" style="text-align:center">← Tentar outro usuário ou e-mail</a></div></form>`;
+    contaReenvio(60);
+    setTimeout(()=>{const i=document.getElementById('rc');i&&i.focus()},50);
+  }).withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).pedirTrocaSenha(document.getElementById('ru').value);
+}
+function reenviaReset(){
+  const b=document.getElementById('reenv'), msg=document.getElementById('lmsg');
+  if(b){b.disabled=true;b.textContent='Enviando…'}
+  google.script.run.withSuccessHandler(()=>{if(msg){msg.style.color='var(--ok)';msg.textContent='Novo código enviado! Confira seu e-mail.'}contaReenvio(60)})
+    .withFailureHandler(e=>{if(msg){msg.style.color='var(--er)';msg.textContent=e.message||e}contaReenvio(60)}).reenviarTrocaSenha(RESET);
+}
+function fazReset(ev){
+  ev.preventDefault();
+  const n=document.getElementById('rn').value, msg=document.getElementById('lmsg'), b=document.getElementById('rfbtn');
+  msg.style.color='var(--er)';
+  if(n!==document.getElementById('rn2').value){msg.textContent='As duas senhas não são iguais.';return}
+  msg.textContent='Salvando…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(()=>telaLogin('Senha alterada com sucesso! Entre com sua senha nova.',1))
+    .withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).redefinirSenha(RESET,document.getElementById('rc').value,n);
+}
+function entrar(ev){
+  ev.preventDefault();
+  const u=document.getElementById('lu').value, s=document.getElementById('ls').value, b=document.getElementById('lbtn'), msg=document.getElementById('lmsg');
+  msg.style.color='var(--er)'; msg.textContent='Entrando…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(etapa2)
+    .withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).login(u,s);
+}
+let DESAFIO='';
+function etapa2(r){
+  if(r.token){guardaToken(r.token);return comecar()}
+  DESAFIO=r.desafio;
+  const box=document.querySelector('.login');
+  const cod=`<form onsubmit="confirma2(event)"><div class="lista">
+    <input id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="padding:12px;border:1px solid var(--li);border-radius:10px;font-size:24px;letter-spacing:8px;text-align:center;font-weight:700">
+    <button class="btn pri" id="c2btn" type="submit">Confirmar ✓</button>
+    <div id="lmsg" class="mu" style="color:var(--er)"></div></div></form>`;
+  if(r.etapa==='email'){
+    box.innerHTML=`${LOGO_AUTH}<h3>Código enviado por e-mail</h3><p class="mu" style="line-height:1.55">Enviamos um código de 6 dígitos para <b id="lpara">${esc(r.para)}</b>. Vale por 10 minutos. Não chegou? Olhe o spam.</p>${cod}
+     <button type="button" id="reenv" class="btn" disabled onclick="reenvia()" style="margin-top:8px;width:100%">Reenviar código</button>
+     <div style="text-align:center;margin-top:10px"><a href="#" class="mu" onclick="telaLogin();return false">← Voltar para o login</a></div>`;
+    contaReenvio(60);
+  } else if(r.etapa==='codigo'){
+    box.innerHTML=`${LOGO_AUTH}<h3>Verificação em 2 etapas</h3><p class="mu">Abra o app autenticador no celular e digite o código do <b>DropLocal</b>.</p>${cod}
+     <div style="text-align:center;margin-top:10px"><a href="#" class="mu" onclick="telaLogin();return false">← Voltar para o login</a></div>`;
+  } else {
+    const chave=String(r.segredo).replace(/(.{4})/g,'$1 ').trim();
+    box.innerHTML=`${LOGO_AUTH}<h3>Ative a verificação em 2 etapas</h3>
+     <p class="mu">Obrigatória para todos. Faça uma vez só:</p>
+     <ol class="mu" style="padding-left:18px;line-height:1.6">
+      <li>Instale o <b>Google Authenticator</b> (ou Microsoft Authenticator) no celular.</li>
+      <li>Toque em <b>+</b> → <b>Inserir chave de configuração</b>.</li>
+      <li>Nome: <b>DropLocal</b> · Chave: <span class="ean" style="font-size:15px;letter-spacing:1px;display:block;margin:6px 0;user-select:all">${esc(chave)}</span>Tipo: <b>baseado no tempo</b>.</li>
+      <li>Abrindo pelo celular? <a href="${esc(r.uri)}">toque aqui</a> para adicionar direto.</li>
+      <li>Digite abaixo o código de 6 dígitos que aparecer.</li></ol>${cod}
+     <div style="text-align:center;margin-top:10px"><a href="#" class="mu" onclick="telaLogin();return false">← Voltar para o login</a></div>`;
+  }
+  setTimeout(()=>{const i=document.getElementById('lc');i&&i.focus()},50);
+}
+
+const OLHO_SVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_OFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 5.4-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function poeOlhos(){
+  document.querySelectorAll('input[type=password]:not([data-olho])').forEach(i=>{
+    i.dataset.olho=1;
+    const w=document.createElement('span'); w.className='senhaw'; i.parentNode.insertBefore(w,i); w.appendChild(i);
+    const b=document.createElement('button'); b.type='button'; b.className='olho'; b.title='Mostrar senha'; b.setAttribute('aria-label','Mostrar senha'); b.innerHTML=OLHO_SVG;
+    b.onclick=()=>{const v=i.type==='password'; i.type=v?'text':'password'; b.innerHTML=v?OLHO_OFF:OLHO_SVG; b.title=v?'Esconder senha':'Mostrar senha'; i.focus()};
+    w.appendChild(b);
+  });
+}
+new MutationObserver(poeOlhos).observe(document.documentElement,{childList:true,subtree:true});
+let RTIMER=null;
+function contaReenvio(seg){
+  clearInterval(RTIMER);
+  const b=document.getElementById('reenv'); if(!b)return;
+  let t=seg; b.disabled=true; b.textContent=`Reenviar código em ${t}s`;
+  RTIMER=setInterval(()=>{const x=document.getElementById('reenv');if(!x){clearInterval(RTIMER);return}
+    t--; if(t<=0){clearInterval(RTIMER);x.disabled=false;x.textContent='Reenviar código'}else x.textContent=`Reenviar código em ${t}s`},1000);
+}
+function reenvia(){
+  const b=document.getElementById('reenv'); b.disabled=true; b.textContent='Enviando…';
+  google.script.run.withSuccessHandler(r=>{document.getElementById('lpara').textContent=r.para;document.getElementById('lmsg').textContent='Código novo enviado.';contaReenvio(60)})
+    .withFailureHandler(e=>{const m=e.message||String(e);if(/Entre de novo|Tempo esgotado/.test(m))return telaLogin(m);document.getElementById('lmsg').textContent=m;contaReenvio(60)}).reenviarCodigo(DESAFIO);
+}
+function confirma2(ev){
+  ev.preventDefault();
+  const b=document.getElementById('c2btn'), msg=document.getElementById('lmsg');
+  msg.style.color='var(--er)'; msg.textContent='Conferindo…'; if(b)b.disabled=true;
+  google.script.run.withSuccessHandler(r=>{guardaToken(r.token);comecar()})
+    .withFailureHandler(e=>{if(b)b.disabled=false;const m=e.message||String(e);if(/Entre de novo|Tempo esgotado/.test(m))return telaLogin(m);msg.textContent=m}).segundaEtapa(DESAFIO,document.getElementById('lc').value);
+}
+const SAIR_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
+function sairApp(){google.script.run.withSuccessHandler(()=>telaLogin()).sair(TOKEN)}
+function comecar(){
+  google.script.run.withSuccessHandler(r=>{
+    if(!r.ok) return (typeof MODO_INICIAL!=='undefined'&&MODO_INICIAL==='cadastro')?telaCadastro():telaLogin();
+    EU=r;PEND_USU=r.pendentes||0;document.body.classList.remove('nv-admin','nv-operador','nv-consulta','nv-dono');document.body.classList.add('nv-'+(r.nivel||'admin'));
+    const podeSync=r.dono||r.nivel==='admin';
+    document.getElementById('quem').innerHTML=`<button id="refBtn" class="icoBtn" onclick="carregar(1)" title="Recarregar dados">↻<span>Atualizar</span></button>`
+      +(podeSync?`<button id="syncBtn" class="icoBtn" onclick="sincronizarAgora()" title="Rodar robô agora (lê pedidos e Mercado Livre na hora)">⚡<span>Sincronizar</span></button>`:'')
+      +`<span>${esc(r.nome)}</span>`+((r.dono&&!TOKEN)
+      ?`<a class="sairBtn" href="https://accounts.google.com/Logout" target="_top" title="Sai da sua conta Google neste navegador">${SAIR_SVG}<span>Sair</span></a>`
+      :`<button class="sairBtn" onclick="sairApp()" title="Encerrar sessão">${SAIR_SVG}<span>Sair</span></button>`);
+    document.getElementById('tela').innerHTML='<div id="carregando">Carregando dados…</div>';
+    carregar();
+  }).withFailureHandler(e=>telaLogin(e.message||e)).inicio(TOKEN);
+}
+function tUsuarios(){
+  document.getElementById('tela').innerHTML='<div id="carregando">Carregando usuários…</div>';
+  google.script.run.withSuccessHandler(desenhaUsuarios).withFailureHandler(e=>toast(e.message||e)).listarUsuarios(TOKEN);
+}
+const NIVEL_NOME={dono:'Dono',admin:'Administrador',operador:'Compras e envios',consulta:'Só consulta'};
+const NIVEL_DESC={dono:'Tudo, inclusive criar e remover usuários. Use só para você.',admin:'Vê tudo, aprova produtos, ativa e pausa anúncios no Mercado Livre e cuida dos pedidos. Só não gerencia usuários.',
+ operador:'Vê Pedidos, Comprar e Vitrine. Marca as etapas (comprado, embalado, postado) e escreve notas. Não mexe em anúncios nem preços.',
+ consulta:'Vê todas as telas, mas não altera nada.'};
+const selNivel=(idv,atual)=>`<select id="${idv}">${Object.keys(NIVEL_NOME).map(k=>`<option value="${k}" ${k===atual?'selected':''}>${NIVEL_NOME[k]}</option>`).join('')}</select>`;
+function desenhaUsuarios(res){
+  const L=Array.isArray(res)?res:(res&&res.usuarios)||[];
+  const P=Array.isArray(res)?[]:(res&&res.pendentes)||[];
+  window._USU=L; window._PEND=P; PEND_USU=P.length; abas();
+  const ini=n=>String(n||'?').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+  const tag2=u=>u.metodo==='email'?(u.doisFatores?`<span class="tag t-ok">✉ Código por e-mail</span>`:'<span class="tag t-wa">Sem e-mail cadastrado</span>')
+     :(u.doisFatores?'<span class="tag t-ok">📱 App autenticador</span>':'<span class="tag t-wa">📱 App: cadastra no 1º login</span>');
+  const selNivelSemDono=(idv,atual)=>`<select id="${idv}">${['operador','consulta','admin'].map(k=>`<option value="${k}" ${k===atual?'selected':''}>${NIVEL_NOME[k]}</option>`).join('')}</select>`;
+  const cardPend=(p,i)=>`<div class="uc" style="border-color:#fcd9a8;background:#fffdf7">
+    <div class="uc-top"><div class="uc-av" style="background:linear-gradient(135deg,#f59e0b,#d97706)">${esc(ini(p.nome))}</div>
+      <div class="uc-id"><b>${esc(p.nome)}</b><span class="mu">${esc(p.usuario)} · ${esc(p.email)}${p.criado?' · '+dt(p.criado):''}</span></div>
+      <div class="uc-tags"><span class="tag t-wa">⏳ Aguardando aprovação</span></div></div>
+    ${p.motivo?`<div class="nota-box" style="margin-top:10px">💬 ${esc(p.motivo)}</div>`:''}
+    <div class="uc-form" style="grid-template-columns:1fr 1fr">
+      <label><span>Nível ao aprovar</span>${selNivelSemDono('pnv'+i,'operador')}</label>
+      <label><span>2 etapas por</span><select id="pmt${i}"><option value="email">Código por e-mail</option><option value="app">App autenticador</option></select></label>
+    </div>
+    <div class="uc-acoes">
+      <button class="btn pri" onclick="aprovarSol(${i},this)">✓ Aprovar acesso</button>
+      <span class="uc-esp"></span>
+      <button class="btn uc-rem" onclick="recusarSol(${i},this)">✕ Recusar</button>
+    </div></div>`;
+  const card=(u,i)=>`<div class="uc">
+    <div class="uc-top"><div class="uc-av">${esc(ini(u.nome))}</div>
+      <div class="uc-id"><b>${esc(u.nome)}</b><span class="mu">${esc(u.usuario)}${u.email?' · '+esc(u.email):''}</span></div>
+      <div class="uc-tags"><span class="tag nvt-${u.nivel}">${esc(NIVEL_NOME[u.nivel]||u.nivel)}</span>${tag2(u)}</div></div>
+    <div class="uc-form">
+      <label><span>Nível de acesso</span>${selNivel('nv'+i,u.nivel)}</label>
+      <label><span>2 etapas por</span><select id="mt${i}"><option value="email" ${u.metodo==='email'?'selected':''}>Código por e-mail</option><option value="app" ${u.metodo==='app'?'selected':''}>App autenticador</option></select></label>
+      <label><span>E-mail do código</span><input id="em${i}" type="email" placeholder="${u.email?esc(u.email)+' (deixe vazio para manter)':'nome@exemplo.com'}"></label>
+    </div>
+    <div class="uc-acoes">
+      <button class="btn pri" onclick="salvaAcesso(${i})">Salvar alterações</button>
+      ${u.metodo==='app'&&u.doisFatores?`<button class="btn" onclick="zera2(${i})" title="Perdeu o celular? A pessoa cadastra o app de novo no próximo login">Zerar app autenticador</button>`:''}
+      <span class="uc-esp"></span>
+      <button class="btn uc-rem" id="rm${i}" onclick="removePede(${i})">Remover</button>
+    </div></div>`;
+  document.getElementById('tela').innerHTML=`<div class="usu">
+   <div class="usu-lista">
+    ${P.length?`<div class="usu-cab" style="margin-bottom:10px"><div><h3 style="color:#b45309">⏳ Solicitações aguardando sua aprovação</h3><p class="mu">Essas pessoas solicitaram acesso pelo site e só conseguem entrar depois que você aprovar.</p></div><span class="usu-n" style="background:#fff7e6;border-color:#fcd9a8;color:#b45309">${P.length} pendente${P.length===1?'':'s'}</span></div>${P.map(cardPend).join('')}<hr style="border:0;border-top:1px solid var(--li);margin:18px 0">`:''}
+    <div class="usu-cab"><div><h3>Usuários com acesso</h3><p class="mu">Todos entram com usuário, senha e um código de 6 dígitos (por e-mail ou pelo app autenticador). Cada entrada fica registrada na aba <b>acessos</b> da planilha.</p></div>
+     <span class="usu-n">${L.length} ${L.length===1?'usuário':'usuários'}</span></div>
+    ${L.length?L.map(card).join(''):'<div class="vazio">Nenhum usuário ainda.</div>'}
+    <details class="usu-niv"><summary>O que cada nível pode fazer</summary>
+     <div class="niveis">${Object.keys(NIVEL_NOME).map(k=>`<div class="nvl"><span class="tag nvt-${k}">${NIVEL_NOME[k]}</span><span class="mu">${NIVEL_DESC[k]}</span></div>`).join('')}</div></details>
+   </div>
+   <div class="usu-novo plano">
+    <h3>Novo usuário</h3>
+    <p class="mu">Crie manualmente ou aprove quem se cadastrou em <b>droplocal.com.br/cadastro</b>. Para trocar a senha de alguém, preencha de novo com o mesmo usuário.</p>
+    <div class="lista">
+     <label><span>Usuário</span><input id="nu" placeholder="ex.: luiz" autocomplete="off"></label>
+     <label><span>Nome</span><input id="nn" placeholder="ex.: Luiz"></label>
+     <label><span>E-mail</span><input id="ne" type="email" placeholder="recebe o código de acesso"></label>
+     <label><span>Senha provisória</span><input id="ns" type="password" autocomplete="new-password" placeholder="mínimo 8 caracteres"></label>
+     <label><span>2 etapas por</span><select id="nmt"><option value="email">Código por e-mail</option><option value="app">App autenticador</option></select></label>
+     <label><span>Nível de acesso</span>${selNivel('nnv','operador')}</label>
+     <button class="btn pri" onclick="salvaU()">Criar usuário</button></div>
+    <p class="mu" style="margin-bottom:0">Link de autoinscrição (com sua aprovação): <b>droplocal.com.br/cadastro</b></p>
+   </div></div>`;
+}
+function aprovarSol(i,btn){
+  const p=window._PEND&&window._PEND[i]; if(!p)return;
+  if(btn){btn.disabled=true;btn.textContent='Aprovando…'}
+  google.script.run.withSuccessHandler(r=>{toast('✓ Acesso aprovado! E-mail enviado ao usuário.');desenhaUsuarios(r)})
+    .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='✓ Aprovar acesso'}toast(e.message||e)})
+    .aprovarPendente(p.usuario,document.getElementById('pnv'+i).value,document.getElementById('pmt'+i).value,TOKEN);
+}
+function recusarSol(i,btn){
+  const p=window._PEND&&window._PEND[i]; if(!p)return;
+  if(btn&&!btn.dataset.ok){btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent='Confirmar recusa';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='✕ Recusar'}},4000);return}
+  if(btn){btn.disabled=true;btn.textContent='Recusando…'}
+  google.script.run.withSuccessHandler(r=>{toast('Solicitação recusada');desenhaUsuarios(r)})
+    .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='✕ Recusar'}toast(e.message||e)})
+    .recusarPendente(p.usuario,TOKEN);
+}
+function usuDe(i){return (window._USU&&window._USU[i]&&window._USU[i].usuario)||''}
+function salvaAcesso(i){
+  const u=usuDe(i); if(!u)return;
+  const nv=document.getElementById('nv'+i).value, mt=document.getElementById('mt'+i).value, em=document.getElementById('em'+i).value;
+  google.script.run.withSuccessHandler(()=>{
+    google.script.run.withSuccessHandler(L=>{toast('Alterações salvas ✓');desenhaUsuarios(L)}).withFailureHandler(e=>toast(e.message||e)).mudarDoisFatores(u,mt,em,TOKEN);
+  }).withFailureHandler(e=>toast(e.message||e)).mudarNivel(u,nv,TOKEN);
+}
+function removePede(i){
+  const u=usuDe(i); if(!u)return;
+  const b=document.getElementById('rm'+i);
+  if(b.dataset.ok){removeU(u);return}
+  b.dataset.ok=1;b.textContent='Confirmar remoção';b.classList.add('uc-conf');
+  setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Remover';b.classList.remove('uc-conf')}},4000);
+}
+function salvaU(){
+  const u=document.getElementById('nu').value,n=document.getElementById('nn').value,s=document.getElementById('ns').value;
+  google.script.run.withSuccessHandler(L=>{toast('Usuário salvo ✓');desenhaUsuarios(L)}).withFailureHandler(e=>toast(e.message||e)).salvarUsuario(u,n,s,document.getElementById('nnv').value,document.getElementById('ne').value,document.getElementById('nmt').value,TOKEN);
+}
+function zera2(i){const u=usuDe(i); if(!u)return; google.script.run.withSuccessHandler(L=>{toast('2 etapas zerada: cadastra de novo no próximo login');desenhaUsuarios(L)}).withFailureHandler(e=>toast(e.message||e)).zerarDoisFatores(u,TOKEN)}
+function removeU(u){
+  google.script.run.withSuccessHandler(L=>{toast('Removido');desenhaUsuarios(L)}).withFailureHandler(e=>toast(e.message||e)).removerUsuario(u,TOKEN);
+}
+comecar();
+</script>
 </body>
 </html>
