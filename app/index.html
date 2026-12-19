@@ -335,7 +335,9 @@ try{if(localStorage.getItem('crm_menu')!=='0'&&innerWidth>900)document.body.clas
 document.addEventListener('click',e=>{if(innerWidth<=900&&e.target.closest&&e.target.closest('#abas button'))document.body.classList.remove('menuAberto')});
 let D=null, E={}, ABA='painel', LIM=48, EU=null, PEND_USU=0;
 let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return ''}})();
+let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){return ''}})();
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
+function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
 const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
 const fornDe=v=>{if(v&&v.fornecedor)return v.fornecedor;const s=String(v&&v.sku||'');if(s.startsWith('ATC-'))return 'Atacadão';if(s.startsWith('FST-'))return 'Festval';if(s.startsWith('CBS-'))return 'Cobasi';return "Sam's Club"};
 const fornsLista=L=>[...new Set((L||[]).map(fornDe))].sort();
@@ -676,7 +678,7 @@ function tPedidos(){
     cancelados:'Nenhum pedido cancelado.'
   };
   if(!L.length){document.getElementById('tela').innerHTML=h+`<div class="vazio">${vazios[aba]||'Nenhum pedido.'}</div>`;return}
-  h+='<div class="lista">'+L.map((p,idx)=>{
+  const cardPed=(p,idx)=>{
     const s=p.sams, fn=s?fornDe(s):'';
     const origTag=s?`<span class="tag t-wa">${esc(fn)}</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
     const stTag=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':p.envio_status==='shipped'?'t-full':'t-mu'}">${esc(p.envio)}</span>`:'');
@@ -750,7 +752,24 @@ function tPedidos(){
       ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao||'')} · site ${rs(s.custo)}</div>`:''}
       ${blocoFase}
       </div></div>`;
-  }).join('')+'</div>';
+  };
+  if(aba==='comprar'){
+    // Agrupa os pedidos a comprar por Origem (Fornecedor / Estoque próprio)
+    const porOrig={};
+    L.forEach((p,idx)=>{
+      const kOrig=p.sams?fornDe(p.sams):'Estoque próprio';
+      (porOrig[kOrig]=porOrig[kOrig]||[]).push({p,idx});
+    });
+    const origsOrd=Object.keys(porOrig).sort((a,b)=>(a==='Estoque próprio')-(b==='Estoque próprio')||a.localeCompare(b));
+    origsOrd.forEach(oNome=>{
+      const itensO=porOrig[oNome];
+      const estTot=itensO.reduce((a,x)=>a+(x.p.sams&&x.p.sams.custo?(x.p.qtd||1)*x.p.sams.custo:0),0);
+      h+=`<div class="sec-comp">${oNome==='Estoque próprio'?'🏠 ':'🏬 '}${esc(oNome)} — ${itensO.length} pedido(s)${estTot?' · compra estimada '+rs(estTot):''}</div>`;
+      h+='<div class="lista">'+itensO.map(x=>cardPed(x.p,x.idx)).join('')+'</div>';
+    });
+  } else {
+    h+='<div class="lista">'+L.map(cardPed).join('')+'</div>';
+  }
   document.getElementById('tela').innerHTML=h;
 }
 function parsePrecoBR(txt){const n=parseFloat(String(txt||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.]/g,''));return isNaN(n)||n<0?null:Math.round(n*100)/100}
@@ -810,34 +829,40 @@ function tComprar(){
   if(!L.length){document.getElementById('tela').innerHTML=h+'<div class="vazio">Nada para comprar agora. Quando sair uma venda de dropshipping, ela aparece aqui com foto, código de barras, fornecedor, preço na loja e ganho real.</div>';return}
   window._G=g;window._S=est;
   if(G.length){
-    h+=`<h2 class="sec">Fornecedores (Drop) — ${G.length} produto(s), total estimado ${rs(G.reduce((a,x)=>a+x.q*x.s.custo,0))}</h2>`;
-    let secAtual='__init__';
-    G.forEach((x,i)=>{
-      const fn=fornDe(x.s);
-      const sec=fn+' · '+(x.s.secao||'Sem seção').split(' > ')[0];
-      if(sec!==secAtual){
-        if(secAtual!=='__init__')h+='</div>';
-        secAtual=sec;
-        h+=`<div class="sec-comp">${esc(sec)}</div><div class="lista">`;
-      }
-      const v=(D.vitrine||[]).find(z=>z.sku===x.s.sku);
-      const nota=E['n:'+x.s.sku]||'';
-      const lim=v&&v.custo!=null&&v.lucro!=null?(v.custo+v.lucro):null;
-      const gTot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,x.s.custo).lucro||0),0);
-      const uid='lc_'+i;
-      h+=`<div class="row"><img src="${esc(url(x.s.foto))}" onclick="zoom('${id(x.s.sku)}')" alt="">
-       <div class="bd"><div class="nome">${esc(x.s.nome)}</div><div class="mu">${esc(x.s.marca||'')} · <b>${esc(x.s.secao||'')}</b></div>
-        <div class="ean">${esc(x.s.ean||'')}</div>
-        <div class="mu">${esc(fn)}: <b>${rs(x.s.custo)}</b>${lim?` · <span title="Acima deste valor na prateleira a venda dá prejuízo">Limite p/ lucrar: <b>${rs(lim)}</b></span>`:''} · <a href="${esc(url(x.s.link_sams))}" target="_blank">ver no site</a></div>
-        <div class="ped-calc"><label>Preço na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${x.s.custo!=null?Number(x.s.custo).toFixed(2).replace('.',','):''}" oninput="atualizaGanhoCompra('${id(x.s.sku)}','${uid}')"></label>
-         <span id="g_${uid}" class="ganho ${gTot>=0?'ok':'er'}">Ganho real: ${rs(gTot)}</span></div>
-        ${nota?`<div class="nota-box">📝 ${esc(nota)}</div>`:''}
-        <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1,'${uid}')">✓ Comprei → ir para Despachar</button></div></div>
-       <div class="qtd">${x.q}×</div></div>`;
+    const porForn={};
+    G.forEach(x=>{const fn=fornDe(x.s);(porForn[fn]=porForn[fn]||[]).push(x)});
+    let idxC=0;
+    Object.keys(porForn).sort().forEach(fn=>{
+      const listaF=porForn[fn].sort((a,b)=>(a.s.secao||'').localeCompare(b.s.secao||''));
+      const totF=listaF.reduce((a,x)=>a+x.q*(x.s.custo||0),0);
+      h+=`<h2 class="sec">🏬 ${esc(fn)} — ${listaF.length} produto(s), total estimado ${rs(totF)}</h2>`;
+      let secAtual='__init__';
+      listaF.forEach(x=>{
+        const sec=(x.s.secao||'Sem seção').split(' > ')[0];
+        if(sec!==secAtual){
+          if(secAtual!=='__init__')h+='</div>';
+          secAtual=sec;
+          h+=`<div class="sec-comp">${esc(sec)}</div><div class="lista">`;
+        }
+        const v=(D.vitrine||[]).find(z=>z.sku===x.s.sku);
+        const nota=E['n:'+x.s.sku]||'';
+        const lim=v&&v.custo!=null&&v.lucro!=null?(v.custo+v.lucro):null;
+        const gTot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,x.s.custo).lucro||0),0);
+        const uid='lc_'+(idxC++);
+        h+=`<div class="row"><img src="${esc(url(x.s.foto))}" onclick="zoom('${id(x.s.sku)}')" alt="">
+         <div class="bd"><div class="nome">${esc(x.s.nome)}</div><div class="mu">${esc(x.s.marca||'')} · <b>${esc(x.s.secao||'')}</b></div>
+          <div class="ean">${esc(x.s.ean||'')}</div>
+          <div class="mu">${esc(fn)}: <b>${rs(x.s.custo)}</b>${lim?` · <span title="Acima deste valor na prateleira a venda dá prejuízo">Limite p/ lucrar: <b>${rs(lim)}</b></span>`:''} · <a href="${esc(url(x.s.link_sams))}" target="_blank">ver no site</a></div>
+          <div class="ped-calc"><label>Preço na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${x.s.custo!=null?Number(x.s.custo).toFixed(2).replace('.',','):''}" oninput="atualizaGanhoCompra('${id(x.s.sku)}','${uid}')"></label>
+           <span id="g_${uid}" class="ganho ${gTot>=0?'ok':'er'}">Ganho real: ${rs(gTot)}</span></div>
+          ${nota?`<div class="nota-box">📝 ${esc(nota)}</div>`:''}
+          <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1,'${uid}')">✓ Comprei → ir para Despachar</button></div></div>
+         <div class="qtd">${x.q}×</div></div>`;
+      });
+      if(secAtual!=='__init__')h+='</div>';
     });
-    if(secAtual!=='__init__')h+='</div>';
   }
-  if(S.length){h+=`<h2 class="sec">Do seu estoque — ${S.length} produto(s)</h2><div class="lista">`+S.map(x=>`
+  if(S.length){h+=`<h2 class="sec">🏠 Estoque próprio — ${S.length} produto(s)</h2><div class="lista">`+S.map(x=>`
     <div class="row"><img src="${esc(url(x.p.foto))}" alt=""><div class="bd"><div class="nome">${esc(x.p.titulo)}</div>${x.p.variacao?`<div class="mu">${esc(x.p.variacao)}</div>`:''}
      <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.p.item)}',0)">Separado → Despachar ✓</button></div></div><div class="qtd">${x.q}×</div></div>`).join('')+'</div>';}
   document.getElementById('tela').innerHTML=h;
@@ -1563,15 +1588,19 @@ function entrar(ev){
   const u=document.getElementById('lu').value, s=document.getElementById('ls').value, b=document.getElementById('lbtn'), msg=document.getElementById('lmsg');
   msg.style.color='var(--er)'; msg.textContent='Entrando…'; if(b)b.disabled=true;
   google.script.run.withSuccessHandler(etapa2)
-    .withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).login(u,s);
+    .withFailureHandler(e=>{if(b)b.disabled=false;msg.textContent=e.message||e}).login(u,s,DEV_TOK);
 }
 let DESAFIO='';
 function etapa2(r){
-  if(r.token){guardaToken(r.token);return comecar()}
+  if(r.token){guardaToken(r.token);if(r.deviceToken)guardaDev(r.deviceToken);return comecar()}
   DESAFIO=r.desafio;
   const box=document.querySelector('.login');
   const cod=`<form onsubmit="confirma2(event)"><div class="lista">
     <input id="lc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="padding:12px;border:1px solid var(--li);border-radius:10px;font-size:24px;letter-spacing:8px;text-align:center;font-weight:700">
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);cursor:pointer;padding:2px 2px 4px">
+      <input id="lconf" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--pri)">
+      <span>Confiar neste dispositivo (não pedir código neste navegador por 7 dias)</span>
+    </label>
     <button class="btn pri" id="c2btn" type="submit">Confirmar ✓</button>
     <div id="lmsg" class="mu" style="color:var(--er)"></div></div></form>`;
   if(r.etapa==='email'){
@@ -1624,10 +1653,11 @@ function reenvia(){
 }
 function confirma2(ev){
   ev.preventDefault();
-  const b=document.getElementById('c2btn'), msg=document.getElementById('lmsg');
+  const b=document.getElementById('c2btn'), msg=document.getElementById('lmsg'), confEl=document.getElementById('lconf');
+  const confiar=confEl?!!confEl.checked:false;
   msg.style.color='var(--er)'; msg.textContent='Conferindo…'; if(b)b.disabled=true;
-  google.script.run.withSuccessHandler(r=>{guardaToken(r.token);comecar()})
-    .withFailureHandler(e=>{if(b)b.disabled=false;const m=e.message||String(e);if(/Entre de novo|Tempo esgotado/.test(m))return telaLogin(m);msg.textContent=m}).segundaEtapa(DESAFIO,document.getElementById('lc').value);
+  google.script.run.withSuccessHandler(r=>{guardaToken(r.token);if(r.deviceToken)guardaDev(r.deviceToken);comecar()})
+    .withFailureHandler(e=>{if(b)b.disabled=false;const m=e.message||String(e);if(/Entre de novo|Tempo esgotado/.test(m))return telaLogin(m);msg.textContent=m}).segundaEtapa(DESAFIO,document.getElementById('lc').value,confiar);
 }
 const SAIR_SVG='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>';
 function sairApp(){google.script.run.withSuccessHandler(()=>telaLogin()).sair(TOKEN)}
