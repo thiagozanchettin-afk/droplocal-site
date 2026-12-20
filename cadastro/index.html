@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ff5a36">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self' https://droplocal-api-945670094623.us-east1.run.app; object-src 'none'; base-uri 'self'; upgrade-insecure-requests">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='f' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff8a00'/><stop offset='1' stop-color='%23ff3d6e'/></linearGradient></defs><rect rx='19' fill='url(%23f)'/><path d='M32 11c-9.4 0-17 7.4-17 16.6C15 39.5 32 53 32 53s17-13.5 17-25.4C49 18.4 41.4 11 32 11z' fill='%23fff'/><path d='M29.5 19h5v10.5h5.5L32 38.5l-8-9h5.5z' fill='url(%23f)'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -450,8 +451,24 @@ function calcGanhoPed(p,custoUn){
   const lucro=liquidoSemCusto-custoUn*(p.qtd||1);
   return {bruto,com,frete,imp,emb,liquidoSemCusto,lucro,margem:bruto>0?lucro/bruto:0};
 }
-function urlDoc(tipo,docId,dl){
-  return API_BASE+'/doc/'+tipo+'/'+encodeURIComponent(docId)+'?token='+encodeURIComponent(TOKEN)+(dl?'&download=1':'');
+function abrirDoc(tipo,docId,dl,btn){
+  const orig=btn?btn.textContent:'';
+  const w=!dl?window.open('about:blank','_blank'):null;
+  if(w){try{w.document.title='Carregando PDF…';w.document.body.innerHTML='<p style="font-family:sans-serif;padding:24px;color:#475467">Gerando link seguro (60s) e baixando documento do Mercado Livre…</p>'}catch(_){}}
+  if(btn){btn.disabled=true;btn.textContent='⏳ Gerando…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=orig}
+    if(!r||!r.ticket){if(w)w.close();return toast('Não consegui gerar o link do documento.')}
+    const u=API_BASE+'/doc/'+encodeURIComponent(tipo)+'/'+encodeURIComponent(docId)+'?ticket='+encodeURIComponent(r.ticket)+(dl?'&download=1':'');
+    if(dl){window.location.href=u}
+    else if(w){w.location.href=u}
+    else{window.open(u,'_blank')}
+  }).withFailureHandler(e=>{
+    if(w)w.close();
+    if(btn){btn.disabled=false;btn.textContent=orig}
+    if(String(e.message||e).includes('SESSAO'))return telaLogin();
+    toast('Erro ao abrir documento: '+(e.message||e));
+  }).criarTicketDoc(tipo,docId,TOKEN);
 }
 
 function ehAtivoReal(v){return !!(v&&v.pub&&v.pub.status==='active'&&!v.pub.sonda)}
@@ -740,8 +757,8 @@ function tPedidos(){
           ?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}${p.nf.serie?' (Série '+esc(p.nf.serie)+')':''}</span>`
           :`<span class="tag t-wa">⏳ ${p.nf&&p.nf.status?'NF-e: '+esc(p.nf.status):'NF-e pendente'}</span>`}
         ${pode('p')&&!nfOk?`<button class="btn pri" onclick="faturarAgora('${id(p.id)}',this)">⚡ Emitir NF-e / Atualizar</button>`:''}
-        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar DANFE</a>`:''}
-        ${podeEtiq?`<a class="btn pri" href="${urlDoc('etiqueta',p.shipping_id,0)}" target="_blank">🏷️ Etiqueta PDF</a><a class="btn" href="${urlDoc('etiqueta',p.shipping_id,1)}">⬇ Salvar Etiqueta</a>`:'<span class="mu">Sem ID de envio</span>'}
+        ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar DANFE</button>`:''}
+        ${podeEtiq?`<button class="btn pri" onclick="abrirDoc('etiqueta','${id(p.shipping_id)}',0,this)">🏷️ Etiqueta PDF</button><button class="btn" onclick="abrirDoc('etiqueta','${id(p.shipping_id)}',1,this)">⬇ Salvar Etiqueta</button>`:'<span class="mu">Sem ID de envio</span>'}
       </div>
       <div class="etapas">
         ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','postado']]);toast('✓ Movido para Em transporte');desenha()">🚚 Marcar como postado</button>`:''}
@@ -755,7 +772,7 @@ function tPedidos(){
       <div class="ped-docs">
         ${cp!=null?`<span class="tag ${g.lucro>=0?'t-ok':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}</span>`:''}
-        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar DANFE</a>`:''}
+        ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar DANFE</button>`:''}
         <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
       </div>`;
     } else if(aba==='entregues'){
@@ -769,7 +786,7 @@ function tPedidos(){
       <div class="mu" style="font-size:12px">${taxTxt}</div>
       <div class="ped-docs">
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}${p.nf.serie?' (Série '+esc(p.nf.serie)+')':''}</span>`:''}
-        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar PDF</a>`:''}
+        ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar PDF</button>`:''}
         <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
       </div>`;
     } else {
