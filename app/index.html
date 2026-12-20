@@ -243,7 +243,8 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .forn-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--li);border-radius:11px;background:#fafbfe;font-size:12.5px;flex-wrap:wrap}
 .forn-row .fn-info{display:flex;flex-direction:column;gap:2px;min-width:140px;flex:1}
 .forn-row .fn-info b{font-size:13px;color:var(--tx)}
-.forn-row .fn-info span{font-size:11.5px;color:var(--mu)}
+.forn-row .fn-info>span{font-size:11.5px;color:var(--mu)}
+.forn-row .fn-info .fn-res{font-size:11px;color:#475467;line-height:1.35;word-break:break-word}
 .forn-row .fn-stat{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .forn-row .fn-btn{padding:4px 9px;font-size:11.5px;border-radius:8px;border:1px solid var(--li);background:#fff;color:var(--tx);font-weight:700;cursor:pointer}
 .forn-row .fn-btn:hover{border-color:var(--pri);color:var(--pri)}
@@ -1623,7 +1624,8 @@ function tOrquestrador(){
   const ageMin=D.gerado?Math.round((Date.now()-new Date(D.gerado).getTime())/60000):999;
   const atrasado=ageMin>45;
   const podeAdm=EU&&(EU.dono||EU.nivel==='admin');
-  const tipoNm={rapido:'Rodada 30m',vitrine:'Vitrine Forn.',diarioA:'Diário 5h',diarioB:'Diário 6h'};
+  const tipoNm={rapido:'Rodada 30m',vitrine:'Vitrine Forn.',diarioA:'Diário 5h',diarioB:'Diário 6h','forn:sams':"🏬 Sam's",'forn:atacadao':'🏬 Atacadão','forn:festval':'🏬 Festval','forn:cobasi':'🏬 Cobasi'};
+  const rotTipo=t=>{const k=String(t||'');return tipoNm[k]||(k.startsWith('forn:')?'🏬 '+k.slice(5):k);};
   const fornsOrq=Array.isArray(mf.por_fornecedor)&&mf.por_fornecedor.length?mf.por_fornecedor:[
     {id:'sams',nome:"Sam's Club",volta:mf.volta||1,cat_idx:mf.cat_idx||0,total_cats:mf.total_cats||0,pct_volta:mf.pct_volta||0,vitrine:C.vit,cadastrados:C.cad,ultima:mf.ultima_varredura},
     {id:'atacadao',nome:'Atacadão',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null},
@@ -1634,8 +1636,8 @@ function tOrquestrador(){
    ${podeAdm?`<button class="btn pri" style="flex:0 0 auto;padding:10px 16px" onclick="acionaOrq('completo',this)">⚡ Rodar rodada completa agora</button>`:''}</div>
   <div class="orq-grid">
    <div class="funil-card">
-    <div class="card-hdr"><h3>1. Sincronismo Fornecedores (Vitrine)</h3><span class="badge-drop">4 LOJAS · LOOPING 24/7</span></div>
-    <p class="sub">Varre em rodízio suave (2 págs/loja a cada 2h, 1 POST por vez com jitter humano e pausa preventiva anti-bloqueio) Sam's Club, Atacadão, Festval e Cobasi.</p>
+    <div class="card-hdr"><h3>1. Sincronismo Fornecedores (Vitrine)</h3><span class="badge-drop">4 LOJAS · 1×/DIA (05h) ISOLADO</span></div>
+    <p class="sub">Rotina diária isolada por loja às 05h (Sam's, Atacadão, Festval e Cobasi — cada uma com seu próprio histórico, lock e pausa anti-bloqueio). A cada 30 min só rodam as APIs oficiais do ML.</p>
     <div class="prog"><div class="prog-fill" style="width:${Math.min(100,Math.max(4,mf.pct_volta||0))}%"></div></div>
     <div class="orq-meta"><span>Próximo no rodízio: <b>${esc(mf.cat_nome||'Sam\'s Club')}</b></span><span>Volta #${mf.volta||1}${mf.total_cats?` · ${mf.cat_idx}/${mf.total_cats} (${mf.pct_volta}%)`:''}</span></div>
     <div class="loja-grid">
@@ -1644,31 +1646,39 @@ function tOrquestrador(){
      <div class="loja-kpi"><span>Novos nesta volta</span><b>+${mf.novos_volta||0}</b><small>descobertos no loop</small></div>
      <div class="loja-kpi"><span>Lojas integradas</span><b>${fornsOrq.length}</b><small>${esc(fornsOrq.map(x=>x.nome).join(', '))}</small></div>
     </div>
-    <div class="forn-list">${fornsOrq.map(f=>`<div class="forn-row">
-     <div class="fn-info"><b>${esc(f.nome)}${f.cooldown_ate?` <span class="tag t-wa" style="margin-left:4px" title="Loja respondeu HTTP ${f.cooldown_code||429}; pausa automática para evitar bloqueio">🛡️ Pausa até ${dt(f.cooldown_ate)}</span>`:''}</b><span>${f.total_cats?`Volta #${f.volta||1} · cat ${f.cat_idx}/${f.total_cats} (${f.pct_volta}%)`:'Pronto para iniciar 1ª varredura'}${f.ultima?' · '+dt(f.ultima):''}</span></div>
+    <div class="forn-list">${fornsOrq.map(f=>{
+      const ultDt=f.ultima_rodada||f.ultima;
+      const tagSt=f.cooldown_ate
+        ?` <span class="tag t-wa" style="margin-left:4px" title="Loja respondeu HTTP ${esc(f.cooldown_code||429)}; pausa automática para evitar bloqueio">🛡️ Pausa até ${esc(dt(f.cooldown_ate))}</span>`
+        :(f.ultima_ok===false
+          ?` <span class="tag t-er" style="margin-left:4px">✕ Erro</span>`
+          :(f.ultima_ok===true?` <span class="tag t-ok" style="margin-left:4px">✓ OK</span>`:''));
+      return `<div class="forn-row">
+     <div class="fn-info"><b>${esc(f.nome)}${tagSt}</b><span>${f.total_cats?`Volta #${f.volta||1} · cat ${f.cat_idx}/${f.total_cats} (${f.pct_volta}%)`:'Pronto para iniciar 1ª varredura'}${ultDt?' · '+esc(dt(ultDt)):''}</span>${f.ultimo_resumo?`<span class="fn-res">${esc(f.ultimo_resumo)}</span>`:''}</div>
      <div class="fn-stat"><span class="tag t-mu">${f.vitrine||0} vitrine</span><span class="tag t-ok">${f.cadastrados||0} ML</span>${podeAdm?`<button type="button" class="fn-btn" onclick="acionaOrq('vitrine:${id(f.id)}',this)" title="Varrer lote suave de ${esc(f.nome)} agora">▶ Varrer</button>`:''}</div>
-    </div>`).join('')}</div>
+    </div>`;
+    }).join('')}</div>
     <div class="orq-times">
-     <div>Última varredura incremental: <b>${mf.ultima_varredura?dt(mf.ultima_varredura):'Ainda não rodou'}</b></div>
-     <div>Preços completos do dia (5h): <b>${mf.ultima_diaria_a?dt(mf.ultima_diaria_a):'Aguardando 5h'}</b></div>
-     <div>Ajuste de preços no ML (6h): <b>${mf.ultima_diaria_b?dt(mf.ultima_diaria_b):'Aguardando 6h'}</b></div>
+     <div>Última varredura incremental: <b>${mf.ultima_varredura?esc(dt(mf.ultima_varredura)):'Ainda não rodou'}</b></div>
+     <div>Preços completos do dia (5h): <b>${mf.ultima_diaria_a?esc(dt(mf.ultima_diaria_a)):'Aguardando 5h'}</b></div>
+     <div>Ajuste de preços no ML (6h): <b>${mf.ultima_diaria_b?esc(dt(mf.ultima_diaria_b)):'Aguardando 6h'}</b></div>
     </div>
-    ${podeAdm?`<div class="loja-acts"><button class="btn" onclick="acionaOrq('vitrine',this)">▶ Rodar próximo do rodízio</button><button class="btn" onclick="vai('vitrine')">Abrir Vitrine →</button></div>`:''}
+    ${podeAdm?`<div class="loja-acts"><button class="btn" onclick="acionaOrq('vitrine',this)">▶ Casar EANs e cadastrar no ML</button><button class="btn" onclick="vai('vitrine')">Abrir Vitrine →</button></div>`:''}
    </div>
 
    <div class="funil-card">
     <div class="card-hdr"><h3>2. Sincronismo API Mercado Livre</h3><span class="badge-loja">${mm.ativa?'LOOPING '+mm.lote+'/CICLO':'PAUSADA'}</span></div>
-    <p class="sub">Audita 25 anúncios a cada 30 min no preço garantido, lê o ganhador real da API ML, pausa de volta e alimenta Selecionados.</p>
+    <p class="sub">Ciclo de 30 min focado nas APIs oficiais do ML: Sonda 25, casamento de EANs/auto-cadastro (do banco), pedidos/rastreio e re-cheque prioritário <b>apenas</b> dos SKUs À venda.</p>
     <div class="prog"><div class="prog-fill bl" style="width:${Math.min(100,Math.max(4,mm.pct_cobertura||0))}%"></div></div>
     <div class="orq-meta"><span>Cobertura do catálogo: <b>${mm.auditados_total}/${mm.elegiveis}</b> (${mm.pct_cobertura}%)</span><span>~1.200/dia (1 volta ≈ 24h)</span></div>
     <div class="loja-grid">
-     <div class="loja-kpi"><span>Em leitura agora</span><b>${mm.em_sonda}</b><small>${mm.sonda_ini?'aberto '+dt(mm.sonda_ini):'aguardando próximo lote'}</small></div>
+     <div class="loja-kpi"><span>Em leitura agora</span><b>${mm.em_sonda}</b><small>${mm.sonda_ini?'aberto '+esc(dt(mm.sonda_ini)):'aguardando próximo lote'}</small></div>
      <div class="loja-kpi"><span>Auditados (24h)</span><b>${mm.sondados_24h}</b><small>via API oficial ML</small></div>
      <div class="loja-kpi"><span>Faltam 1ª leitura</span><b>${mm.nunca_sondados}</b><small>depois gira em loop</small></div>
      <div class="loja-kpi"><span>Selecionados (API)</span><b style="color:var(--ok)">${mm.selecionados_api}</b><small>ganho real confirmado</small></div>
     </div>
     <div class="orq-times">
-     <div>Última rodada 30 min: <b>${mm.ultima_rodada?dt(mm.ultima_rodada):(D.gerado?dt(D.gerado):'—')}</b></div>
+     <div>Última rodada 30 min: <b>${mm.ultima_rodada?esc(dt(mm.ultima_rodada)):(D.gerado?esc(dt(D.gerado)):'—')}</b></div>
      <div>Ritmo: <b>${mm.lote||25} anúncios por ciclo · a cada 30 min · 24h/dia</b></div>
      <div>Proteções: <b>preço normal garantido · sem bebidas alcoólicas · fiscal verificado</b></div>
     </div>
@@ -1681,8 +1691,8 @@ function tOrquestrador(){
    <p class="sub">Cada execução automática ou manual gravada direto pela nuvem do Google.</p>
    ${hist.length?'<div class="hist-list">'+hist.map(x=>`<div class="hist-row">
      <span class="tag ${x.ok?'t-ok':'t-er'}">${x.ok?'✓ OK':'✕ Erro'}</span>
-     <span class="tag t-mu">${esc(tipoNm[x.tipo]||x.tipo)}</span>
-     <span class="ht">${dt(x.em)}</span>
+     <span class="tag t-mu">${esc(rotTipo(x.tipo))}</span>
+     <span class="ht">${esc(dt(x.em))}</span>
      <span class="hr">${esc(x.resumo||'—')}</span>
      <span class="hd">${x.dur_s||0}s</span>
    </div>`).join('')+'</div>'
@@ -1693,7 +1703,8 @@ function tOrquestrador(){
 function acionaOrq(modo,btn){
   const origTxt=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='⏳ Executando na nuvem…'}
-  toast(String(modo||'').startsWith('vitrine')?'Varrendo lote de fornecedor na nuvem…':modo==='sonda'?'Rodando sonda e pedidos no ML…':'Executando os 2 sincronismos na nuvem…');
+  const m=String(modo||'');
+  toast(m.startsWith('vitrine:')?'Varrendo loja fornecedora na nuvem…':m==='vitrine'?'Casando EANs e cadastrando no ML (do banco)…':m==='sonda'?'Rodando sonda, pedidos e re-cheque de ativos no ML…':'Rodando ciclo completo ML (sonda, EANs, pedidos e re-cheque)…');
   google.script.run.withSuccessHandler(r=>{if(btn){btn.disabled=false;btn.textContent=origTxt}aplicaDados(r);toast('✓ Rodada concluída na nuvem')})
     .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent=origTxt}if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro: '+(e.message||e))}).rodarOrquestrador(modo,TOKEN);
 }
