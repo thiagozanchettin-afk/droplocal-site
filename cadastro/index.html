@@ -256,6 +256,23 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .ped-calc .ganho.mu{background:#eef2f6;color:var(--mu)}
 .ped-docs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf7;border:1px solid #f2e4c4}
 .ped-docs .btn{flex:0 0 auto;padding:7px 12px;font-size:12.5px;text-decoration:none}
+.trk-box{margin:8px 0;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid var(--li)}
+.trk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.trk-meta{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--mu);margin-bottom:10px}
+.trk-meta b{color:var(--tx)}
+.trk-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;position:relative}
+.trk-step{position:relative;padding:8px 6px;border-radius:10px;background:#fff;border:1px solid var(--li);text-align:center;font-size:11.5px;line-height:1.3}
+.trk-step .ts-dot{width:20px;height:20px;border-radius:999px;margin:0 auto 4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:#eef2f6;color:var(--mu)}
+.trk-step .ts-t{font-weight:700;color:var(--mu);display:block}
+.trk-step .ts-d{font-size:10.5px;color:var(--mu);display:block;margin-top:2px}
+.trk-step.done{border-color:#a6e3be;background:#f3fcf6}
+.trk-step.done .ts-dot{background:var(--ok);color:#fff}
+.trk-step.done .ts-t{color:#067647}
+.trk-step.cur{border-color:#ffb088;background:#fff7f0;box-shadow:0 2px 8px rgba(255,107,0,.12)}
+.trk-step.cur .ts-dot{background:var(--grad);color:#fff}
+.trk-step.cur .ts-t{color:var(--pri)}
+.trk-warn{margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--erb);color:var(--er);font-size:12.5px;font-weight:600}
+@media(max-width:760px){.trk-steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1050px){.funil-grid,.orq-grid{grid-template-columns:1fr}}
 @media(max-width:650px){.fn-bar{width:100%!important;padding:12px 14px}.fn-bar .fn-n{font-size:19px}}
 </style>
@@ -338,7 +355,8 @@ let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return
 let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){return ''}})();
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
 function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
-const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
+const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
+const abaAn=()=>ABA==='anuncios'?(F.anTab||'vitrine'):ABA;
 const fornDe=v=>{if(v&&v.fornecedor)return v.fornecedor;const s=String(v&&v.sku||'');if(s.startsWith('ATC-'))return 'Atacadão';if(s.startsWith('FST-'))return 'Festval';if(s.startsWith('CBS-'))return 'Cobasi';return "Sam's Club"};
 const fornsLista=L=>[...new Set((L||[]).map(fornDe))].sort();
 const CATS_ALC={MLB1405:1,MLB194799:1,MLB194809:1,MLB278020:1,MLB269510:1,MLB1416:1,MLB194810:1,MLB194826:1,MLB277634:1,MLB270411:1,MLB277938:1,MLB270404:1,MLB269584:1,MLB194811:1,MLB264310:1,MLB278125:1};
@@ -346,7 +364,7 @@ function ehAlcool(v){if(!v)return false;if(v.cat_ml&&CATS_ALC[v.cat_ml])return t
 const ICO={
   "painel": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"2\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"2\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"2\"/>",
   "pedidos": "<path d=\"M21 8l-9-5-9 5v8l9 5 9-5V8z\"/><path d=\"M3 8l9 5 9-5M12 13v8\"/>",
-  "comprar": "<path d=\"M6 7h12l-1 13H7L6 7z\"/><path d=\"M9 7a3 3 0 0 1 6 0\"/>",
+  "anuncios": "<path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11V9z\"/><path d=\"M5 13v7h14v-7M10 20v-4h4v4\"/>",
   "vitrine": "<path d=\"M4 9l1.5-5h13L20 9\"/><path d=\"M4 9h16v2a2.7 2.7 0 0 1-5.3 0 2.7 2.7 0 0 1-5.4 0A2.7 2.7 0 0 1 4 11V9z\"/><path d=\"M5 13v7h14v-7M10 20v-4h4v4\"/>",
   "selecionados": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>",
   "aprovados": "<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"5\"/><path d=\"M8.5 12.2l2.4 2.4 4.6-5\"/>",
@@ -358,8 +376,7 @@ const ICO={
 };
 const icone=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 const MENU_GRUPOS=[
-  {g:'Operação', itens:[['painel','Painel'],['pedidos','Pedidos'],['comprar','Comprar']]},
-  {g:'Funil Dropshipping', itens:[['vitrine','Vitrine'],['selecionados','Selecionados'],['aprovados','Aprovados'],['avenda','À venda']]},
+  {g:'Operação', itens:[['painel','Painel'],['pedidos','Pedidos'],['anuncios','Anúncios']]},
   {g:'Conta', itens:[['orquestrador','Orquestrador'],['saude','Saúde ML'],['loja','Minha loja'],['usuarios','Usuários']]}
 ];
 const ETAPAS=[['','Novo'],['comprado','Comprado'],['embalado','Embalado'],['postado','Postado']];
@@ -532,10 +549,10 @@ function contagensFunil(){
 function abas(){
   const nv=EU?EU.nivel:'';
   const C=contagensFunil();
-  const nA=abertos().length, nC=paraComprar().length;
+  const nA=abertos().length;
   const nS=((D&&D.saude&&D.saude.pendentes&&D.saude.pendentes.length)||0)+((D&&D.saude&&D.saude.sem_fiscal)||0);
-  const badges={pedidos:nA,comprar:nC,selecionados:C.selPend,aprovados:C.aprPaus,avenda:C.avSams,saude:nS,usuarios:PEND_USU};
-  const permOp={pedidos:1,comprar:1,vitrine:1};
+  const badges={pedidos:nA,anuncios:C.selPend,saude:nS,usuarios:PEND_USU};
+  const permOp={pedidos:1,anuncios:1};
   let html='';
   MENU_GRUPOS.forEach(gr=>{
     const itens=gr.itens.filter(([k])=>{
@@ -556,11 +573,23 @@ function bannerAlertas(){
   if(!n||EU&&EU.nivel==='operador')return '';
   return `<div class="alerta-topo"><span>⚠️ <b>${n} ${n===1?'anúncio precisa':'anúncios precisam'} de atenção manual</b> (falha ao pausar no Mercado Livre).</span><button onclick="F.vitMl='alertas';vai('vitrine')">Ver alertas</button></div>`;
 }
-function vai(k){ABA=k;LIM=48;desenha();window.scrollTo(0,0)}
+function vai(k){
+  if(k==='vitrine'||k==='selecionados'||k==='aprovados'||k==='avenda'){
+    F.anTab=(EU&&EU.nivel==='operador')?'vitrine':k;
+    ABA='anuncios';
+  } else if(k==='comprar'){
+    F.ped='comprar';
+    ABA='pedidos';
+  } else {
+    ABA=k;
+  }
+  LIM=48;desenha();window.scrollTo(0,0);
+}
 function desenha(){
   const nv=EU?EU.nivel:'';
-  const mapa={painel:tPainel,pedidos:tPedidos,comprar:tComprar,vitrine:tVitrine,selecionados:tSelecionados,aprovados:tAprovados,avenda:tAVenda,loja:tLoja,orquestrador:tOrquestrador,saude:tSaude,usuarios:tUsuarios};
-  if(nv==='operador'&&!({pedidos:1,comprar:1,vitrine:1})[ABA])ABA='pedidos';
+  const mapa={painel:tPainel,pedidos:tPedidos,anuncios:tAnuncios,loja:tLoja,orquestrador:tOrquestrador,saude:tSaude,usuarios:tUsuarios};
+  if(nv==='operador'&&!({pedidos:1,anuncios:1})[ABA])ABA='pedidos';
+  if(nv==='operador'&&ABA==='anuncios')F.anTab='vitrine';
   if(!mapa[ABA])ABA=nv==='operador'?'pedidos':'painel';
   atualizaTopo();
   abas();
@@ -622,7 +651,7 @@ function tPainel(){
      <p class="sub">Atalhos rápidos do dia a dia</p>
      <div class="side-list">
       <div class="side-item" onclick="F.ped='abertos';F.pedOrig='todos';vai('pedidos')"><div><div class="sl-t">Pedidos em aberto</div><div class="sl-s">Drop: ${C.abSams} · Estoque próprio: ${C.abLoja}</div></div><b style="color:${nA?'var(--pri)':'var(--ok)'}">${nA}</b></div>
-      <div class="side-item" onclick="vai('comprar')"><div><div class="sl-t">Lista de compras (Drop)</div><div class="sl-s">Itens ainda não marcados como comprados</div></div><b>${nC}</b></div>
+      <div class="side-item" onclick="F.ped='comprar';F.pedOrig='todos';vai('pedidos')"><div><div class="sl-t">Pedidos para comprar</div><div class="sl-s">Agrupados por loja, com cálculo de ganho real</div></div><b>${nC}</b></div>
       <div class="side-item" onclick="vai('selecionados')"><div><div class="sl-t">Selecionados p/ aprovar</div><div class="sl-s">Confirmados pela API oficial do ML</div></div><b style="color:var(--ok)">${C.selPend}</b></div>
       <div class="side-item" onclick="vai('saude')"><div><div class="sl-t">Sonda de preços reais</div><div class="sl-s">${sd.ativa?`Looping 24/7 (25 a cada 30 min · ${sd.sondados_24h||0} hoje)`:'Pausada — clique para retomar'}</div></div><span class="tag ${sd.ativa?'t-ok':'t-mu'}">${sd.ativa?'LOOP':'OFF'}</span></div>
       <div class="side-item" onclick="vai('vitrine')"><div><div class="sl-t">Varredura da Vitrine (Fornecedores)</div><div class="sl-s">Looping contínuo · volta ${(S.varredura&&S.varredura.volta)||1}${(S.varredura&&S.varredura.total_cats)?` (${S.varredura.cat_idx||0}/${S.varredura.total_cats} cats)`:''}</div></div><span class="tag t-ok">LOOP</span></div>
@@ -721,16 +750,18 @@ function tPedidos(){
       </div>`;
     } else if(aba==='transporte'){
       const nfOk=p.nf&&p.nf.status==='authorized';
-      blocoFase=`<div class="mu" style="font-size:12.5px">${taxTxt}${p.rastreio?' · Rastreio: <b>'+esc(p.rastreio)+'</b>':''}</div>
+      blocoFase=`${blocoRastreioHTML(p)}
+      <div class="mu" style="font-size:12px">${taxTxt}</div>
       <div class="ped-docs">
         ${cp!=null?`<span class="tag ${g.lucro>=0?'t-ok':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}</span>`:''}
-        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 DANFE (PDF)</a>`:''}
-        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Rastrear no ML ↗</a>
+        ${nfOk&&p.nf.danfe?`<a class="btn" href="${urlDoc('danfe',p.nf.id,0)}" target="_blank">📄 Ver DANFE</a><a class="btn" href="${urlDoc('danfe',p.nf.id,1)}">⬇ Salvar DANFE</a>`:''}
+        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
       </div>`;
     } else if(aba==='entregues'){
       const nfOk=p.nf&&p.nf.status==='authorized';
-      blocoFase=`<div class="ped-calc">
+      blocoFase=`${blocoRastreioHTML(p,true)}
+      <div class="ped-calc">
         <label>Custo pago (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${cp!=null?Number(cp).toFixed(2).replace('.',','):''}" placeholder="informar" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
         <span id="g_${uid}" class="ganho ${cp==null?'mu':g.lucro>=0?'ok':'er'}">${cp==null?'Informe o custo p/ apurar lucro':'Lucro real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
         ${pode('c')?`<button class="btn" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="salvaCustoPed('${id(p.id)}','${id(p.item)}','${uid}')">Salvar custo</button>`:''}
@@ -819,76 +850,82 @@ function faturarAgora(oid,btn){
 }
 function zoomPed(id,item){const p=D.pedidos.find(x=>x.id===id&&x.item===item);if(p.sams){const v=(D.vitrine||[]).find(x=>x.sku===p.sams.sku);if(v)return zoom(v.sku)}abre(`<h3>${esc(p.titulo)}</h3><div class="fotos"><img src="${esc(url(p.foto))}"></div><p><a href="${esc(url(p.link))}" target="_blank">Abrir anúncio</a></p><button class="btn" onclick="fecha()">Fechar</button>`)}
 
-/* ---------- lista de compras ---------- */
-function paraComprar(){return (D.pedidos||[]).filter(p=>p.status==='paid'&&fasePedido(p)==='comprar')}
-function tComprar(){
-  const L=paraComprar(), g={}, est={};
-  L.forEach(p=>{if(p.sams){const k=p.sams.sku;(g[k]=g[k]||{s:p.sams,q:0,ps:[]});g[k].q+=p.qtd;g[k].ps.push(p)}else{const k=p.item;(est[k]=est[k]||{p:p,q:0,ps:[]});est[k].q+=p.qtd;est[k].ps.push(p)}});
-  const G=Object.values(g).sort((a,b)=>(a.s.secao||'').localeCompare(b.s.secao||'')), S=Object.values(est);
-  let h='<div class="pg-head"><div><h2>Lista de Compras</h2><p>Itens pagos agrupados por fornecedor/seção. Preencha o preço na prateleira para conferir o ganho real antes de liberar para <b>Despachar</b>.</p></div></div>';
-  if(!L.length){document.getElementById('tela').innerHTML=h+'<div class="vazio">Nada para comprar agora. Quando sair uma venda de dropshipping, ela aparece aqui com foto, código de barras, fornecedor, preço na loja e ganho real.</div>';return}
-  window._G=g;window._S=est;
-  if(G.length){
-    const porForn={};
-    G.forEach(x=>{const fn=fornDe(x.s);(porForn[fn]=porForn[fn]||[]).push(x)});
-    let idxC=0;
-    Object.keys(porForn).sort().forEach(fn=>{
-      const listaF=porForn[fn].sort((a,b)=>(a.s.secao||'').localeCompare(b.s.secao||''));
-      const totF=listaF.reduce((a,x)=>a+x.q*(x.s.custo||0),0);
-      h+=`<h2 class="sec">🏬 ${esc(fn)} — ${listaF.length} produto(s), total estimado ${rs(totF)}</h2>`;
-      let secAtual='__init__';
-      listaF.forEach(x=>{
-        const sec=(x.s.secao||'Sem seção').split(' > ')[0];
-        if(sec!==secAtual){
-          if(secAtual!=='__init__')h+='</div>';
-          secAtual=sec;
-          h+=`<div class="sec-comp">${esc(sec)}</div><div class="lista">`;
+/* ---------- rastreio detalhado no app ---------- */
+function dtDia(s){if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})}
+function blocoRastreioHTML(p,compacto){
+  const det=p.envio_detalhe||{}, h=det.historico||{};
+  const st=p.envio_status||'', sub=p.envio_substatus||'';
+  const passoAtual=st==='delivered'?5:(h.tentativa||sub==='out_for_delivery'||sub==='soon_deliver')?4:(st==='shipped'||h.enviado)?3:(st==='ready_to_ship'||h.pronto||h.etiqueta_impressa)?2:1;
+  const passos=[
+    {n:1, t:'Preparado', d:h.preparando||h.criado||p.data},
+    {n:2, t:'Etiqueta / Pronto', d:h.etiqueta_impressa||h.pronto},
+    {n:3, t:'Em transporte', d:h.enviado},
+    {n:4, t:'Saiu p/ entrega', d:h.tentativa},
+    {n:5, t:'Entregue', d:h.entregue}
+  ];
+  const alerta=h.nao_entregue?`⚠️ Tentativa sem entrega registrada em ${dt(h.nao_entregue)}`
+    :h.devolvido?`↩️ Envio devolvido em ${dt(h.devolvido)}`
+    :st==='not_delivered'?'⚠️ Envio marcado como não entregue no Mercado Livre'
+    :'';
+  const metas=[];
+  if(det.metodo) metas.push(`<span>🚚 <b>${esc(det.metodo)}</b></span>`);
+  if(det.destino) metas.push(`<span>📍 Destino: <b>${esc(det.destino)}</b></span>`);
+  if(det.previsao&&st!=='delivered') metas.push(`<span>📅 Previsão: <b>${dtDia(det.previsao)}</b></span>`);
+  if(p.rastreio) metas.push(`<span>🔎 Código: <b>${esc(p.rastreio)}</b></span>`);
+  return `<div class="trk-box">
+    <div class="trk-head">
+      <div><b>📦 Acompanhamento da entrega</b> ${p.envio?`<span class="tag ${st==='delivered'?'t-ok':st==='shipped'?'t-full':'t-wa'}" style="margin-left:6px">${esc(p.envio)}</span>`:''}</div>
+      ${p.shipping_id&&!compacto?`<button class="btn" style="flex:0 0 auto;padding:5px 10px;font-size:12px" onclick="atualizaRastreioPed('${id(p.shipping_id)}',this)">🔄 Atualizar status</button>`:''}
+    </div>
+    ${metas.length?`<div class="trk-meta">${metas.join('')}</div>`:''}
+    <div class="trk-steps">${passos.map(x=>{
+      const cls=(x.n<passoAtual||st==='delivered')?'done':x.n===passoAtual?'cur':'';
+      const ic=cls==='done'?'✓':x.n;
+      return `<div class="trk-step ${cls}"><div class="ts-dot">${ic}</div><span class="ts-t">${x.t}</span><span class="ts-d">${x.d?dt(x.d):(x.n===passoAtual&&st!=='delivered'?'Em andamento':'—')}</span></div>`;
+    }).join('')}</div>
+    ${alerta?`<div class="trk-warn">${esc(alerta)}</div>`:''}
+  </div>`;
+}
+function atualizaRastreioPed(sid,btn){
+  if(!sid)return;
+  const orig=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Consultando ML…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=orig}
+    if(r){
+      (D.pedidos||[]).forEach(p=>{
+        if(String(p.shipping_id||'')===String(sid)){
+          p.envio_status=r.status; p.envio_substatus=r.substatus; p.envio=r.txt;
+          if(r.rastreio)p.rastreio=r.rastreio;
+          if(r.detalhe)p.envio_detalhe=r.detalhe;
         }
-        const v=(D.vitrine||[]).find(z=>z.sku===x.s.sku);
-        const nota=E['n:'+x.s.sku]||'';
-        const lim=v&&v.custo!=null&&v.lucro!=null?(v.custo+v.lucro):null;
-        const gTot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,x.s.custo).lucro||0),0);
-        const uid='lc_'+(idxC++);
-        h+=`<div class="row"><img src="${esc(url(x.s.foto))}" onclick="zoom('${id(x.s.sku)}')" alt="">
-         <div class="bd"><div class="nome">${esc(x.s.nome)}</div><div class="mu">${esc(x.s.marca||'')} · <b>${esc(x.s.secao||'')}</b></div>
-          <div class="ean">${esc(x.s.ean||'')}</div>
-          <div class="mu">${esc(fn)}: <b>${rs(x.s.custo)}</b>${lim?` · <span title="Acima deste valor na prateleira a venda dá prejuízo">Limite p/ lucrar: <b>${rs(lim)}</b></span>`:''} · <a href="${esc(url(x.s.link_sams))}" target="_blank">ver no site</a></div>
-          <div class="ped-calc"><label>Preço na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${x.s.custo!=null?Number(x.s.custo).toFixed(2).replace('.',','):''}" oninput="atualizaGanhoCompra('${id(x.s.sku)}','${uid}')"></label>
-           <span id="g_${uid}" class="ganho ${gTot>=0?'ok':'er'}">Ganho real: ${rs(gTot)}</span></div>
-          ${nota?`<div class="nota-box">📝 ${esc(nota)}</div>`:''}
-          <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.s.sku)}',1,'${uid}')">✓ Comprei → ir para Despachar</button></div></div>
-         <div class="qtd">${x.q}×</div></div>`;
       });
-      if(secAtual!=='__init__')h+='</div>';
-    });
-  }
-  if(S.length){h+=`<h2 class="sec">🏠 Estoque próprio — ${S.length} produto(s)</h2><div class="lista">`+S.map(x=>`
-    <div class="row"><img src="${esc(url(x.p.foto))}" alt=""><div class="bd"><div class="nome">${esc(x.p.titulo)}</div>${x.p.variacao?`<div class="mu">${esc(x.p.variacao)}</div>`:''}
-     <div class="acoes ac-op"><button class="btn pri" onclick="peguei('${id(x.p.item)}',0)">Separado → Despachar ✓</button></div></div><div class="qtd">${x.q}×</div></div>`).join('')+'</div>';}
-  document.getElementById('tela').innerHTML=h;
+      desenha();
+      toast('✓ Status atualizado: '+(r.txt||r.status));
+    }
+  }).withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent=orig}toast('Erro ao consultar rastreio: '+(e.message||e))}).atualizarRastreio(sid,TOKEN);
 }
-function atualizaGanhoCompra(sku,uid){
-  const x=window._G&&window._G[sku], inp=document.getElementById(uid), el=document.getElementById('g_'+uid);
-  if(!x||!inp||!el)return;
-  const val=parsePrecoBR(inp.value);
-  if(val==null){el.className='ganho mu';el.textContent='Digite o valor na loja';return}
-  const tot=x.ps.reduce((a,p)=>a+(calcGanhoPed(p,val).lucro||0),0);
-  el.className='ganho '+(tot>=0?'ok':'er');
-  el.textContent='Ganho real: '+rs(tot);
-}
-function peguei(k,sams,uid){
-  const x=(sams?window._G:window._S)[k]; if(!x)return;
-  const inp=uid?document.getElementById(uid):null;
-  const val=inp?parsePrecoBR(inp.value):null;
-  const pares=[];
-  x.ps.forEach(p=>{pares.push([kP(p),'comprado']);if(val!=null)pares.push([kC(p),val.toFixed(2)])});
-  grava(pares);
-  // Dispara verificação/faturamento em segundo plano para cada pedido liberado
-  [...new Set(x.ps.map(p=>String(p.id)))].forEach(oid=>{
-    google.script.run.withSuccessHandler(r=>{if(r&&r.nf)(D.pedidos||[]).filter(p=>String(p.id)===oid).forEach(p=>{p.nf=r.nf})}).withFailureHandler(()=>{}).faturarPedido(oid,TOKEN);
-  });
-  toast('✓ Liberado para Despachar! Conferindo NF-e e etiqueta…');
-  desenha();
+function paraComprar(){return (D.pedidos||[]).filter(p=>p.status==='paid'&&fasePedido(p)==='comprar')}
+
+/* ---------- anúncios (fluxo unificado 4 etapas) ---------- */
+function tAnuncios(){
+  const C=contagensFunil();
+  const isOp=EU&&EU.nivel==='operador';
+  const tab=isOp?'vitrine':(F.anTab||'vitrine');
+  F.anTab=tab;
+  const head=`<div class="pg-head"><div><h2>Anúncios — Fluxo Dropshipping</h2><p><b>Vitrine</b> (produtos das lojas ↔ ML) → <b>Selecionados</b> (ganho real confirmado na API ML) → <b>Aprovados</b> (por subcategoria) → <b>À venda</b> (ativos no ML).</p></div></div>
+  <div class="chips" style="margin-bottom:14px">
+   <button class="chip ${tab==='vitrine'?'on':''}" onclick="F.anTab='vitrine';LIM=48;desenha()">🏬 Vitrine <span class="cn">${C.vit}</span></button>
+   ${!isOp?`<button class="chip ${tab==='selecionados'?'on':''}" onclick="F.anTab='selecionados';LIM=48;desenha()">🎯 Selecionados <span class="cn">${C.selPend}</span></button>
+   <button class="chip ${tab==='aprovados'?'on':''}" onclick="F.anTab='aprovados';LIM=48;desenha()">✅ Aprovados <span class="cn">${C.aprPaus}</span></button>
+   <button class="chip ${tab==='avenda'?'on':''}" onclick="F.anTab='avenda';LIM=48;desenha()">🟢 À venda <span class="cn">${C.avSams}</span></button>`:''}
+  </div><div id="an-stage"></div>`;
+  document.getElementById('tela').innerHTML=head;
+  const box=document.getElementById('an-stage');
+  if(tab==='selecionados') tSelecionados(box);
+  else if(tab==='aprovados') tAprovados(box);
+  else if(tab==='avenda') tAVenda(box);
+  else tVitrine(box);
 }
 
 /* ---------- vitrine ---------- */
@@ -942,11 +979,11 @@ function cardV(v){
     v.competitivo?(v.fonte_ml==='api'?(div?'<span class="tag t-er">⚠️ Conferir catálogo/kit</span>':'<span class="tag t-ok">✓ Ganho real confirmado (API)</span>'):'<span class="tag t-ok">Mais barato (leitura prévia)</span>'):`<span class="tag t-wa">${v.acima_pct}% acima do menor</span>`;
   const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':sel?'<span class="tag t-ok">🎯 Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
   let rodape='';
-  if(ABA==='avenda'){
+  if(abaAn()==='avenda'){
     rodape='';
   } else if(st==='aprovado'){
     rodape=`<div class="acoes ac-vit"><button onclick="devolve('${id(v.sku)}',this)">✕ Remover dos Aprovados</button></div>`;
-  } else if(ABA==='selecionados'){
+  } else if(abaAn()==='selecionados'){
     rodape=`<div class="acoes ac-vit"><button class="on-a" onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button><button class="${st==='descartado'?'on-d':''}" onclick="marca('${id(v.sku)}','descartado')">${st==='descartado'?'↺ Restaurar':'✕ Descartar'}</button></div>`;
   } else {
     rodape=`<div class="acoes ac-vit"><button onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button></div>`;
@@ -981,7 +1018,7 @@ function blocoPub(v){
   const btn=v._enviando?`<button disabled>⏳ Aguarde…</button>`
     :pend?`<button onclick="pedeML('${id(v.sku)}','${acao}')">⚡ Aplicar ${acao==='ativar'?'ativação':'pausa'} agora</button>`
     :ativo?`<button onclick="pedeML('${id(v.sku)}','pausar')">⏸ Pausar venda</button>`
-    :(stV(v)==='aprovado'&&(ABA==='aprovados'||ABA==='avenda')?`<button class="pri" onclick="pedeML('${id(v.sku)}','ativar')">▶ Ativar venda</button>`:`<span class="mu" style="font-size:12.5px">${stV(v)==='aprovado'?'Pronto para ativar na aba <b>Aprovados</b>.':'Aprove primeiro para ativar em <b>Aprovados</b>.'}</span>`);
+    :(stV(v)==='aprovado'&&(abaAn()==='aprovados'||abaAn()==='avenda')?`<button class="pri" onclick="pedeML('${id(v.sku)}','ativar')">▶ Ativar venda</button>`:`<span class="mu" style="font-size:12.5px">${stV(v)==='aprovado'?'Pronto para ativar na etapa <b>Aprovados</b>.':'Aprove primeiro para ativar em <b>Aprovados</b>.'}</span>`);
   return `<div class="preco" style="background:#fffbe6"><div class="lin"><span>No ML: <span class="tag ${ativo?'t-ok':p.sonda?'t-wa':'t-mu'}">${ativo?'À venda':p.sonda?'🔍 Sonda API':p.status==='paused'?'Pausado':esc(p.status)}</span></span><a href="https://www.mercadolivre.com.br/anuncios/${id(p.item_id)}/modificar" target="_blank" class="mu">${esc(p.item_id)}</a></div>
     ${p.sonda?'<div class="mu">Ativo brevemente no preço garantido só para ler o ganhador oficial; pausa sozinho na próxima rodada.</div>':''}
     ${ativo&&p.visitas7d!=null?`<div class="lin mu"><span>👁 Visitas (7 dias)</span><b>${p.visitas7d}</b></div>`:''}
@@ -1030,13 +1067,13 @@ function baseVitrine(){
     return true;
   });
 }
-function tVitrine(){
+function tVitrine(alvo){
   const V=D.vitrine||[], cad=V.filter(v=>v.pub&&v.pub.item_id).length, er=V.filter(v=>v.pub&&!v.pub.item_id).length, aud=V.filter(v=>v.fonte_ml==='api').length, al=V.filter(v=>v.pub&&v.pub.alerta).length;
   const forns=fornsLista(V);
   const secs=[...new Set(V.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
   const L=filtraV(baseVitrine());
   const sel=(k,o)=>o.map(([v,t])=>`<option value="${v}"${F[k]===v?' selected':''}>${t}</option>`).join('');
-  let h=`<div class="pg-head"><div><h2>Vitrine — Fornecedores ↔ ML</h2><p>Todos os produtos de dropshipping mapeados, status de cadastro no Mercado Livre e conferência da sonda oficial.</p></div></div>
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>Vitrine — Fornecedores ↔ ML</h2><p>Todos os produtos de dropshipping mapeados, status de cadastro no Mercado Livre e conferência da sonda oficial.</p></div></div>'}
   <div class="kpis">
    <div class="kpi"><span class="mu">Na vitrine</span><b>${V.length}</b></div>
    <div class="kpi"><span class="mu">Cadastrados no ML</span><b>${cad}</b></div>
@@ -1049,7 +1086,7 @@ function tVitrine(){
    <select onchange="F.filtro=this.value;LIM=48;desenha()">${sel('filtro',[['todos','Competitividade: Todos'],['api_ganha','✅ Ganhador confirmado (API ML)'],['api_semfull','✅ Ganhador API sem FULL'],['barato','Fico mais barato que o ML'],['lucromin','Lucro ≥ R$10 no menor preço'],['giro','≥ 30 vendas/mês'],['semfull','Concorrente não é Full']])}</select>
    <select onchange="F.ordem=this.value;desenha()">${sel('ordem',[['rec','Recomendado'],['perto','Mais perto do menor preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['margem','Lucro no preço mínimo'],['barato','Mais baratos']])}</select>
    <span class="cont" id="cont"></span></div></div><div class="grid" id="lista"></div><div id="maisbox"></div>`;
-  document.getElementById('tela').innerHTML=h;
+  (alvo||document.getElementById('tela')).innerHTML=h;
   redesenhaLista(L);
 }
 function redesenhaLista(L){
@@ -1085,7 +1122,7 @@ function listaSelecionados(){
   }[F.selOrdem||'vantagem'];
   return L.sort(ord);
 }
-function tSelecionados(){
+function tSelecionados(alvo){
   const V=D.vitrine||[];
   const conf=V.filter(v=>ehSelecionadoLimpo(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
   const divL=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
@@ -1097,7 +1134,7 @@ function tSelecionados(){
   const fornsSel=fornsLista(baseSelTab);
   const secs=[...new Set(baseSelTab.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
   const L=listaSelecionados();
-  let h=`<div class="pg-head"><div><h2>Selecionados — Ganho Real no Catálogo</h2><p>Produtos validados pela API oficial do ML. Possíveis kits ou catálogos com preço discrepante (≥ 2,2×) ficam separados em <b>⚠️ Conferir divergência</b>.</p></div></div>
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>Selecionados — Ganho Real no Catálogo</h2><p>Produtos validados pela API oficial do ML. Possíveis kits ou catálogos com preço discrepante (≥ 2,2×) ficam separados em <b>⚠️ Conferir divergência</b>.</p></div></div>'}
   <div class="kpis">
    <div class="kpi"><span class="mu">Confirmados limpos</span><b>${conf.length}</b></div>
    <div class="kpi"><span class="mu">Sem FULL (melhores)</span><b>${confSemFull}</b></div>
@@ -1116,7 +1153,7 @@ function tSelecionados(){
    <select onchange="F.selFull=this.value;LIM=48;desenha()">${[['todos','Concorrente: Todos'],['semfull','Sem FULL (mais fácil ganhar)'],['comfull','Concorrente FULL']].map(([k,t])=>`<option value="${k}"${F.selFull===k?' selected':''}>${t}</option>`).join('')}</select>
    <select onchange="F.selOrdem=this.value;desenha()">${[['vantagem','Maior vantagem de preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.selOrdem||'vantagem')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contSel"></span></div></div><div class="grid" id="listaSel"></div><div id="maisSel"></div>`;
-  document.getElementById('tela').innerHTML=h;
+  (alvo||document.getElementById('tela')).innerHTML=h;
   redesenhaSel(L);
 }
 function redesenhaSel(L){
@@ -1147,7 +1184,7 @@ function listaAprovados(){
   }[F.aprOrdem||'lucro'];
   return L.sort(ord);
 }
-function tAprovados(){
+function tAprovados(alvo){
   const todos=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
   const paus=todos.filter(v=>!ehAtivoReal(v)), at=todos.length-paus.length;
   const lm=todos.reduce((a,v)=>a+v.lucro,0);
@@ -1159,7 +1196,7 @@ function tAprovados(){
   if(F.aprSec&&!porSec[F.aprSec])F.aprSec='';
   const fornsApr=fornsLista(baseChips);
   const L=listaAprovados();
-  let h=`<div class="pg-head"><div><h2>Aprovados — Dropshipping</h2><p>Somente produtos de dropshipping aprovados por você, organizados por subcategoria. Itens de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>Aprovados — Dropshipping</h2><p>Somente produtos de dropshipping aprovados por você, organizados por subcategoria. Itens de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>'}
   <div class="kpis">
    <div class="kpi"><span class="mu">Prontos p/ ativar</span><b>${paus.length}</b></div>
    <div class="kpi"><span class="mu">Já em À venda</span><b>${at}</b></div>
@@ -1174,7 +1211,7 @@ function tAprovados(){
    <select onchange="F.aprVer=this.value;F.aprSec='';LIM=48;desenha()">${[['pausados','Prontos p/ ativar (pausados)'],['todos','Todos aprovados (incl. À venda)']].map(([k,t])=>`<option value="${k}"${(F.aprVer||'pausados')===k?' selected':''}>${t}</option>`).join('')}</select>
    <select onchange="F.aprOrdem=this.value;desenha()">${[['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço'],['nome','Ordem alfabética']].map(([k,t])=>`<option value="${k}"${(F.aprOrdem||'lucro')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contApr"></span></div></div><div id="listaApr"></div><div id="maisApr"></div>`;
-  document.getElementById('tela').innerHTML=h;
+  (alvo||document.getElementById('tela')).innerHTML=h;
   redesenhaApr(L);
 }
 function redesenhaApr(L){
@@ -1218,14 +1255,14 @@ function listaAVenda(){
   }[F.avOrdem||'visitas'];
   return L.sort(ord);
 }
-function tAVenda(){
+function tAVenda(alvo){
   const sams=(D.vitrine||[]).filter(ehAtivoReal);
   const fornsAv=fornsLista(sams);
   const ga=sams.filter(ganhando).length;
   const v7=sams.reduce((a,v)=>a+(v.pub.visitas7d||0),0);
   const lm=sams.reduce((a,v)=>a+v.lucro,0);
   const L=listaAVenda();
-  let h=`<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Somente anúncios de dropshipping realmente ativos agora (excluindo sonda temporária). Anúncios de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Somente anúncios de dropshipping realmente ativos agora (excluindo sonda temporária). Anúncios de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>'}
   <div class="kpis">
    <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b></div>
    <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${v7}</b></div>
@@ -1237,7 +1274,7 @@ function tAVenda(){
    <select onchange="F.avOrdem=this.value;desenha()">${[['visitas','Mais visitas (7 dias)'],['lucro','Maior lucro'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.avOrdem||'visitas')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contAV"></span></div></div>
   <div class="grid" id="listaAV"></div><div id="maisAV"></div>`;
-  document.getElementById('tela').innerHTML=h;
+  (alvo||document.getElementById('tela')).innerHTML=h;
   redesenhaAV(L);
 }
 function redesenhaAV(L){
