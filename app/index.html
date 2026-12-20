@@ -253,8 +253,50 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .ped-calc input{width:96px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:9px;font:700 14px inherit;background:#fff;color:var(--tx)}
 .ped-calc .ganho{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px}
 .ped-calc .ganho.ok{background:var(--okb);color:#067647}
+.ped-calc .ganho.wa{background:var(--wab);color:var(--wa)}
 .ped-calc .ganho.er{background:var(--erb);color:var(--er)}
 .ped-calc .ganho.mu{background:#eef2f6;color:var(--mu)}
+.ped-alerta{margin:6px 0;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.4;font-weight:600}
+.ped-alerta.wa{background:var(--wab);border:1px solid #fcd9a8;color:var(--wa)}
+.ped-alerta.er{background:var(--erb);border:1px solid #f7b9be;color:#991b1b}
+.ped-nfe{display:flex;flex-direction:column;gap:8px;margin:8px 0;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid var(--li)}
+.ped-nfe label.chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--tx);cursor:pointer}
+.ped-nfe label.chk input{width:17px;height:17px;accent-color:var(--pri);flex:none}
+.ped-ov{display:flex;flex-direction:column;gap:4px}
+.ped-ov span{font-size:12px;font-weight:700;color:#991b1b}
+.ped-ov.opt span{color:var(--mu)}
+.ped-ov input{width:100%;padding:8px 10px;border-radius:10px;font-size:13px}
+.shopee-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.bpp-alert{margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--erb);border:1px solid #f7b9be;color:#991b1b;font-size:12.5px;font-weight:700;line-height:1.35}
+.wbr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:18px}
+.wbr-card{background:#fff;border:1px solid var(--li);border-radius:14px;padding:14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
+.wbr-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wbr-id{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#f2f4f7;color:#344054}
+.wbr-nome{font-weight:700;font-size:13.5px;color:var(--tx);line-height:1.3}
+.wbr-val-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:2px}
+.wbr-val{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--tx)}
+.wbr-meta{font-size:12px;color:var(--mu);font-weight:600}
+.cfg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px;margin:12px 0 16px}
+.cfg-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--mu)}
+.cfg-field input,.cfg-field select{width:100%;padding:9px 10px;border:1px solid var(--li);border-radius:10px;font:inherit;font-size:14px;font-weight:600;color:var(--tx);background:#fff}
+.cfg-field input:disabled,.cfg-field select:disabled{background:#f8fafc;color:var(--mu);cursor:not-allowed}
+.tbl-wrap{overflow-x:auto;margin-top:10px}
+table.cfg-tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:660px}
+table.cfg-tbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);padding:8px;border-bottom:2px solid var(--li);white-space:nowrap}
+table.cfg-tbl td{padding:8px;border-bottom:1px solid var(--li);vertical-align:middle}
+table.cfg-tbl input[type=text]{width:82px;padding:6px 8px;border-radius:8px;font-size:13px}
+.bpp-add{display:grid;grid-template-columns:minmax(140px,1fr) minmax(180px,1.5fr) 135px auto;gap:8px;margin:12px 0;align-items:center}
+.bpp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:10px;margin-top:12px}
+.bpp-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--li);border-radius:12px;background:#fafbfe}
+.bpp-item.off{opacity:.62;background:#f8fafc}
+.bpp-info{min-width:0;flex:1}
+.bpp-info b{display:block;font-size:13.5px;color:var(--tx)}
+.bpp-info small{display:block;font-size:11.5px;color:var(--mu);margin-top:2px;line-height:1.3}
+.bpp-acts{display:flex;gap:6px;flex:none;align-items:center}
+.bpp-acts .fn-btn{padding:5px 9px;font-size:11.5px;border-radius:8px;border:1px solid var(--li);background:#fff;color:var(--tx);font-weight:700;cursor:pointer}
+.bpp-acts .fn-btn:hover{border-color:var(--pri);color:var(--pri)}
+.bpp-acts .fn-btn:disabled{opacity:.5;cursor:wait}
+@media(max-width:720px){.bpp-add{grid-template-columns:1fr}.wbr-grid,.bpp-list{grid-template-columns:1fr}}
 .ped-docs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fffdf7;border:1px solid #f2e4c4}
 .ped-docs .btn{flex:0 0 auto;padding:7px 12px;font-size:12.5px;text-decoration:none}
 .trk-box{margin:8px 0;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px solid var(--li)}
@@ -356,7 +398,23 @@ let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return
 let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){return ''}})();
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
 function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
-const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas'};
+const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas',wbrTab:'painel',bppBusca:''};
+let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='';
+const RUPTURAS_SESSAO={};
+function regrasOp(){
+  const r=(D&&D.regras)||{};
+  return {
+    margem_min:r.margem_min!=null?Number(r.margem_min):0.20,
+    lucro_min:r.lucro_min!=null?Number(r.lucro_min):10.00,
+    imposto:r.imposto!=null?Number(r.imposto):0.06,
+    embalagem:r.embalagem!=null?Number(r.embalagem):1.50,
+    custo_rota:r.custo_rota!=null?Number(r.custo_rota):0.00,
+    ml_tipo_anuncio:r.ml_tipo_anuncio||'gold_special',
+    ml_corte_frete_gratis:r.ml_corte_frete_gratis!=null?Number(r.ml_corte_frete_gratis):79.00,
+    cnpj_empresa:r.cnpj_empresa||'59.238.404/0001-60'
+  };
+}
+function fmtPctLabel(v){return (Number(v||0)*100).toFixed(1).replace(/\.0$/,'').replace('.',',')+'%'}
 const abaAn=()=>ABA==='anuncios'?(F.anTab||'vitrine'):ABA;
 const fornDe=v=>{if(v&&v.fornecedor)return v.fornecedor;const s=String(v&&v.sku||'');if(s.startsWith('ATC-'))return 'Atacadão';if(s.startsWith('FST-'))return 'Festval';if(s.startsWith('CBS-'))return 'Cobasi';return "Sam's Club"};
 const fornsLista=L=>[...new Set((L||[]).map(fornDe))].sort();
@@ -372,13 +430,14 @@ const ICO={
   "avenda": "<path d=\"M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z\"/><path d=\"M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11\"/>",
   "loja": "<path d=\"M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z\"/><path d=\"M12 6.5v6M9.5 10l2.5 2.5 2.5-2.5\"/>",
   "orquestrador": "<polyline points=\"22 12 18 12 15 21 9 3 6 12 2 12\"/>",
+  "wbr": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-7\"/>",
   "saude": "<path d=\"M12 21s-7-4.5-7-10.5V5.5L12 3l7 2.5v5C19 16.5 12 21 12 21z\"/><path d=\"M9 12l2 2 4-4\"/>",
   "usuarios": "<circle cx=\"9\" cy=\"8.5\" r=\"3.5\"/><path d=\"M3 20a6 6 0 0 1 12 0\"/><path d=\"M16 4.5a3.5 3.5 0 0 1 0 7M21 20a6 6 0 0 0-4-5.6\"/>"
 };
 const icone=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 const MENU_GRUPOS=[
   {g:'Operação', itens:[['painel','Painel'],['pedidos','Pedidos'],['anuncios','Anúncios']]},
-  {g:'Conta', itens:[['orquestrador','Orquestrador'],['saude','Saúde ML'],['loja','Minha loja'],['usuarios','Usuários']]}
+  {g:'Conta', itens:[['orquestrador','Orquestrador'],['wbr','WBR & Regras'],['saude','Saúde ML'],['loja','Minha loja'],['usuarios','Usuários']]}
 ];
 const ETAPAS=[['','Novo'],['comprado','Comprado'],['embalado','Embalado'],['postado','Postado']];
 
@@ -388,7 +447,7 @@ function id(x){return String(x==null?'':x).replace(/[^A-Za-z0-9_-]/g,'')}
 function rs(v){return v==null?'—':'R$ '+Number(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
 function pct(v){return v==null?'—':Math.round(v*100)+'%'}
 function dt(s){if(!s)return'';const d=new Date(s);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
-function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',1800)}
+function toast(t,ms){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms||2200)}
 
 function atualizaTopo(){
   if(!D)return;
@@ -428,6 +487,7 @@ function grava(pares){
 /* ---------- pedidos ---------- */
 const kP=p=>'p:'+p.id+':'+p.item;
 const kC=p=>'c:'+p.id+':'+p.item;
+const kNfe=p=>'nfe:'+p.id+':'+p.item;
 const PODE={dono:'vapnc',admin:'vapnc',operador:'pnc',consulta:''};
 function pode(t){return EU&&(PODE[EU.nivel]||'').includes(t)}
 function etapa(p){return E[kP(p)]||''}
@@ -442,14 +502,18 @@ function fasePedido(p){
 function aberto(p){const f=fasePedido(p);return p.status==='paid'&&(f==='comprar'||f==='despachar')}
 function abertos(){return (D.pedidos||[]).filter(aberto)}
 function calcGanhoPed(p,custoUn){
-  const bruto=(p.qtd||1)*(p.preco_un||0);
-  const com=p.comissao_un!=null?p.comissao_un*(p.qtd||1):bruto*0.14;
+  const rg=regrasOp();
+  const qtd=Math.max(1,Number(p.qtd||1));
+  const bruto=qtd*(p.preco_un||0);
+  const com=p.comissao_un!=null?p.comissao_un*qtd:bruto*0.14;
   const frete=p.frete_vendedor!=null?p.frete_vendedor:0;
-  const imp=bruto*0.06, emb=1.50;
-  const liquidoSemCusto=bruto-com-frete-imp-emb;
-  if(custoUn==null||isNaN(custoUn))return {bruto,com,frete,imp,emb,liquidoSemCusto,lucro:null,margem:null};
-  const lucro=liquidoSemCusto-custoUn*(p.qtd||1);
-  return {bruto,com,frete,imp,emb,liquidoSemCusto,lucro,margem:bruto>0?lucro/bruto:0};
+  const imp=bruto*rg.imposto, emb=rg.embalagem*qtd, rota=rg.custo_rota;
+  const liquidoSemCusto=bruto-com-frete-imp-emb-rota;
+  if(custoUn==null||isNaN(custoUn))return {bruto,com,frete,imp,emb,rota,impPct:rg.imposto,lucroMin:rg.lucro_min,margemMin:rg.margem_min,liquidoSemCusto,lucro:null,margem:null,faixa:'mu'};
+  const lucro=Math.round((liquidoSemCusto-custoUn*qtd)*100)/100;
+  const margem=bruto>0?Math.round((lucro/bruto)*10000)/10000:0;
+  const faixa=lucro<0?'er':(lucro>=rg.lucro_min-0.005&&margem>=rg.margem_min-1e-6)?'ok':'wa';
+  return {bruto,com,frete,imp,emb,rota,impPct:rg.imposto,lucroMin:rg.lucro_min,margemMin:rg.margem_min,liquidoSemCusto,lucro,margem,faixa};
 }
 function abrirDoc(tipo,docId,dl,btn){
   const orig=btn?btn.textContent:'';
@@ -604,7 +668,7 @@ function vai(k){
 }
 function desenha(){
   const nv=EU?EU.nivel:'';
-  const mapa={painel:tPainel,pedidos:tPedidos,anuncios:tAnuncios,loja:tLoja,orquestrador:tOrquestrador,saude:tSaude,usuarios:tUsuarios};
+  const mapa={painel:tPainel,pedidos:tPedidos,anuncios:tAnuncios,loja:tLoja,orquestrador:tOrquestrador,wbr:tWbr,saude:tSaude,usuarios:tUsuarios};
   if(nv==='operador'&&!({pedidos:1,anuncios:1})[ABA])ABA='pedidos';
   if(nv==='operador'&&ABA==='anuncios')F.anTab='vitrine';
   if(!mapa[ABA])ABA=nv==='operador'?'pedidos':'painel';
@@ -725,6 +789,7 @@ function tPedidos(){
   };
   if(!L.length){document.getElementById('tela').innerHTML=h+`<div class="vazio">${vazios[aba]||'Nenhum pedido.'}</div>`;return}
   const cardPed=(p,idx)=>{
+    const rg=regrasOp();
     const s=p.sams, fn=s?fornDe(s):'';
     const origTag=s?`<span class="tag t-wa">${esc(fn)}</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
     const stTag=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':p.envio_status==='shipped'?'t-full':'t-mu'}">${esc(p.envio)}</span>`:'');
@@ -732,16 +797,34 @@ function tPedidos(){
     const valIni=cp!=null?cp:(s&&s.custo!=null?s.custo:null);
     const g=calcGanhoPed(p,valIni);
     const uid='cp_'+idx;
-    const taxTxt=`Venda ${rs(g.bruto)} · Comissão ML −${rs(g.com)}${g.frete?` · Frete −${rs(g.frete)}`:''} · Imp. 6% −${rs(g.imp)} · Emb. −${rs(g.emb)}`;
+    const taxTxt=`Venda ${rs(g.bruto)} · Comissão ML −${rs(g.com)}${g.frete?` · Frete −${rs(g.frete)}`:''} · Imp. ${fmtPctLabel(g.impPct)} −${rs(g.imp)} · Emb. −${rs(g.emb)}${g.rota>0?` · Rota −${rs(g.rota)}`:''}`;
+    const rupKey=String(p.id)+':'+String(p.item);
+    const rupReg=RUPTURAS_SESSAO[rupKey]||'';
+    const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
     let blocoFase='';
     if(aba==='comprar'){
+      const gTxt=g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+      const alHtml=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
+      const nfeMarcado=E[kNfe(p)]==='1';
+      const mostraOv=(g.faixa==='er')||(podeAdm&&!nfeMarcado);
+      const ovObrig=(g.faixa==='er');
       blocoFase=`<div class="ped-calc">
         <label>Preço pago na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${valIni!=null?Number(valIni).toFixed(2).replace('.',','):''}" placeholder="0,00" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
-        <span id="g_${uid}" class="ganho ${g.lucro==null?'mu':g.lucro>=0?'ok':'er'}">${g.lucro==null?'Digite o valor pago para ver o ganho':'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
+        <span id="g_${uid}" class="ganho ${g.faixa}">${gTxt}</span>
+      </div>
+      <div id="al_${uid}">${alHtml}</div>
+      ${rupReg?`<div class="ped-alerta wa">⚠️ Ruptura registrada nesta sessão (${esc(MOTIVO_RUP_LBL[rupReg]||rupReg)}).</div>`:''}
+      <div class="ped-nfe">
+        <label class="chk"><input id="nfe_${uid}" type="checkbox"${nfeMarcado?' checked':''} onchange="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"><span>NF-e de entrada emitida no CNPJ <b>${esc(rg.cnpj_empresa)}</b></span></label>
+        <div id="ov_wrap_${uid}" class="ped-ov ${ovObrig?'':'opt'}" style="display:${mostraOv?'flex':'none'}">
+          <span id="ov_lbl_${uid}">${ovObrig?'Justificativa obrigatória para override de prejuízo (mín. 5 caracteres):':'Justificativa de override sem NF-e (opcional p/ dono/admin, mín. 5 caracteres):'}</span>
+          <input id="ov_${uid}" type="text" maxlength="240" placeholder="Ex.: cupom em contingência / compra estratégica para manter reputação…">
+        </div>
       </div>
       <div class="mu" style="font-size:12px">${taxTxt}</div>
       <div class="etapas">
         ${pode('p')?`<button class="btn pri" style="flex:0 0 auto" onclick="confirmarCompra('${id(p.id)}','${id(p.item)}','${uid}',this)">✓ Confirmar compra → Despachar</button>`:''}
+        ${pode('p')?`<button class="btn uc-rem" style="flex:0 0 auto" onclick="abrirModalRuptura('${id(p.id)}','${id(p.item)}')">⚠️ Registrar ruptura</button>`:''}
         <a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
       </div>`;
     } else if(aba==='despachar'){
@@ -749,7 +832,8 @@ function tPedidos(){
       const podeEtiq=!!p.shipping_id;
       blocoFase=`<div class="ped-calc">
         <span>Custo na compra: <b>${cp!=null?rs(cp)+'/un.':'não informado'}</b></span>
-        ${cp!=null?`<span class="ganho ${g.lucro>=0?'ok':'er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        ${cp!=null?`<span class="ganho ${g.faixa}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        ${E[kNfe(p)]==='1'?'<span class="tag t-ok">✓ NF-e entrada CNPJ</span>':''}
         <span class="mu" style="font-size:12px">${taxTxt}</span>
       </div>
       <div class="ped-docs">
@@ -770,7 +854,7 @@ function tPedidos(){
       blocoFase=`${blocoRastreioHTML(p)}
       <div class="mu" style="font-size:12px">${taxTxt}</div>
       <div class="ped-docs">
-        ${cp!=null?`<span class="tag ${g.lucro>=0?'t-ok':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        ${cp!=null?`<span class="tag ${g.faixa==='ok'?'t-ok':g.faixa==='wa'?'t-wa':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}</span>`:''}
         ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar DANFE</button>`:''}
         <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
@@ -780,7 +864,7 @@ function tPedidos(){
       blocoFase=`${blocoRastreioHTML(p,true)}
       <div class="ped-calc">
         <label>Custo pago (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${cp!=null?Number(cp).toFixed(2).replace('.',','):''}" placeholder="informar" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
-        <span id="g_${uid}" class="ganho ${cp==null?'mu':g.lucro>=0?'ok':'er'}">${cp==null?'Informe o custo p/ apurar lucro':'Lucro real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
+        <span id="g_${uid}" class="ganho ${cp==null?'mu':g.faixa}">${cp==null?'Informe o custo p/ apurar lucro':'Lucro real: '+rs(g.lucro)+' ('+pct(g.margem)+')'}</span>
         ${pode('c')?`<button class="btn" style="flex:0 0 auto;padding:6px 10px;font-size:12px" onclick="salvaCustoPed('${id(p.id)}','${id(p.item)}','${uid}')">Salvar custo</button>`:''}
       </div>
       <div class="mu" style="font-size:12px">${taxTxt}</div>
@@ -820,15 +904,32 @@ function tPedidos(){
   }
   document.getElementById('tela').innerHTML=h;
 }
-function parsePrecoBR(txt){const n=parseFloat(String(txt||'').replace(/\./g,'').replace(',','.').replace(/[^0-9.]/g,''));return isNaN(n)||n<0?null:Math.round(n*100)/100}
+const MOTIVO_RUP_LBL={sem_estoque_gondola:'Sem estoque na gôndola / prateleira',preco_inviavel:'Preço na loja subiu e ficou inviável',avaria_lote:'Produto avariado ou lote próximo do vencimento'};
+function parsePrecoBR(txt){const s=String(txt||'').trim().replace(/[^0-9.,]/g,'');if(!s)return null;const norm=s.includes(',')?s.replace(/\./g,'').replace(',','.'):s;const n=parseFloat(norm);return isNaN(n)||n<0?null:Math.round(n*100)/100}
 function atualizaGanhoUI(oid,item,uid){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   const el=document.getElementById('g_'+uid), inp=document.getElementById(uid);
   if(!p||!el||!inp)return;
   const val=parsePrecoBR(inp.value);
   const g=calcGanhoPed(p,val);
-  el.className='ganho '+(g.lucro==null?'mu':g.lucro>=0?'ok':'er');
-  el.textContent=g.lucro==null?'Digite o valor pago para ver o ganho':'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+  el.className='ganho '+g.faixa;
+  el.textContent=g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+  const alEl=document.getElementById('al_'+uid);
+  if(alEl){
+    alEl.innerHTML=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
+  }
+  const ovWrap=document.getElementById('ov_wrap_'+uid);
+  if(ovWrap){
+    const nfeEl=document.getElementById('nfe_'+uid);
+    const nfeMarcado=!!(nfeEl&&nfeEl.checked);
+    const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+    const ovObrig=g.faixa==='er';
+    const mostraOv=ovObrig||(podeAdm&&!nfeMarcado);
+    ovWrap.style.display=mostraOv?'flex':'none';
+    ovWrap.className='ped-ov '+(ovObrig?'':'opt');
+    const lbl=document.getElementById('ov_lbl_'+uid);
+    if(lbl)lbl.textContent=ovObrig?'Justificativa obrigatória para override de prejuízo (mín. 5 caracteres):':'Justificativa de override sem NF-e (opcional p/ dono/admin, mín. 5 caracteres):';
+  }
 }
 function salvaCustoPed(oid,item,uid){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
@@ -838,22 +939,97 @@ function salvaCustoPed(oid,item,uid){
   grava([[kC(p),val.toFixed(2)]]);
   desenha();
 }
+function marcaPausaLocalItem(itemId,sku,motivo){
+  const v=(D&&D.vitrine||[]).find(x=>(sku&&x.sku===sku)||(x.pub&&x.pub.item_id===itemId));
+  if(v&&v.pub){v.pub.status='paused';if(motivo)v.pub.aviso=motivo}
+}
 function confirmarCompra(oid,item,uid,btn){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   if(!p)return;
   const inp=document.getElementById(uid);
   const val=inp?parsePrecoBR(inp.value):null;
-  const pares=[[kP(p),'comprado']];
-  if(val!=null)pares.push([kC(p),val.toFixed(2)]);
-  if(btn){btn.disabled=true;btn.textContent='⏳ Liberando e faturando…'}
-  grava(pares);
-  F.ped='despachar';
-  desenha();
-  // Já dispara a verificação/emissão da NF-e automaticamente no ML ao liberar a compra!
+  if(val==null||val<=0)return toast('Informe o preço real pago na loja antes de confirmar.');
+  const nfeEl=document.getElementById('nfe_'+uid);
+  const ovEl=document.getElementById('ov_'+uid);
+  const nfeEntradaCnpj=!!(nfeEl&&nfeEl.checked);
+  const overrideJustificativa=(ovEl?ovEl.value:'').trim();
+  const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+  if(!nfeEntradaCnpj&&!(podeAdm&&overrideJustificativa.length>=5)){
+    return toast('Marque a NF-e de entrada no CNPJ da empresa antes de confirmar'+(podeAdm?' (ou informe justificativa ≥ 5 caracteres).':'.'),3600);
+  }
+  const g=calcGanhoPed(p,val);
+  if(g.lucro!=null&&g.lucro<0&&overrideJustificativa.length<5){
+    if(ovEl)ovEl.focus();
+    return toast('Prejuízo detectado: informe justificativa (mín. 5 caracteres) ou registre ruptura.',3600);
+  }
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Confirmando compra e faturando…'}
   google.script.run.withSuccessHandler(r=>{
-    if(r&&r.nf){(D.pedidos||[]).filter(x=>String(x.id)===oid).forEach(x=>{x.nf=r.nf;if(r.envio_status)x.envio_status=r.envio_status});desenha()}
-    toast(r&&r.ok?'✓ Compra liberada e NF-e autorizada! Etiqueta pronta.':'✓ Movido para Despachar — confira a NF-e e a etiqueta.');
-  }).withFailureHandler(()=>{toast('✓ Compra liberada em Despachar')}).faturarPedido(oid,TOKEN);
+    E[kP(p)]='comprado';
+    E[kC(p)]=val.toFixed(2);
+    E[kNfe(p)]=nfeEntradaCnpj?'1':'0';
+    if(r){
+      (D.pedidos||[]).filter(x=>String(x.id)===oid).forEach(x=>{
+        if(r.nf)x.nf=r.nf;
+        if(r.envio_status)x.envio_status=r.envio_status;
+      });
+      if(r.pausouAnuncio)marcaPausaLocalItem(item,p.sams&&p.sams.sku,'Pausado após compra: margem na prateleira caiu abaixo da meta');
+    }
+    WBR_DATA=null;
+    F.ped='despachar';
+    desenha();
+    if(r&&r.pausouAnuncio){
+      toast('✓ Compra confirmada! Anúncio auto-pausado para revisão de margem.',4000);
+    } else if(r&&r.nf&&r.nf.status==='authorized'){
+      toast('✓ Compra confirmada e NF-e autorizada! Etiqueta pronta em Despachar.',3400);
+    } else {
+      toast('✓ Compra confirmada e movida para Despachar — confira NF-e e etiqueta.',3000);
+    }
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao confirmar compra.');
+    if(msg.includes('SESSAO')){toast('Sessão expirada: entre de novo');return telaLogin()}
+    toast(msg,3800);
+  }).confirmarCompraPedido({orderId:oid,itemId:item,precoReal:val,nfeEntradaCnpj,overrideJustificativa},TOKEN);
+}
+function abrirModalRuptura(oid,item){
+  const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
+  if(!p)return;
+  const fn=p.sams?fornDe(p.sams):'Loja local';
+  abre(`<h3 style="margin-top:0">⚠️ Registrar ruptura na prateleira</h3>
+   <p class="mu" style="margin-top:0"><b>Pedido #${esc(p.id)}</b> · ${esc(p.titulo)}<br>Fornecedor: <b>${esc(fn)}</b></p>
+   <div class="ped-alerta wa">Ao registrar a ruptura, o evento será contabilizado no <b>WBR (métrica I3)</b> e o anúncio de dropshipping será <b>pausado automaticamente no Mercado Livre</b> para evitar novas vendas sem estoque/margem.</div>
+   <div class="cfg-field" style="margin:14px 0"><span>Motivo da ruptura</span>
+    <select id="rup_motivo">
+     <option value="sem_estoque_gondola">Sem estoque na gôndola / prateleira</option>
+     <option value="preco_inviavel">Preço na loja subiu e ficou inviável</option>
+     <option value="avaria_lote">Produto avariado ou lote próximo do vencimento</option>
+    </select>
+   </div>
+   <div class="acoes">
+    <button class="btn uc-conf" id="rupBtn" onclick="confirmarRuptura('${id(p.id)}','${id(p.item)}',this)">⚠️ Confirmar ruptura e pausar anúncio</button>
+    <button class="btn" onclick="fecha()">Cancelar</button>
+   </div>`);
+}
+function confirmarRuptura(oid,item,btn){
+  const sel=document.getElementById('rup_motivo');
+  const motivo=sel?sel.value:'sem_estoque_gondola';
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Registrando ruptura…'}
+  google.script.run.withSuccessHandler(r=>{
+    RUPTURAS_SESSAO[oid+':'+item]=motivo;
+    const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
+    if(r&&r.pausouAnuncio)marcaPausaLocalItem(item,p&&p.sams&&p.sams.sku,'Auto-pausa por ruptura na prateleira ('+motivo+')');
+    WBR_DATA=null;
+    fecha();
+    desenha();
+    toast(r&&r.pausouAnuncio?'⚠️ Ruptura registrada no WBR e anúncio auto-pausado no ML.':'⚠️ Ruptura registrada no WBR.',4000);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao registrar ruptura.');
+    if(msg.includes('SESSAO')){fecha();return telaLogin()}
+    toast(msg,3800);
+  }).registrarRupturaPedido({orderId:oid,itemId:item,motivo},TOKEN);
 }
 function faturarAgora(oid,btn){
   if(btn){btn.disabled=true;btn.textContent='⏳ Consultando/Emitindo NF-e…'}
@@ -991,10 +1167,11 @@ function disputaHTML(d,ref){if(!d)return '';const m=d.motivo?(MOTIVO_DISP[d.moti
   if(d.st==='not_listed')return `<div class="disp mu">⏳ <b>Entrando na disputa</b> · o ML leva algumas horas${extra}</div>`;
   return '';}
 function cardV(v){
+  const rg=regrasOp();
   const st=stV(v), ativo=ehAtivoReal(v), div=alertaDivergencia(v), sel=ehSelecionadoLimpo(v);
   let tag=!v.lido?'<span class="tag t-mu">ML ainda não lido</span>':v.ml_min==null?'<span class="tag t-mu">Sem vendedor no ML</span>':
     v.competitivo?(v.fonte_ml==='api'?(div?'<span class="tag t-er">⚠️ Conferir catálogo/kit</span>':'<span class="tag t-ok">✓ Ganho real confirmado (API)</span>'):'<span class="tag t-ok">Mais barato (leitura prévia)</span>'):`<span class="tag t-wa">${v.acima_pct}% acima do menor</span>`;
-  const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':sel?'<span class="tag t-ok">🎯 Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
+  const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':sel?'<span class="tag t-ok">🎯 Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
   let rodape='';
   if(abaAn()==='avenda'){
     rodape='';
@@ -1009,19 +1186,25 @@ function cardV(v){
   const qBusca=encodeURIComponent((v.nome||'').slice(0,80)).replace(/%20/g,'-');
   const boxMl=v.nome_ml?`<div class="mu" style="font-size:12px;line-height:1.3;margin:2px 0 4px"><b>ML:</b> <a href="${esc(url(v.link_ml))}" target="_blank" style="color:inherit;text-decoration:underline">${esc(v.nome_ml)} ↗</a> · <a href="https://lista.mercadolivre.com.br/${qBusca}" target="_blank" title="Buscar este produto no ML para conferir outros catálogos">🔍 Mercado</a></div>`:'';
   const boxDiv=div?`<div class="disp ${div.tipo==='kit'?'er':'wa'}" style="margin:4px 0"><b>${esc(div.msg)}</b></div>`:'';
+  const boxBpp=v.bpp?`<div class="bpp-alert">🛡️ Bloqueio BPP (${esc(v.bpp.marca)}): ${esc(v.bpp.motivo||'Propriedade Intelectual')}</div>`:'';
+  const sh=v.shopee;
+  const shTip=sh&&sh.p?`Shopee CNPJ · Comissão ${fmtPctLabel(sh.com_pct||0)} (${rs(sh.com)}) + Taxa fixa ${rs(sh.taxa_fixa)} + Imp. ${rs(sh.imp)} + Emb. ${rs(sh.emb)}${sh.rota>0?' + Rota '+rs(sh.rota):''}`:'';
+  const boxShopee=(sh&&sh.p)?`<div class="shopee-box" title="${esc(shTip)}"><span>🟠 Shopee CNPJ: <b>${rs(sh.p)}</b></span><span>lucro <b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></span></div>`:'';
   return `<div class="card"><div class="img" style="background-image:url('${encodeURI(url(v.foto)).replace(/'/g,'%27')}')" onclick="zoom('${id(v.sku)}')">${badgeTop}</div>
-   <div class="bd"><div class="nome">${esc(v.nome)}</div>${boxMl}<div style="margin:2px 0 4px">${tagCat()} <span class="tag t-mu">${esc(fn)}</span></div><div class="mu">${esc(v.marca||'')} · ${esc((v.secao||'').split(' > ').slice(-1)[0])}</div>${boxDiv}
+   <div class="bd"><div class="nome">${esc(v.nome)}</div>${boxMl}<div style="margin:2px 0 4px">${tagCat()} <span class="tag t-mu">${esc(fn)}</span></div><div class="mu">${esc(v.marca||'')} · ${esc((v.secao||'').split(' > ').slice(-1)[0])}</div>${boxBpp}${boxDiv}
    <div class="lin"><span>${esc(fn)}</span><b>${rs(v.custo)}</b></div>
    <div class="lin"><span>Menor no ML ${v.ml_full?'<span class="tag t-full">FULL</span>':''} ${v.fonte_ml==='api'?'<span class="tag t-ok" title="Preço oficial do ganhador lido pela API do Mercado Livre">API ML</span>':''}</span><b>${rs(v.ml_min)}</b></div>
    <div class="lin mu"><span>${v.ml_vendedores!=null?v.ml_vendedores+' vendedor(es)':''}</span><span>${v.vendas_mes!=null?'~'+v.vendas_mes+' vendas/mês':''}</span></div>
    <div class="preco"><div class="lin"><span>Vender por</span><span class="big">${rs(v.preco_venda)}</span></div>
    ${v.comissao!=null?`<div class="cus">
     <div class="lin"><span>Comissão do ML</span><span>− ${rs(v.comissao)}</span></div>
-    <div class="lin"${v.frete?'':' title="Abaixo de R$ 79 o frete é pago pelo comprador"'}><span>Frete do ML${v.frete?'':' ⓘ'}</span><span>${v.frete?'− '+rs(v.frete):rs(0)}</span></div>
-    <div class="lin"><span>Imposto (6%)</span><span>− ${rs(v.preco_venda*0.06)}</span></div>
-    <div class="lin"><span>Embalagem</span><span>− ${rs(1.5)}</span></div>
+    <div class="lin"${v.frete?'':` title="Abaixo de ${esc(rs(rg.ml_corte_frete_gratis))} o frete é pago pelo comprador"`}><span>Frete do ML${v.frete?'':' ⓘ'}</span><span>${v.frete?'− '+rs(v.frete):rs(0)}</span></div>
+    <div class="lin"><span>Imposto (${fmtPctLabel(rg.imposto)})</span><span>− ${rs(v.preco_venda*rg.imposto)}</span></div>
+    <div class="lin"><span>Embalagem</span><span>− ${rs(rg.embalagem)}</span></div>
+    ${rg.custo_rota>0?`<div class="lin"><span>Custo de rota</span><span>− ${rs(rg.custo_rota)}</span></div>`:''}
     <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
    <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
+   ${boxShopee}
    <div>${tag}</div>${blocoPub(v)}${rodape}
    </div></div>`;
 }
@@ -1033,8 +1216,9 @@ function blocoPub(v){
   const pedido=E[kA(v)]||'', acao=pedido.split('@')[0], pend=pedido&&p.pedido_aplicado!==pedido;
   const ativo=p.status==='active'&&!p.sonda;
   const btn=v._enviando?`<button disabled>⏳ Aguarde…</button>`
-    :pend?`<button onclick="pedeML('${id(v.sku)}','${acao}')">⚡ Aplicar ${acao==='ativar'?'ativação':'pausa'} agora</button>`
     :ativo?`<button onclick="pedeML('${id(v.sku)}','pausar')">⏸ Pausar venda</button>`
+    :v.bpp?`<span class="tag t-er">🛡️ Bloqueado por BPP (${esc(v.bpp.marca)})</span>`
+    :pend?`<button onclick="pedeML('${id(v.sku)}','${acao}')">⚡ Aplicar ${acao==='ativar'?'ativação':'pausa'} agora</button>`
     :(stV(v)==='aprovado'&&(abaAn()==='aprovados'||abaAn()==='avenda')?`<button class="pri" onclick="pedeML('${id(v.sku)}','ativar')">▶ Ativar venda</button>`:`<span class="mu" style="font-size:12.5px">${stV(v)==='aprovado'?'Pronto para ativar na etapa <b>Aprovados</b>.':'Aprove primeiro para ativar em <b>Aprovados</b>.'}</span>`);
   return `<div class="preco" style="background:#fffbe6"><div class="lin"><span>No ML: <span class="tag ${ativo?'t-ok':p.sonda?'t-wa':'t-mu'}">${ativo?'À venda':p.sonda?'🔍 Sonda API':p.status==='paused'?'Pausado':esc(p.status)}</span></span><a href="https://www.mercadolivre.com.br/anuncios/${id(p.item_id)}/modificar" target="_blank" class="mu">${esc(p.item_id)}</a></div>
     ${p.sonda?'<div class="mu">Ativo brevemente no preço garantido só para ler o ganhador oficial; pausa sozinho na próxima rodada.</div>':''}
@@ -1042,10 +1226,10 @@ function blocoPub(v){
     ${ativo?disputaHTML(p.disputa,v):''}
     ${p.alerta?`<div style="color:#fff;background:var(--er);padding:4px 8px;border-radius:6px;font-size:13px">${esc(p.alerta)}</div>`:''}
     ${p.aviso&&!pend?`<div class="mu" style="color:var(--er)">${esc(p.aviso)}</div>`:''}
-    ${pend?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
+    ${pend&&!(v.bpp&&acao==='ativar')?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
     <div class="acoes ac-vit">${btn}</div></div>`;
 }
-function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
+function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&v&&v.bpp)return toast('Bloqueado por proteção BPP ('+v.bpp.marca+').',3500);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
   E[kA(v)]=acao+'@'+Date.now();v._enviando=1;desenha();toast(acao==='ativar'?'Ativando no Mercado Livre…':'Pausando no Mercado Livre…');
   google.script.run.withSuccessHandler(r=>{delete v._enviando;if(r&&r.pedido)E[kA(v)]=r.pedido;if(r&&r.v)Object.assign(v,r.v);if(r&&r.pub){v.pub=r.pub;if(r.preco_venda)v.preco_venda=r.preco_venda;
       toast(r.pub.aviso?r.pub.aviso:(r.pub.status==='active'?'✓ À venda! Movido para a aba À venda':'✓ Pausado! Voltou para Aprovados'));
@@ -1302,23 +1486,33 @@ function redesenhaAV(L){
 }
 function zoom(sku){
   const v=D.vitrine.find(x=>x.sku===sku); if(!v) return;
+  const rg=regrasOp();
   const fn=fornDe(v);
   const fotos=(v.fotos&&v.fotos.length?v.fotos:[v.foto]).filter(Boolean);
-  const imp=v.preco_venda*D.regras.imposto;
+  const imp=v.preco_venda*rg.imposto;
+  const sh=v.shopee;
   abre(`<h3 style="margin-top:0">${esc(v.nome)}</h3>
    <div class="fotos">${fotos.map(f=>`<img src="${esc(url(f))}">`).join('')}</div>
    <p class="mu">${esc(fn)} · ${esc(v.marca||'')} · ${esc(v.secao||'')}</p>
+   ${v.bpp?`<div class="bpp-alert">🛡️ Bloqueio BPP (${esc(v.bpp.marca)}): ${esc(v.bpp.motivo||'Propriedade Intelectual')}</div>`:''}
    <div class="ean">${esc(v.ean||'')}</div>
    ${v.promo?`<p><span class="tag t-ok">Promoção (${esc(fn)}): ${esc(v.promo)}</span></p>`:''}
    <p>${esc(v.desc||'Sem descrição no site do fornecedor.')}</p>
-   <h4>Conta do preço</h4>
+   <h4>Conta do preço (Mercado Livre)</h4>
    <table class="cu"><tr><td>Preço de venda no ML</td><td><b>${rs(v.preco_venda)}</b></td></tr>
    <tr><td>Custo (${esc(fn)})</td><td>− ${rs(v.custo)}</td></tr>
    <tr><td>Comissão + taxa fixa do ML</td><td>− ${rs(v.comissao)}</td></tr>
-   <tr><td>Frete grátis (pago por você acima de R$ 79)</td><td>− ${rs(v.frete)}</td></tr>
-   <tr><td>Imposto (${Math.round(D.regras.imposto*100)}%)</td><td>− ${rs(imp)}</td></tr>
-   <tr><td>Embalagem</td><td>− ${rs(D.regras.embalagem)}</td></tr>
+   <tr><td>Frete grátis (pago por você acima de ${esc(rs(rg.ml_corte_frete_gratis))})</td><td>− ${rs(v.frete)}</td></tr>
+   <tr><td>Imposto (${fmtPctLabel(rg.imposto)})</td><td>− ${rs(imp)}</td></tr>
+   <tr><td>Embalagem</td><td>− ${rs(rg.embalagem)}</td></tr>
+   ${rg.custo_rota>0?`<tr><td>Custo de rota</td><td>− ${rs(rg.custo_rota)}</td></tr>`:''}
    <tr><td><b>Lucro</b></td><td><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></td></tr></table>
+   ${sh&&sh.p?`<h4>Simulação Shopee Brasil (CNPJ)</h4>
+   <table class="cu"><tr><td>Preço sugerido Shopee</td><td><b>${rs(sh.p)}</b></td></tr>
+   <tr><td>Comissão Shopee (${fmtPctLabel(sh.com_pct||0)})</td><td>− ${rs(sh.com)}</td></tr>
+   <tr><td>Taxa fixa por item</td><td>− ${rs(sh.taxa_fixa)}</td></tr>
+   <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${sh.rota>0?' + Rota':''}</td><td>− ${rs((sh.imp||0)+(sh.emb||0)+(sh.rota||0))}</td></tr>
+   <tr><td><b>Lucro estimado Shopee</b></td><td><b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></td></tr></table>`:''}
    <p class="mu">Menor preço hoje no ML: ${rs(v.ml_min)}${v.ml_full?' (Full)':''}${v.lucro_no_min!=null?` — se você vendesse a esse preço, o lucro seria ${rs(v.lucro_no_min)}`:''}.</p>
    <p class="mu">Nome no catálogo do ML: ${esc(v.nome_ml||'')}</p>
    ${blocoPub(v)}
@@ -1504,10 +1698,368 @@ function acionaOrq(modo,btn){
     .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent=origTxt}if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro: '+(e.message||e))}).rodarOrquestrador(modo,TOKEN);
 }
 
+/* ---------- WBR & Regras (Weekly Business Review + Taxas + Blacklist BPP) ---------- */
+function sincronizaRegrasLocal(bundle){
+  if(!bundle||!bundle.operacao||!D)return;
+  const op=bundle.operacao;
+  D.regras=Object.assign({},D.regras||{},{
+    margem_min:op.margem_min,
+    lucro_min:op.lucro_min,
+    imposto:op.imposto_pct,
+    embalagem:op.embalagem_rs,
+    custo_rota:op.custo_rota_rs,
+    ml_tipo_anuncio:op.ml_tipo_anuncio,
+    ml_corte_frete_gratis:op.ml_corte_frete_gratis,
+    cnpj_empresa:op.cnpj_empresa
+  });
+}
+function carregaWbr(forcar,btn){
+  if(WBR_LOADING&&!forcar)return;
+  WBR_LOADING=true; WBR_ERR='';
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Atualizando…'}
+  else if(ABA==='wbr'&&F.wbrTab==='painel')desenhaWbrConteudo();
+  google.script.run.withSuccessHandler(r=>{
+    WBR_LOADING=false; WBR_DATA=r;
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    if(ABA==='wbr')desenhaWbrConteudo();
+    if(forcar)toast('Painel WBR atualizado ✓');
+  }).withFailureHandler(e=>{
+    WBR_LOADING=false;
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao carregar WBR.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    WBR_ERR=msg;
+    if(ABA==='wbr')desenhaWbrConteudo();
+    toast(msg,3500);
+  }).getPainelWbr(TOKEN);
+}
+function carregaConfigNegocio(forcar){
+  if(CFG_LOADING&&!forcar)return;
+  CFG_LOADING=true; CFG_ERR='';
+  if(ABA==='wbr'&&F.wbrTab==='config')desenhaWbrConteudo();
+  google.script.run.withSuccessHandler(r=>{
+    CFG_LOADING=false; CFG_DATA=r;
+    sincronizaRegrasLocal(r);
+    if(ABA==='wbr')desenhaWbrConteudo();
+  }).withFailureHandler(e=>{
+    CFG_LOADING=false;
+    const msg=(e&&e.message)||String(e||'Erro ao carregar configurações.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    CFG_ERR=msg;
+    if(ABA==='wbr')desenhaWbrConteudo();
+    toast(msg,3500);
+  }).getConfigNegocio(TOKEN);
+}
+function tWbr(){
+  const tab=F.wbrTab||'painel';
+  F.wbrTab=tab;
+  const h=`<div class="pg-head"><div><h2>WBR & Regras de Negócio</h2><p>Weekly Business Review (<b>I1–I10</b>), parâmetros dinâmicos de margem, taxas por canal (ML + Shopee CNPJ) e Blacklist BPP.</p></div>
+   ${tab==='painel'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaWbr(true,this)">🔄 Atualizar WBR</button>`:`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaConfigNegocio(true)">🔄 Recarregar regras</button>`}</div>
+  <div class="chips">
+   <button class="chip ${tab==='painel'?'on':''}" onclick="F.wbrTab='painel';desenha()">📊 Painel WBR (Semanal)</button>
+   <button class="chip ${tab==='config'?'on':''}" onclick="F.wbrTab='config';desenha()">⚙️ Taxas & Blacklist BPP</button>
+  </div>
+  <div id="wbr-stage"></div>`;
+  document.getElementById('tela').innerHTML=h;
+  if(tab==='painel'&&!WBR_DATA&&!WBR_LOADING)carregaWbr(false);
+  else if(tab==='config'&&!CFG_DATA&&!CFG_LOADING)carregaConfigNegocio(false);
+  desenhaWbrConteudo();
+}
+function desenhaWbrConteudo(){
+  const box=document.getElementById('wbr-stage');
+  if(!box)return;
+  if((F.wbrTab||'painel')==='painel')desenhaWbrPainel(box);
+  else desenhaWbrConfig(box);
+}
+const WBR_EV_LBL={
+  compra_confirmada:'🛒 Compra confirmada',
+  ruptura:'⚠️ Ruptura',
+  pausa_ruptura:'⏸ Auto-pausa ruptura',
+  recheque_autopausa:'⏸ Auto-pausa recheque',
+  scraper_erro:'⚠️ Erro scraper',
+  despacho:'🚚 Despacho',
+  recheque_ativo:'🔍 Recheque ativo',
+  recheque_preco:'🔍 Recheque preço',
+  aprovacao_sku:'✅ SKU aprovado',
+  sku_aprovado:'✅ SKU aprovado'
+};
+function desenhaWbrPainel(box){
+  if(WBR_LOADING&&!WBR_DATA){box.innerHTML='<div class="vazio">Carregando painel WBR (últimos 7 dias)…</div>';return}
+  if(WBR_ERR&&!WBR_DATA){box.innerHTML=`<div class="vazio">Erro ao carregar painel WBR: ${esc(WBR_ERR)}<br><br><button class="btn pri" style="max-width:220px;margin:0 auto" onclick="carregaWbr(true)">Tentar novamente</button></div>`;return}
+  const w=WBR_DATA;
+  if(!w){box.innerHTML='<div class="vazio">Carregando painel WBR…</div>';return}
+  const o=w.outputs||{};
+  const inputs=Array.isArray(w.inputs)?w.inputs:[];
+  const evs=Array.isArray(w.eventos_recentes)?w.eventos_recentes:[];
+  const stTag=st=>st==='ok'?'<span class="tag t-ok">✓ Na meta</span>':st==='wa'?'<span class="tag t-wa">⚠️ Atenção</span>':'<span class="tag t-er">⛔ Fora da meta</span>';
+  const fmtNumBr=n=>Number(n||0).toFixed(1).replace('.',',');
+  let h=`<div class="mu" style="margin-bottom:12px">Janela móvel: <b>últimos ${esc(w.periodo_dias||7)} dias</b> · Gerado em <b>${dt(w.gerado_em)}</b></div>
+  <div class="kpis">
+   <div class="kpi"><span class="mu">GMV (7d)</span><b>${rs(o.gmv_7d)}</b></div>
+   <div class="kpi"><span class="mu">Lucro Real (7d)</span><b style="color:${(o.lucro_real_7d||0)>=0?'var(--ok)':'var(--er)'}">${rs(o.lucro_real_7d)}</b><span class="mu" style="font-size:12px">Margem ${fmtNumBr(o.margem_real_7d_pct)}%</span></div>
+   <div class="kpi"><span class="mu">Pedidos Pagos (7d)</span><b>${o.pedidos_7d||0}</b></div>
+   <div class="kpi"><span class="mu">Cancelamentos (7d)</span><b style="color:${(o.cancelamentos_7d||0)>0?'var(--er)':'var(--tx)'}">${o.cancelamentos_7d||0}</b><span class="mu" style="font-size:12px">Taxa ${fmtNumBr(o.taxa_cancelamento_pct)}%</span></div>
+   <div class="kpi"><span class="mu">Rupturas (7d)</span><b style="color:${(o.rupturas_7d||0)>0?'var(--er)':'var(--ok)'}">${o.rupturas_7d||0}</b></div>
+  </div>
+  <h3 class="sec" style="margin-top:8px">10 Controllable Input Metrics (I1–I10)</h3>
+  <div class="wbr-grid">${inputs.map(inp=>`<div class="wbr-card">
+    <div class="wbr-card-top"><span class="wbr-id">${esc(inp.id)}</span>${stTag(inp.status)}</div>
+    <div class="wbr-nome">${esc(inp.nome)}</div>
+    <div class="wbr-val-row"><span class="wbr-val">${esc(inp.valor)}</span><span class="wbr-meta">Meta: ${esc(inp.meta)}</span></div>
+    <div class="mu" style="font-size:12px;line-height:1.35">${esc(inp.detalhe)}</div>
+  </div>`).join('')}</div>
+  <div class="funil-card">
+   <div class="card-hdr"><h3>Últimos 15 eventos registrados</h3><span class="mu" style="font-size:12.5px">${evs.length} evento(s)</span></div>
+   <p class="sub">Telemetria operacional gravada em tempo real (compras, rupturas, despachos, aprovações e recheques).</p>
+   ${evs.length?'<div class="hist-list">'+evs.map(e=>{
+     const partes=[];
+     if(e.order_id)partes.push('Pedido #'+e.order_id);
+     if(e.sku)partes.push('SKU '+e.sku);
+     if(e.fornecedor)partes.push(e.fornecedor);
+     if(e.lucro_real!=null)partes.push('Lucro '+rs(e.lucro_real)+(e.margem_real!=null?' ('+pct(e.margem_real)+')':''));
+     if(e.desvio_pct!=null)partes.push('Desvio '+(e.desvio_pct*100).toFixed(1).replace('.',',')+'%');
+     if(e.nfe_entrada_cnpj===true)partes.push('NF-e CNPJ ✓');
+     else if(e.nfe_entrada_cnpj===false)partes.push('Sem NF-e');
+     if(e.motivo)partes.push(MOTIVO_RUP_LBL[e.motivo]||e.motivo);
+     const clsEv=(e.tipo==='ruptura'||e.tipo==='pausa_ruptura'||e.tipo==='recheque_autopausa')?'t-er':e.tipo==='scraper_erro'?'t-wa':e.tipo==='compra_confirmada'||e.tipo==='despacho'?'t-ok':'t-mu';
+     return `<div class="hist-row">
+       <span class="tag ${clsEv}">${esc(WBR_EV_LBL[e.tipo]||e.tipo)}</span>
+       <span class="tag t-mu">${esc((e.canal||'ml').toUpperCase())}</span>
+       <span class="ht">${dt(e.created_at)}</span>
+       <span class="hr">${esc(partes.join(' · ')||'—')}</span>
+       <span class="hd">${esc(e.created_by||'robo')}</span>
+     </div>`;
+   }).join('')+'</div>':'<div class="vazio" style="margin:0">Nenhum evento WBR registrado nos últimos 7 dias.</div>'}
+  </div>`;
+  box.innerHTML=h;
+}
+function desenhaWbrConfig(box){
+  if(CFG_LOADING&&!CFG_DATA){box.innerHTML='<div class="vazio">Carregando regras de negócio, taxas e blacklist BPP…</div>';return}
+  if(CFG_ERR&&!CFG_DATA){box.innerHTML=`<div class="vazio">Erro ao carregar regras: ${esc(CFG_ERR)}<br><br><button class="btn pri" style="max-width:220px;margin:0 auto" onclick="carregaConfigNegocio(true)">Tentar novamente</button></div>`;return}
+  const c=CFG_DATA;
+  if(!c){box.innerHTML='<div class="vazio">Carregando regras…</div>';return}
+  const op=c.operacao||{};
+  const taxas=Array.isArray(c.taxas)?c.taxas:[];
+  const bl=Array.isArray(c.blacklist)?c.blacklist:[];
+  const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+  const dis=podeAdm?'':' disabled';
+  const fDec=(n,d)=>Number(n||0).toFixed(d).replace('.',',');
+  const blAtivas=bl.filter(x=>x.ativo).length;
+  const canalLbl={ml:'🟡 Mercado Livre',shopee:'🟠 Shopee CNPJ',todos:'Todos'};
+
+  let h='';
+  if(!podeAdm){
+    h+=`<div class="ped-alerta wa" style="margin-bottom:14px">👁 Modo somente leitura — apenas <b>dono</b> ou <b>administrador</b> pode editar parâmetros operacionais, taxas por canal ou Blacklist BPP.</div>`;
+  }
+  h+=`<div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Parâmetros Operacionais</h3><span class="mu" style="font-size:12px">${op.updated_at?'Atualizado em '+dt(op.updated_at)+(op.updated_by?' por '+esc(op.updated_by):''):'Valores padrão ativos'}</span></div>
+   <p class="sub">Regras globais de precificação, margem mínima e recheque de anúncios ativos (aplicadas imediatamente no motor).</p>
+   <div class="cfg-grid">
+    <label class="cfg-field"><span>Margem mínima (%)</span><input id="cfg_mg" type="text" inputmode="decimal" value="${fDec((op.margem_min||0.2)*100,1)}"${dis}></label>
+    <label class="cfg-field"><span>Lucro mínimo (R$)</span><input id="cfg_lc" type="text" inputmode="decimal" value="${fDec(op.lucro_min!=null?op.lucro_min:10,2)}"${dis}></label>
+    <label class="cfg-field"><span>Imposto / Simples (%)</span><input id="cfg_imp" type="text" inputmode="decimal" value="${fDec((op.imposto_pct!=null?op.imposto_pct:0.06)*100,1)}"${dis}></label>
+    <label class="cfg-field"><span>Embalagem (R$/un.)</span><input id="cfg_emb" type="text" inputmode="decimal" value="${fDec(op.embalagem_rs!=null?op.embalagem_rs:1.5,2)}"${dis}></label>
+    <label class="cfg-field"><span>Custo de rota (R$/ped.)</span><input id="cfg_rota" type="text" inputmode="decimal" value="${fDec(op.custo_rota_rs||0,2)}"${dis}></label>
+    <label class="cfg-field"><span>Corte frete grátis ML (R$)</span><input id="cfg_corte" type="text" inputmode="decimal" value="${fDec(op.ml_corte_frete_gratis!=null?op.ml_corte_frete_gratis:79,2)}"${dis}></label>
+    <label class="cfg-field"><span>Tipo de anúncio ML</span><select id="cfg_ml_tipo"${dis}><option value="gold_special"${op.ml_tipo_anuncio==='gold_special'?' selected':''}>Clássico (gold_special)</option><option value="gold_pro"${op.ml_tipo_anuncio==='gold_pro'?' selected':''}>Premium (gold_pro)</option></select></label>
+    <label class="cfg-field"><span>Recheque ativos (min)</span><input id="cfg_rech_min" type="number" min="10" max="240" value="${Number(op.recheque_ativos_min||30)}"${dis}></label>
+    <label class="cfg-field"><span>Lote máx. recheque</span><input id="cfg_rech_lote" type="number" min="1" max="50" value="${Number(op.recheque_lote_max||15)}"${dis}></label>
+    <label class="cfg-field"><span>CNPJ da empresa</span><input id="cfg_cnpj" type="text" maxlength="30" value="${esc(op.cnpj_empresa||'59.238.404/0001-60')}"${dis}></label>
+   </div>
+   ${podeAdm?`<div class="acoes" style="margin-top:4px"><button class="btn pri" style="flex:0 0 auto;padding:10px 18px" onclick="salvaCfgOpUI(this)">💾 Salvar parâmetros</button></div>`:''}
+  </div>`;
+
+  h+=`<div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Taxas por Canal (Mercado Livre & Shopee Brasil CNPJ)</h3><span class="mu" style="font-size:12px">${taxas.length} faixa(s) configuradas</span></div>
+   <p class="sub">Edite comissão (%), taxa fixa (R$) e frete padrão por faixa de preço e salve linha a linha.</p>
+   <div class="tbl-wrap"><table class="cfg-tbl">
+    <thead><tr><th>Canal</th><th>Faixa de preço</th><th>Tipo</th><th>Comissão (%)</th><th>Taxa fixa (R$)</th><th>Frete padrão (R$)</th><th>Ativa</th>${podeAdm?'<th>Ação</th>':''}</tr></thead>
+    <tbody>${taxas.map(t=>{
+      const tid=id(t.id);
+      const faixaStr=rs(t.preco_min)+' – '+(t.preco_max!=null?rs(t.preco_max):'∞');
+      return `<tr>
+       <td><span class="tag ${t.canal==='shopee'?'t-wa':'t-ok'}">${esc(canalLbl[t.canal]||t.canal)}</span></td>
+       <td style="white-space:nowrap;font-weight:600">${faixaStr}</td>
+       <td class="mu">${esc(t.tipo)}</td>
+       <td><input id="tx_com_${tid}" type="text" inputmode="decimal" value="${fDec((t.comissao_pct||0)*100,1)}"${dis}></td>
+       <td><input id="tx_fix_${tid}" type="text" inputmode="decimal" value="${fDec(t.taxa_fixa_rs||0,2)}"${dis}></td>
+       <td><input id="tx_frt_${tid}" type="text" inputmode="decimal" value="${fDec(t.frete_vendedor_padrao_rs||0,2)}"${dis}></td>
+       <td><input id="tx_at_${tid}" type="checkbox"${t.ativo?' checked':''}${dis} style="width:17px;height:17px;accent-color:var(--pri)"></td>
+       ${podeAdm?`<td><button class="btn" style="padding:6px 12px;font-size:12.5px;flex:0 0 auto" onclick="salvaTaxaUI('${tid}',this)">💾 Salvar</button></td>`:''}
+      </tr>`;
+    }).join('')}</tbody>
+   </table></div>
+  </div>`;
+
+  h+=`<div class="funil-card">
+   <div class="card-hdr"><h3>Blacklist de Marcas BPP (Proteção de Conta)</h3><span class="tag t-er">🛡️ ${blAtivas} ativa(s) de ${bl.length}</span></div>
+   <p class="sub">Marcas bloqueadas automaticamente contra ativação no Mercado Livre e sinalizadas em vermelho na Vitrine.</p>
+   ${podeAdm?`<div class="bpp-add">
+    <input id="bpp_marca" type="text" maxlength="60" placeholder="Marca (ex.: Nike, Stanley)">
+    <input id="bpp_motivo" type="text" maxlength="180" placeholder="Motivo (padrão: BPP / Propriedade Intelectual)">
+    <select id="bpp_canal"><option value="todos">Canal: Todos</option><option value="ml">Só Mercado Livre</option><option value="shopee">Só Shopee</option></select>
+    <button class="btn pri" style="flex:0 0 auto;padding:10px 16px;white-space:nowrap" onclick="adicionaBppUI(this)">➕ Adicionar marca</button>
+   </div>`:''}
+   <div class="barra" style="margin:8px 0 4px">
+    <input type="search" placeholder="Filtrar marcas na blacklist…" value="${esc(F.bppBusca)}" oninput="F.bppBusca=this.value;desenhaListaBpp()">
+    <span class="cont" id="bppCont"></span>
+   </div>
+   <div class="bpp-list" id="bppList"></div>
+  </div>`;
+  box.innerHTML=h;
+  desenhaListaBpp();
+}
+function desenhaListaBpp(){
+  const listEl=document.getElementById('bppList'), contEl=document.getElementById('bppCont');
+  if(!listEl||!CFG_DATA)return;
+  const bl=Array.isArray(CFG_DATA.blacklist)?CFG_DATA.blacklist:[];
+  const q=(F.bppBusca||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const fil=q?bl.filter(b=>(String(b.marca_exibicao||'')+' '+String(b.motivo||'')+' '+String(b.canal||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)):bl;
+  if(contEl)contEl.textContent=fil.length+' marca(s)';
+  const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+  const canalBadge=c=>c==='ml'?'ML':c==='shopee'?'Shopee':'Todos';
+  if(!fil.length){listEl.innerHTML='<div class="vazio" style="grid-column:1/-1;padding:24px">Nenhuma marca encontrada.</div>';return}
+  listEl.innerHTML=fil.map(b=>{
+    const bid=Number(b.id);
+    return `<div class="bpp-item ${b.ativo?'':'off'}">
+     <div class="bpp-info">
+      <b>${esc(b.marca_exibicao)} <span class="tag ${b.ativo?'t-er':'t-mu'}" style="margin-left:4px">${b.ativo?'Ativa':'Inativa'}</span> <span class="tag t-mu">${esc(canalBadge(b.canal))}</span></b>
+      <small>${esc(b.motivo||'BPP / Propriedade Intelectual')}</small>
+     </div>
+     ${podeAdm?`<div class="bpp-acts">
+      <button type="button" class="fn-btn" onclick="alternaBppUI(${bid},${b.ativo?0:1},this)" title="${b.ativo?'Desativar temporariamente':'Reativar bloqueio'}">${b.ativo?'⏸':'▶'}</button>
+      <button type="button" class="fn-btn uc-rem" onclick="removeBppUI(${bid},this)" title="Remover da blacklist">✕</button>
+     </div>`:''}
+    </div>`;
+  }).join('');
+}
+function parseNumBR(txt){
+  const s=String(txt||'').trim().replace(/\s+/g,'');
+  if(!s)return null;
+  const norm=s.includes(',')?s.replace(/\./g,'').replace(',','.'):s;
+  const n=Number(norm);
+  return Number.isFinite(n)?n:null;
+}
+function salvaCfgOpUI(btn){
+  const mg=parseNumBR(document.getElementById('cfg_mg').value);
+  const lc=parseNumBR(document.getElementById('cfg_lc').value);
+  const imp=parseNumBR(document.getElementById('cfg_imp').value);
+  const emb=parseNumBR(document.getElementById('cfg_emb').value);
+  const rota=parseNumBR(document.getElementById('cfg_rota').value);
+  const corte=parseNumBR(document.getElementById('cfg_corte').value);
+  const mlTipo=document.getElementById('cfg_ml_tipo').value;
+  const rechMin=parseInt(document.getElementById('cfg_rech_min').value,10);
+  const rechLote=parseInt(document.getElementById('cfg_rech_lote').value,10);
+  const cnpj=String(document.getElementById('cfg_cnpj').value||'').trim();
+  if([mg,lc,imp,emb,rota,corte].some(x=>x===null)){return toast('Verifique os campos numéricos antes de salvar.',3200)}
+  if(cnpj.replace(/\D/g,'').length!==14){return toast('Informe um CNPJ válido com 14 dígitos.',3200)}
+  const dados={
+    margem_min:Math.round(mg*100)/10000,
+    lucro_min:lc,
+    imposto_pct:Math.round(imp*100)/10000,
+    embalagem_rs:emb,
+    custo_rota_rs:rota,
+    ml_corte_frete_gratis:corte,
+    ml_tipo_anuncio:mlTipo,
+    recheque_ativos_min:rechMin,
+    recheque_lote_max:rechLote,
+    cnpj_empresa:cnpj
+  };
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Salvando…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    CFG_DATA=r; WBR_DATA=null;
+    sincronizaRegrasLocal(r);
+    desenhaWbrConteudo();
+    toast('✓ Parâmetros operacionais salvos!',2800);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao salvar parâmetros.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    toast(msg,3800);
+  }).salvarConfigOperacao(dados,TOKEN);
+}
+function salvaTaxaUI(tid,btn){
+  const com=parseNumBR(document.getElementById('tx_com_'+tid).value);
+  const fix=parseNumBR(document.getElementById('tx_fix_'+tid).value);
+  const frt=parseNumBR(document.getElementById('tx_frt_'+tid).value);
+  const at=!!document.getElementById('tx_at_'+tid).checked;
+  if([com,fix,frt].some(x=>x===null))return toast('Valores inválidos na linha de taxa.',3200);
+  const item={id:tid,comissao_pct:Math.round(com*100)/10000,taxa_fixa_rs:fix,frete_vendedor_padrao_rs:frt,ativo:at};
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    CFG_DATA=r;
+    desenhaWbrConteudo();
+    toast('✓ Faixa de taxa salva!',2600);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao salvar taxa.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    toast(msg,3800);
+  }).salvarTaxaCanal(item,TOKEN);
+}
+function adicionaBppUI(btn){
+  const mEl=document.getElementById('bpp_marca');
+  const motEl=document.getElementById('bpp_motivo');
+  const canEl=document.getElementById('bpp_canal');
+  const marca=(mEl?mEl.value:'').trim();
+  const motivo=(motEl?motEl.value:'').trim()||'BPP / Propriedade Intelectual';
+  const canal=canEl?canEl.value:'todos';
+  if(marca.length<2)return toast('Digite o nome da marca (mín. 2 caracteres).',2800);
+  const origTxt=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Adicionando…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    CFG_DATA=r;
+    desenhaWbrConteudo();
+    toast('🛡️ Marca adicionada à Blacklist BPP!',2800);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=origTxt}
+    const msg=(e&&e.message)||String(e||'Erro ao adicionar marca.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    toast(msg,3800);
+  }).adicionarMarcaBpp(marca,motivo,canal,TOKEN);
+}
+function alternaBppUI(bid,ativo,btn){
+  if(btn)btn.disabled=true;
+  google.script.run.withSuccessHandler(r=>{
+    CFG_DATA=r;
+    desenhaWbrConteudo();
+    toast(ativo?'🛡️ Marca reativada na Blacklist BPP':'Marca pausada na Blacklist BPP',2500);
+  }).withFailureHandler(e=>{
+    if(btn)btn.disabled=false;
+    const msg=(e&&e.message)||String(e||'Erro ao alterar marca.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    toast(msg,3500);
+  }).alternarMarcaBpp(bid,!!ativo,TOKEN);
+}
+function removeBppUI(bid,btn){
+  if(btn&&!btn.dataset.ok){
+    btn.dataset.ok=1; btn.classList.add('uc-conf'); btn.textContent='OK?';
+    setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='✕'}},4000);
+    return;
+  }
+  if(btn)btn.disabled=true;
+  google.script.run.withSuccessHandler(r=>{
+    CFG_DATA=r;
+    desenhaWbrConteudo();
+    toast('Marca removida da Blacklist BPP',2500);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent='✕';delete btn.dataset.ok;btn.classList.remove('uc-conf')}
+    const msg=(e&&e.message)||String(e||'Erro ao remover marca.');
+    if(msg.includes('SESSAO'))return telaLogin();
+    toast(msg,3500);
+  }).removerMarcaBpp(bid,TOKEN);
+}
+
 /* ---------- login e usuários ---------- */
 const LOGO_AUTH='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a00"/><stop offset="1" stop-color="#ff3d6e"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#g2)"/><path d="M32 11c-9.4 0-17 7.4-17 16.6C15 39.5 32 53 32 53s17-13.5 17-25.4C49 18.4 41.4 11 32 11z" fill="#fff"/><path d="M29.5 19h5v10.5h5.5L32 38.5l-8-9h5.5z" fill="url(#g2)"/></svg><div><b style="font-size:24px"><span class="wm">drop<i>local</i></span></b><div class="mu">venda o que está na prateleira da sua cidade</div></div></div>';
 function telaLogin(msg,ok){
-  guardaToken('');EU=null;PEND_USU=0;
+  guardaToken('');EU=null;PEND_USU=0;WBR_DATA=null;CFG_DATA=null;WBR_ERR='';CFG_ERR='';
   document.getElementById('abas').innerHTML='';document.getElementById('quem').innerHTML='';document.getElementById('atual').textContent='';const st=document.getElementById('stRobo');if(st)st.innerHTML='';
   document.getElementById('tela').innerHTML=`<div class="plano login" style="max-width:420px;margin:48px auto">
    ${LOGO_AUTH}<h3>Entrar</h3>
