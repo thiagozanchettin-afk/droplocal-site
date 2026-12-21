@@ -267,6 +267,14 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .ped-ov span{font-size:12px;font-weight:700;color:#991b1b}
 .ped-ov.opt span{color:var(--mu)}
 .ped-ov input{width:100%;padding:8px 10px;border-radius:10px;font-size:13px}
+.amz-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#f5f3ff;border:1px solid #ddd6fe;font-size:12.5px;color:#5b21b6;display:flex;flex-direction:column;gap:3px}
+.amz-box .amz-lin{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.amz-box small{color:#6d28d9;opacity:.9;line-height:1.3}
+.t-amz{background:#ede9fe;color:#5b21b6}
+.amz-acao{margin:4px 0 2px;padding:6px 8px;border-radius:10px;background:#faf5ff;border:1px dashed #d8b4fe}
+.amz-acao ul{margin:2px 0 4px 16px;padding:0;font-size:12px;color:#6b21a8;line-height:1.35}
+.acoes button:disabled{opacity:.55;cursor:not-allowed}
+.amz-ped{font-size:12.5px;border-radius:8px;padding:6px 8px;margin:6px 0;background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;line-height:1.35}
 .shopee-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .bpp-alert{margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--erb);border:1px solid #f7b9be;color:#991b1b;font-size:12.5px;font-weight:700;line-height:1.35}
 .wbr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:18px}
@@ -400,7 +408,7 @@ let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){re
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
 function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
 const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',preTab:'aguardando_ia',preFull:'todos',preForn:'',preSec:'',preBusca:'',preOrdem:'vantagem',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas',wbrTab:'painel',bppBusca:''};
-let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='';
+let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='', AMZ_DATA=null, AMZ_LOADING=false, AMZ_ERR='';
 const RUPTURAS_SESSAO={};
 function regrasOp(){
   const r=(D&&D.regras)||{};
@@ -506,11 +514,21 @@ function calcGanhoPed(p,custoUn){
   const rg=regrasOp();
   const qtd=Math.max(1,Number(p.qtd||1));
   const bruto=qtd*(p.preco_un||0);
-  const com=p.comissao_un!=null?p.comissao_un*qtd:bruto*0.14;
-  const frete=p.frete_vendedor!=null?p.frete_vendedor:0;
+  let com, frete, semTaxa=false;
+  if(ehPedAmz(p)){
+    // Amazon: taxas proporcionais à simulação do SKU (banco/API); sem simulação → não inventa percentual.
+    const vz=p.sams&&p.sams.sku?((D&&D.vitrine)||[]).find(x=>x.sku===p.sams.sku):null, az=vz&&vz.amazon;
+    if(az&&az.preco>0&&az.comissao!=null){
+      com=bruto*((Number(az.comissao)||0)+(Number(az.vantagens)||0))/az.preco;
+      frete=(Number(az.dba)||0)*qtd;
+    } else {com=0;frete=0;semTaxa=true}
+  } else {
+    com=p.comissao_un!=null?p.comissao_un*qtd:bruto*0.14;
+    frete=p.frete_vendedor!=null?p.frete_vendedor:0;
+  }
   const imp=bruto*rg.imposto, emb=rg.embalagem*qtd, rota=rg.custo_rota;
   const liquidoSemCusto=bruto-com-frete-imp-emb-rota;
-  if(custoUn==null||isNaN(custoUn))return {bruto,com,frete,imp,emb,rota,impPct:rg.imposto,lucroMin:rg.lucro_min,margemMin:rg.margem_min,liquidoSemCusto,lucro:null,margem:null,faixa:'mu'};
+  if(semTaxa||custoUn==null||isNaN(custoUn))return {bruto,com,frete,imp,emb,rota,impPct:rg.imposto,lucroMin:rg.lucro_min,margemMin:rg.margem_min,liquidoSemCusto,lucro:null,margem:null,faixa:'mu',semTaxa};
   const lucro=Math.round((liquidoSemCusto-custoUn*qtd)*100)/100;
   const margem=bruto>0?Math.round((lucro/bruto)*10000)/10000:0;
   const faixa=lucro<0?'er':(lucro>=rg.lucro_min-0.005&&margem>=rg.margem_min-1e-6)?'ok':'wa';
@@ -600,7 +618,9 @@ function ehSelecionado(v){return !!(v&&v.fonte_ml==='api'&&v.competitivo)}
 function ehSelecionadoLimpo(v){return ehSelecionado(v)&&!alertaDivergencia(v)}
 function ehSelecionadoVerificadoIA(v){return ehSelecionadoLimpo(v)&&!v.bpp&&!!(v.ia&&v.ia.veredito==='igual')}
 function ehCandidato(v){return !!(v&&v.competitivo&&v.fonte_ml!=='api'&&v.pub&&v.pub.item_id&&!ehAlcool(v))}
-function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.sams))}
+function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.origem==='amazon'||p.sams))}
+function ehPedAmz(p){return !!(p&&(p.origem==='amazon'||p.canal==='amazon'))}
+function prazoRest(iso){const t=Date.parse(iso);if(!isFinite(t))return '';const h=Math.round((t-Date.now())/3600000);if(h<0)return ' · ATRASADO';return h<48?' · faltam '+h+'h':' · faltam '+Math.round(h/24)+' dias'}
 function contagensFunil(){
   const V=(D&&D.vitrine)||[];
   const cad=V.filter(v=>v.pub&&v.pub.item_id);
@@ -761,7 +781,7 @@ function tPainel(){
 function tPedidos(){
   const todos=D.pedidos||[];
   const orig=F.pedOrig||'todos';
-  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):true);
+  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):orig==='amazon'?ehPedAmz(p):orig==='ml'?!ehPedAmz(p):true);
   const grp={comprar:[],despachar:[],transporte:[],entregues:[],cancelados:[]};
   filOrig.forEach(p=>grp[fasePedido(p)].push(p));
   let aba=F.ped;
@@ -791,7 +811,9 @@ function tPedidos(){
     <select onchange="F.pedOrig=this.value;desenha()">
     <option value="todos"${orig==='todos'?' selected':''}>Origem: Todas</option>
     <option value="sams"${orig==='sams'?' selected':''}>Dropshipping (Fornecedores)</option>
-    <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option></select>
+    <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option>
+    <option value="ml"${orig==='ml'?' selected':''}>🟡 Canal: Mercado Livre</option>
+    <option value="amazon"${orig==='amazon'?' selected':''}>🟣 Canal: Amazon</option></select>
     ${aba==='entregues'&&entComCusto.length?`<span class="tag t-ok">Lucro real apurado (${entComCusto.length} ped.): ${rs(lucEnt)}</span>`:''}
     <span class="cont">${L.length} pedido(s)</span></div></div>`;
   const vazios={
@@ -805,19 +827,46 @@ function tPedidos(){
   const cardPed=(p,idx)=>{
     const rg=regrasOp();
     const s=p.sams, fn=s?fornDe(s):'';
-    const origTag=s?`<span class="tag t-wa">${esc(fn)}</span>`:`<span class="tag t-mu">Estoque próprio</span>`;
+    const amz=ehPedAmz(p);
+    const origTag=(amz?'<span class="tag t-amz">🟣 Amazon</span> ':'')+(s?`<span class="tag t-wa">${esc(fn)}</span>`:amz?'<span class="tag t-er">SKU não identificado</span>':`<span class="tag t-mu">Estoque próprio</span>`);
+    const lnkPed=amz
+      ?`<a class="btn" style="flex:0;text-decoration:none;color:inherit;white-space:nowrap" href="https://sellercentral.amazon.com.br/orders-v3/order/${id(p.id)}" target="_blank">Ver no Seller Central ↗</a>`
+      :`<a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>`;
+    const avisoAmz=amz?`<div class="amz-ped">🟣 <b>Pedido Amazon:</b> emitir NF-e e etiqueta DBA pelo <b>Seller Central</b> por enquanto (sem dados do comprador aqui).${p.conferir_prateleira?'<br>⚠️ <b>Conferir prateleira:</b> a oferta não está ativa agora (pausada/corrida) — confirme o estoque antes de comprar.':''}</div>`:'';
     const stTag=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':p.envio_status==='shipped'?'t-full':'t-mu'}">${esc(p.envio)}</span>`:'');
     const cp=custoPago(p);
     const valIni=cp!=null?cp:(s&&s.custo!=null?s.custo:null);
     const g=calcGanhoPed(p,valIni);
     const uid='cp_'+idx;
-    const taxTxt=`Venda ${rs(g.bruto)} · Comissão ML −${rs(g.com)}${g.frete?` · Frete −${rs(g.frete)}`:''} · Imp. ${fmtPctLabel(g.impPct)} −${rs(g.imp)} · Emb. −${rs(g.emb)}${g.rota>0?` · Rota −${rs(g.rota)}`:''}`;
+    const taxTxt=`Venda ${rs(g.bruto)} · ${amz?'Comissão + Vantagens Amazon':'Comissão ML'} −${rs(g.com)}${g.frete?` · ${amz?'DBA':'Frete'} −${rs(g.frete)}`:''} · Imp. ${fmtPctLabel(g.impPct)} −${rs(g.imp)} · Emb. −${rs(g.emb)}${g.rota>0?` · Rota −${rs(g.rota)}`:''}`;
     const rupKey=String(p.id)+':'+String(p.item);
     const rupReg=RUPTURAS_SESSAO[rupKey]||'';
     const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
     let blocoFase='';
-    if(aba==='comprar'){
-      const gTxt=g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+    if(aba==='comprar'&&amz){
+      const gTxt=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':(g.lucro<0?'Prejuízo real: ':'Ganho real: ')+rs(g.lucro)+' ('+pct(g.margem)+')'+(g.faixa==='ok'?' ✓':g.faixa==='wa'?' — abaixo da meta':'');
+      blocoFase=`${avisoAmz}<div class="ped-calc">
+        <label>Preço pago na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${valIni!=null?Number(valIni).toFixed(2).replace('.',','):''}" placeholder="0,00" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
+        <span id="g_${uid}" class="ganho ${g.faixa}">${gTxt}</span>
+      </div>
+      <div class="mu" style="font-size:12px">${taxTxt}</div>
+      <div class="etapas">
+        ${pode('p')?`<button class="btn pri" style="flex:0 0 auto" onclick="compradoAmz('${id(p.id)}','${id(p.item)}','${uid}',this)">✓ Comprei → Despachar</button>`:''}
+        ${lnkPed}
+      </div>`;
+    } else if(aba==='despachar'&&amz){
+      blocoFase=`${avisoAmz}<div class="ped-calc">
+        <span>Custo na compra: <b>${cp!=null?rs(cp)+'/un.':'não informado'}</b></span>
+        ${cp!=null&&g.lucro!=null?`<span class="ganho ${g.faixa}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
+        <span class="mu" style="font-size:12px">${taxTxt}</span>
+      </div>
+      <div class="etapas">
+        <a class="btn pri" style="flex:0 0 auto;text-decoration:none;white-space:nowrap" href="https://sellercentral.amazon.com.br/orders-v3/order/${id(p.id)}" target="_blank">🏷️ Etiqueta DBA (Seller Central) ↗</a>
+        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','postado']]);toast('✓ Movido para Em transporte');desenha()">🚚 Marcar como postado</button>`:''}
+        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','']]);desenha()">← Voltar p/ Comprar</button>`:''}
+      </div>`;
+    } else if(aba==='comprar'){
+      const gTxt=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
       const alHtml=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
       const nfeMarcado=E[kNfe(p)]==='1';
       const mostraOv=(g.faixa==='er')||(podeAdm&&!nfeMarcado);
@@ -871,7 +920,7 @@ function tPedidos(){
         ${cp!=null?`<span class="tag ${g.faixa==='ok'?'t-ok':g.faixa==='wa'?'t-wa':'t-er'}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}</span>`:''}
         ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar DANFE</button>`:''}
-        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
+        ${lnkPed}
       </div>`;
     } else if(aba==='entregues'){
       const nfOk=p.nf&&p.nf.status==='authorized';
@@ -885,16 +934,16 @@ function tPedidos(){
       <div class="ped-docs">
         ${nfOk?`<span class="tag t-ok">✓ NF-e #${esc(p.nf.numero)}${p.nf.serie?' (Série '+esc(p.nf.serie)+')':''}</span>`:''}
         ${nfOk&&p.nf.danfe?`<button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',0,this)">📄 Ver DANFE</button><button class="btn" onclick="abrirDoc('danfe','${id(p.nf.id)}',1,this)">⬇ Salvar PDF</button>`:''}
-        <a class="btn" style="color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>
+        ${lnkPed}
       </div>`;
     } else {
-      blocoFase=`<div class="etapas"><a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a></div>`;
+      blocoFase=`<div class="etapas">${lnkPed}</div>`;
     }
     return `<div class="row"><img src="${esc(url(p.foto))}" onclick="zoomPed('${id(p.id)}','${id(p.item)}')" alt="">
       <div class="bd"><div class="nome">${esc(p.titulo)}</div>
       ${p.variacao?`<div class="mu">${esc(p.variacao)}</div>`:''}
       <div class="lin"><span><b>${p.qtd}×</b> ${rs(p.preco_un)}</span><span class="mu">Pedido #${esc(p.id)} · ${dt(p.data)}</span></div>
-      <div>${origTag} ${stTag} ${p.postar_ate&&aberto(p)?`<span class="tag t-er">Postar até ${dt(p.postar_ate)}</span>`:''}</div>
+      <div>${origTag} ${stTag} ${p.postar_ate&&aberto(p)?`<span class="tag t-er" title="${amz?'Prazo de envio da Amazon (latest ship date)':'Prazo de postagem'}">${amz?'Enviar até':'Postar até'} ${dt(p.postar_ate)}${prazoRest(p.postar_ate)}</span>`:''}</div>
       ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao||'')} · site ${rs(s.custo)}</div>`:''}
       ${blocoFase}
       </div></div>`;
@@ -903,7 +952,7 @@ function tPedidos(){
     // Agrupa os pedidos a comprar por Origem (Fornecedor / Estoque próprio)
     const porOrig={};
     L.forEach((p,idx)=>{
-      const kOrig=p.sams?fornDe(p.sams):'Estoque próprio';
+      const kOrig=p.sams?fornDe(p.sams):ehPedAmz(p)?'Amazon (SKU não identificado)':'Estoque próprio';
       (porOrig[kOrig]=porOrig[kOrig]||[]).push({p,idx});
     });
     const origsOrd=Object.keys(porOrig).sort((a,b)=>(a==='Estoque próprio')-(b==='Estoque próprio')||a.localeCompare(b));
@@ -927,7 +976,7 @@ function atualizaGanhoUI(oid,item,uid){
   const val=parsePrecoBR(inp.value);
   const g=calcGanhoPed(p,val);
   el.className='ganho '+g.faixa;
-  el.textContent=g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+  el.textContent=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
   const alEl=document.getElementById('al_'+uid);
   if(alEl){
     alEl.innerHTML=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
@@ -957,9 +1006,20 @@ function marcaPausaLocalItem(itemId,sku,motivo){
   const v=(D&&D.vitrine||[]).find(x=>(sku&&x.sku===sku)||(x.pub&&x.pub.item_id===itemId));
   if(v&&v.pub){v.pub.status='paused';if(motivo)v.pub.aviso=motivo}
 }
+function compradoAmz(oid,item,uid,btn){
+  if(!pode('p'))return toast('Seu nível de acesso não permite.');
+  const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item); if(!p)return;
+  const inp=document.getElementById(uid); const val=inp?parsePrecoBR(inp.value):null;
+  if(val==null||val<=0)return toast('Informe o preço real pago na loja antes de confirmar.');
+  if(btn)btn.disabled=true;
+  grava([[kC(p),val.toFixed(2)],[kP(p),'comprado']]);
+  toast('✓ Compra registrada → Despachar. Emita NF-e e etiqueta DBA no Seller Central.',4000);
+  desenha();
+}
 function confirmarCompra(oid,item,uid,btn){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   if(!p)return;
+  if(ehPedAmz(p))return compradoAmz(oid,item,uid,btn);
   const inp=document.getElementById(uid);
   const val=inp?parsePrecoBR(inp.value):null;
   if(val==null||val<=0)return toast('Informe o preço real pago na loja antes de confirmar.');
@@ -1009,6 +1069,7 @@ function confirmarCompra(oid,item,uid,btn){
 function abrirModalRuptura(oid,item){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   if(!p)return;
+  if(ehPedAmz(p))return toast('Pedido Amazon: trate cancelamento/ruptura pelo Seller Central.',4000);
   const fn=p.sams?fornDe(p.sams):'Loja local';
   abre(`<h3 style="margin-top:0">⚠️ Registrar ruptura na prateleira</h3>
    <p class="mu" style="margin-top:0"><b>Pedido #${esc(p.id)}</b> · ${esc(p.titulo)}<br>Fornecedor: <b>${esc(fn)}</b></p>
@@ -1046,6 +1107,7 @@ function confirmarRuptura(oid,item,btn){
   }).registrarRupturaPedido({orderId:oid,itemId:item,motivo},TOKEN);
 }
 function faturarAgora(oid,btn){
+  if(ehPedAmz((D.pedidos||[]).find(x=>String(x.id)===String(oid))))return toast('Pedido Amazon: emita a NF-e pelo Seller Central por enquanto.',4000);
   if(btn){btn.disabled=true;btn.textContent='⏳ Consultando/Emitindo NF-e…'}
   google.script.run.withSuccessHandler(r=>{
     if(btn){btn.disabled=false;btn.textContent='⚡ Emitir NF-e / Atualizar'}
@@ -1221,8 +1283,8 @@ function cardV(v){
     ${rg.custo_rota>0?`<div class="lin"><span>Custo de rota</span><span>− ${rs(rg.custo_rota)}</span></div>`:''}
     <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
    <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
-   ${boxShopee}
-   <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${rodape}
+   ${boxShopee}${boxAmazon(v)}
+   <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${blocoAmz(v)}${rodape}
    </div></div>`;
 }
 const kA=v=>'a:'+v.sku;
@@ -1247,6 +1309,112 @@ function blocoPub(v){
     ${p.aviso&&!pend?`<div class="mu" style="color:var(--er)">${esc(p.aviso)}</div>`:''}
     ${pend&&!((v.bpp||iaBloq)&&acao==='ativar')?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
     <div class="acoes ac-vit">${btn}</div></div>`;
+}
+/* ---------- 🟣 Amazon (SP-API) — selo, simulação e ativar/pausar (só dono, só Aprovados) ---------- */
+const AMZ_ST_LBL={sem_ean:'sem EAN',pendente:'buscando ASIN',sem_asin:'sem ASIN',revisao:'revisão',rascunho:'rascunho',inativo:'pronta (inativa)',ativo:'à venda',pausado:'pausada',bloqueado:'bloqueada',erro:'erro'};
+const AMZ_ST_CLS={ativo:'t-ok',inativo:'t-amz',pausado:'t-wa',revisao:'t-wa',bloqueado:'t-er',erro:'t-er'};
+function amzMotivo(a){
+  if(!a)return '';
+  if(a.status==='pausado')return a.motivo_pausa||'';
+  if(a.status==='bloqueado'||a.status==='erro')return a.restricao||((a.mensagens||[])[0])||'';
+  return '';
+}
+function amzSelo(a){
+  if(!a)return '';
+  const lbl=AMZ_ST_LBL[a.status]||String(a.status||'—');
+  const mot=amzMotivo(a);
+  const tip=(a.mensagens||[]).filter(Boolean).join(' · ');
+  return `<span class="tag ${AMZ_ST_CLS[a.status]||'t-mu'}" title="${esc(tip||lbl)}">🟣 Amazon: ${esc(lbl)}${mot?' ('+esc(String(mot).slice(0,50))+')':''}</span>`;
+}
+function amzCustos(a){
+  if(!a||a.preco==null)return '';
+  const rg=regrasOp();
+  return `Amazon · Comissão ${rs(a.comissao)}${a.categoria?' ('+a.categoria+')':''}${a.vantagens?' + Vantagens '+rs(a.vantagens):''} + DBA ${rs(a.dba)} + Imp. ${rs(a.imposto)} (${fmtPctLabel(rg.imposto)}) + Emb. ${rs(a.embalagem)}${a.rota>0?' + Rota '+rs(a.rota):''} · Taxa: ${a.fee_fonte==='api'?'API Amazon':'banco'}`;
+}
+function amzCompTxt(a){
+  if(!a||!a.competitividade)return '';
+  if(a.competitividade==='ok')return '🟢 competitivo'+(a.destaque!=null?' (destaque '+rs(a.destaque)+')':'');
+  if(a.competitividade==='sem_competitividade')return '🔴 acima do destaque'+(a.destaque!=null?' ('+rs(a.destaque)+')':'');
+  return '⚪ sem referência de preço';
+}
+function boxAmazon(v){
+  const a=v&&v.amazon; if(!a)return '';
+  const asin=a.asin?`<a href="https://www.amazon.com.br/dp/${id(a.asin)}" target="_blank" style="color:inherit;text-decoration:underline">${esc(a.asin)} ↗</a>`:'';
+  const preco=a.preco!=null?`<div class="amz-lin" title="${esc(amzCustos(a))}"><span>Simulação: <b>${rs(a.preco)}</b>${a.preco_no_ar!=null&&a.status==='ativo'?' · no ar '+rs(a.preco_no_ar)+(a.qtd?' ('+Number(a.qtd)+' un.)':''):''}</span><span>lucro <b style="color:${(a.lucro||0)>0?'var(--ok)':'var(--er)'}">${rs(a.lucro)} (${pct(a.margem)})</b></span></div><small>${esc(amzCompTxt(a))}${a.fee_fonte?' · taxa: '+(a.fee_fonte==='api'?'API':'banco'):''} · ⓘ passe o mouse para ver os custos</small>`:'';
+  return `<div class="amz-box"><div class="amz-lin"><span>${amzSelo(a)}</span>${asin?'<span>'+asin+'</span>':''}</div>${preco}</div>`;
+}
+function amzTabelaZoom(a){
+  if(!a)return '';
+  const rg=regrasOp();
+  const cab=`<h4>Simulação Amazon Brasil (DBA) ${amzSelo(a)}</h4>`;
+  const asinL=a.asin?`<p class="mu">ASIN: <a href="https://www.amazon.com.br/dp/${id(a.asin)}" target="_blank">${esc(a.asin)} ↗</a>${a.titulo_asin?' · '+esc(a.titulo_asin):''}${a.juiz?' · Juiz IA: <b>'+esc(a.juiz)+'</b>':''}</p>`:'';
+  const msgs=(a.mensagens||[]).filter(Boolean);
+  const lst=msgs.length?`<div class="disp wa" style="margin:6px 0"><b>Por que ainda não pode ativar:</b><ul style="margin:4px 0 0 16px;padding:0">${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:'';
+  if(a.preco==null)return cab+asinL+'<p class="mu">Sem preço viável calculado para a Amazon ainda.</p>'+lst;
+  return cab+asinL+`<table class="cu"><tr><td>Preço sugerido Amazon</td><td><b>${rs(a.preco)}</b></td></tr>
+   <tr><td>Comissão Amazon${a.categoria?' ('+esc(a.categoria)+(a.categoria_fallback?' · categoria padrão':'')+')':''}</td><td>− ${rs(a.comissao)}</td></tr>
+   ${a.vantagens?`<tr><td>Amazon Mais Vantagens</td><td>− ${rs(a.vantagens)}</td></tr>`:''}
+   <tr><td>DBA (Delivery by Amazon)</td><td>− ${rs(a.dba)}</td></tr>
+   <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${a.rota>0?' + Rota':''}</td><td>− ${rs((a.imposto||0)+(a.embalagem||0)+(a.rota||0))}</td></tr>
+   <tr><td><b>Lucro estimado Amazon</b></td><td><b style="color:var(--ok)">${rs(a.lucro)} (${pct(a.margem)})</b></td></tr></table>
+   <p class="mu">Fonte da taxa: <b>${a.fee_fonte==='api'?'API Amazon':'banco (WBR & Regras)'}</b> · ${esc(amzCompTxt(a))}</p>${lst}`;
+}
+function blocoAmz(v){
+  const a=v&&v.amazon; if(!a||!(EU&&EU.dono))return '';
+  const aba=abaAn();
+  if(aba!=='aprovados'&&!(aba==='avenda'&&a.pode_pausar))return '';
+  if(stV(v)!=='aprovado'&&!a.pode_pausar)return '';
+  const msgs=(a.mensagens||[]).filter(Boolean);
+  let btns='';
+  if(v._amzEnv)btns='<button disabled>⏳ Enviando à Amazon…</button>';
+  else if(a.pode_pausar)btns=`<button onclick="pedeAmazon('${id(v.sku)}','pausar',this)">⏸ Pausar na Amazon</button>`;
+  else if(aba==='aprovados')btns=a.pode_ativar
+    ?`<button class="on-a" onclick="pedeAmazon('${id(v.sku)}','ativar',this)">▶ Ativar na Amazon</button>`
+    :`<button disabled title="${esc(msgs.join(' · ')||'Oferta Amazon ainda não está pronta.')}">▶ Ativar na Amazon</button>`;
+  if(!btns)return '';
+  const lista=(!a.pode_ativar&&!a.pode_pausar&&msgs.length)?`<ul>${msgs.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}${msgs.length>3?`<li>+${msgs.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
+  return `<div class="amz-acao">${lista}<div class="acoes ac-vit" style="padding-top:2px">${btns}</div></div>`;
+}
+function amzErroHumano(r){
+  const e=String((r&&r.erro)||'');
+  const iss=(r&&Array.isArray(r.issues)&&r.issues[0])?(r.issues[0].message||r.issues[0].code||''):'';
+  if(/429|quota|throttl/i.test(e))return 'A Amazon está limitando chamadas agora. Tente de novo em 1 minuto.';
+  if(/invalid_grant|401|403|unauthori/i.test(e))return 'A Amazon recusou as credenciais. Confira em WBR & Regras → 🟣 Amazon.';
+  if(/5\d\d|timeout|ECONN|fetch/i.test(e))return 'A Amazon não respondeu. Tente de novo em instantes.';
+  return 'A Amazon recusou'+(iss?': '+String(iss).slice(0,160):(e?' ('+e.slice(0,80)+')':''))+'.';
+}
+function amzRedesenha(sku){desenha();const m=document.getElementById('modal');if(m&&m.style.display==='flex'&&ZOOM_SKU===sku)zoom(sku)}
+function pedeAmazon(sku,acao,btn){
+  if(!(EU&&EU.dono))return toast('Só o dono pode ativar ou pausar ofertas na Amazon.',3500);
+  const v=(D.vitrine||[]).find(x=>x.sku===sku); if(!v||!v.amazon||v._amzEnv)return;
+  const a=v.amazon;
+  if(acao==='ativar'){
+    if(!a.pode_ativar)return toast('⛔ '+((a.mensagens||[]).join(' · ')||'Ativação indisponível.'),5000);
+    if(btn&&!btn.dataset.ok){
+      const n=(AMZ_DATA&&AMZ_DATA.config&&AMZ_DATA.config.qtd_ativa)?Math.min(2,Number(AMZ_DATA.config.qtd_ativa)):'até 2';
+      btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent=`Confirmar: expor ${n} un. a ${rs(a.preco)}?`;
+      setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='▶ Ativar na Amazon'}},5000);
+      return;
+    }
+  }
+  v._amzEnv=1;amzRedesenha(sku);toast(acao==='ativar'?'Ativando na Amazon…':'Pausando na Amazon…',4000);
+  google.script.run.withSuccessHandler(r=>{
+    delete v._amzEnv;r=r||{};
+    if(r.duplicado){toast('Pedido já enviado há instantes — aguarde a Amazon confirmar.',3500)}
+    else if(r.fila){toast('Pedido na fila: o robô aplica em instantes.',3500)}
+    else if(r.ok){
+      if(r.status)a.status=r.status;
+      if(acao==='ativar'){if(r.preco!=null)a.preco_no_ar=r.preco;if(r.quantidade!=null)a.qtd=r.quantidade;if(r.lucro!=null)a.lucro=r.lucro;if(r.margem!=null)a.margem=r.margem;}
+      else a.qtd=0;
+      a.pode_ativar=false;a.pode_pausar=a.status==='ativo';
+      toast(r.aviso?String(r.aviso):(acao==='ativar'?`✓ À venda na Amazon: ${r.quantidade||1} un. a ${rs(r.preco)}`:'✓ Pausado na Amazon'),4000);
+    } else {
+      if(Array.isArray(r.bloqueios)&&r.bloqueios.length){a.bloqueios=r.bloqueios;a.mensagens=r.mensagens||[];a.pode_ativar=false;
+        if(r.preco!=null)a.preco=r.preco;if(r.lucro!=null)a.lucro=r.lucro;if(r.margem!=null)a.margem=r.margem;}
+      toast('⛔ '+((r.mensagens&&r.mensagens.length)?r.mensagens.join(' · '):amzErroHumano(r)),6000);
+    }
+    amzRedesenha(sku);
+  }).withFailureHandler(e=>{delete v._amzEnv;toast('Erro: '+(e&&e.message||e),4500);amzRedesenha(sku)}).pedirAnuncioAmazon(sku,acao,TOKEN);
 }
 function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&v&&v.bpp)return toast('Bloqueado por proteção BPP ('+v.bpp.marca+').',3500);if(acao==='ativar'&&v&&v.ia&&v.ia.veredito==='divergente')return toast('Bloqueado pela IA ('+(v.ia.motivo||'divergência de catálogo')+').',3500);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
   E[kA(v)]=acao+'@'+Date.now();v._enviando=1;desenha();toast(acao==='ativar'?'Ativando no Mercado Livre…':'Pausando no Mercado Livre…');
@@ -1561,6 +1729,7 @@ function redesenhaAV(L){
   document.getElementById('listaAV').innerHTML=L.length?L.slice(0,LIM).map(cardV).join(''):'<div class="vazio">Nenhum anúncio de dropshipping à venda com esses filtros. Ative seus produtos na aba <b>Aprovados</b>.</div>';
   document.getElementById('maisAV').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaAV()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
+let ZOOM_SKU='';
 function zoom(sku){
   const v=D.vitrine.find(x=>x.sku===sku); if(!v) return;
   const rg=regrasOp();
@@ -1596,16 +1765,18 @@ function zoom(sku){
    <tr><td>Taxa fixa por item</td><td>− ${rs(sh.taxa_fixa)}</td></tr>
    <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${sh.rota>0?' + Rota':''}</td><td>− ${rs((sh.imp||0)+(sh.emb||0)+(sh.rota||0))}</td></tr>
    <tr><td><b>Lucro estimado Shopee</b></td><td><b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></td></tr></table>`:''}
+   ${amzTabelaZoom(v.amazon)}
    <p class="mu">Menor preço hoje no ML: ${rs(v.ml_min)}${v.ml_full?' (Full)':''}${v.lucro_no_min!=null?` — se você vendesse a esse preço, o lucro seria ${rs(v.lucro_no_min)}`:''}.</p>
    <p class="mu">Nome no catálogo do ML: ${esc(v.nome_ml||'')}</p>
-   ${blocoPub(v)}
+   ${blocoPub(v)}${blocoAmz(v)}
    <h4>Anotação</h4><textarea id="nota" rows="2" placeholder="Ex.: fica no corredor 12, só tem na caixa de 6…">${esc(E[kN(v)]||'')}</textarea>
    <div class="acoes"><button class="btn pri ac-op" onclick="grava([['${kN(v)}',document.getElementById('nota').value]])">Salvar anotação</button>
    <a class="btn" style="text-align:center;text-decoration:none;color:inherit" href="${esc(url(v.link_sams))}" target="_blank">Ver em ${esc(fn)}</a>
    <a class="btn" style="text-align:center;text-decoration:none;color:inherit" href="${esc(url(v.link_ml))}" target="_blank">Ver no ML</a>
    <button class="btn" onclick="fecha()">Fechar</button></div>`);
+  ZOOM_SKU=sku;
 }
-function abre(h){document.getElementById('mbox').innerHTML=h;document.getElementById('modal').style.display='flex'}
+function abre(h){ZOOM_SKU='';document.getElementById('mbox').innerHTML=h;document.getElementById('modal').style.display='flex'}
 function fecha(){document.getElementById('modal').style.display='none'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fecha()});
 
@@ -1864,22 +2035,26 @@ function carregaConfigNegocio(forcar){
 function tWbr(){
   const tab=F.wbrTab||'painel';
   F.wbrTab=tab;
-  const h=`<div class="pg-head"><div><h2>WBR & Regras de Negócio</h2><p>Weekly Business Review (<b>I1–I10</b>), parâmetros dinâmicos de margem, taxas por canal (ML + Shopee CNPJ) e Blacklist BPP.</p></div>
-   ${tab==='painel'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaWbr(true,this)">🔄 Atualizar WBR</button>`:`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaConfigNegocio(true)">🔄 Recarregar regras</button>`}</div>
+  const h=`<div class="pg-head"><div><h2>WBR & Regras de Negócio</h2><p>Weekly Business Review (<b>I1–I10</b>), parâmetros dinâmicos de margem, taxas por canal (ML + Shopee CNPJ + Amazon) e Blacklist BPP.</p></div>
+   ${tab==='painel'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaWbr(true,this)">🔄 Atualizar WBR</button>`:tab==='amazon'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaAmazon(true,this)">🔄 Atualizar Amazon</button>`:`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaConfigNegocio(true)">🔄 Recarregar regras</button>`}</div>
   <div class="chips">
    <button class="chip ${tab==='painel'?'on':''}" onclick="F.wbrTab='painel';desenha()">📊 Painel WBR (Semanal)</button>
    <button class="chip ${tab==='config'?'on':''}" onclick="F.wbrTab='config';desenha()">⚙️ Taxas & Blacklist BPP</button>
+   <button class="chip ${tab==='amazon'?'on':''}" onclick="F.wbrTab='amazon';desenha()">🟣 Amazon</button>
   </div>
   <div id="wbr-stage"></div>`;
   document.getElementById('tela').innerHTML=h;
   if(tab==='painel'&&!WBR_DATA&&!WBR_LOADING)carregaWbr(false);
   else if(tab==='config'&&!CFG_DATA&&!CFG_LOADING)carregaConfigNegocio(false);
+  else if(tab==='amazon'&&!AMZ_DATA&&!AMZ_LOADING)carregaAmazon(false);
   desenhaWbrConteudo();
 }
 function desenhaWbrConteudo(){
   const box=document.getElementById('wbr-stage');
   if(!box)return;
-  if((F.wbrTab||'painel')==='painel')desenhaWbrPainel(box);
+  const t=F.wbrTab||'painel';
+  if(t==='painel')desenhaWbrPainel(box);
+  else if(t==='amazon')desenhaWbrAmazon(box);
   else desenhaWbrConfig(box);
 }
 const WBR_EV_LBL={
@@ -1944,6 +2119,123 @@ function desenhaWbrPainel(box){
   </div>`;
   box.innerHTML=h;
 }
+const AMZ_MOTIVO_LBL={
+  credenciais_lwa_ausentes:'Aguardando liberação da Amazon (credenciais do app LWA na SP-API).',
+  seller_id_ausente:'Falta o Seller ID da conta Amazon.',
+  refresh_token_ausente:'Falta autorizar o app no Seller Central (refresh token).',
+  refresh_token_ilegivel:'Refresh token não pôde ser lido (cifragem). Reautorize o app no Seller Central.',
+  canal_amazon_desligado:'Canal Amazon desligado aqui no painel (interruptor abaixo).',
+  config_amazon_incompleta:'Configuração Amazon incompleta no banco (marketplace/endpoint).',
+  config_indisponivel:'Configuração indisponível agora. Tente atualizar.',
+  token_revogado:'A Amazon revogou o acesso: reautorize o app no Seller Central.'
+};
+const AMZ_OFERTA_LBL={ativo:'À venda',inativo:'Prontas (inativas)',pausado:'Pausadas',bloqueado:'Bloqueadas',erro:'Com erro',rascunho:'Rascunho',revisao:'Revisão'};
+function carregaAmazon(force,btn){
+  if(AMZ_LOADING)return;
+  if(AMZ_DATA&&!force){if(ABA==='wbr')desenhaWbrConteudo();return}
+  AMZ_LOADING=true;AMZ_ERR='';
+  if(btn)btn.disabled=true;
+  if(ABA==='wbr')desenhaWbrConteudo();
+  google.script.run.withSuccessHandler(r=>{
+    AMZ_LOADING=false;if(btn)btn.disabled=false;AMZ_DATA=r||{};
+    if(ABA==='wbr')desenhaWbrConteudo();
+    if(force)toast('Status Amazon atualizado ✓');
+  }).withFailureHandler(e=>{
+    AMZ_LOADING=false;if(btn)btn.disabled=false;AMZ_ERR=(e&&e.message)||String(e);
+    if(ABA==='wbr')desenhaWbrConteudo();
+    toast('Erro ao carregar Amazon: '+AMZ_ERR,3500);
+  }).statusAmazon(TOKEN);
+}
+function desenhaWbrAmazon(box){
+  if(AMZ_LOADING&&!AMZ_DATA){box.innerHTML='<div class="vazio">Carregando status do canal Amazon…</div>';return}
+  if(AMZ_ERR&&!AMZ_DATA){box.innerHTML=`<div class="vazio">Erro ao carregar o canal Amazon: ${esc(AMZ_ERR)}<br><br><button class="btn pri" style="max-width:220px;margin:0 auto" onclick="carregaAmazon(true)">Tentar novamente</button></div>`;return}
+  const a=AMZ_DATA; if(!a){box.innerHTML='<div class="vazio">Carregando…</div>';return}
+  const cr=a.credenciais||{}, cf=a.config||{}, of=a.ofertas||{};
+  const dono=!!(EU&&EU.dono), podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+  const dis=podeAdm?'':' disabled', disD=dono?'':' disabled';
+  const fDec=(n,d)=>n==null||n===''?'':Number(n).toFixed(d).replace('.',',');
+  const sit=a.situacao==='ligado'
+    ?{cls:'ok',t:'✓ Canal Amazon ligado',d:'Robôs ativos: casamento EAN→ASIN, ofertas inativas e pedidos.'}
+    :a.situacao==='aguardando_credenciais'
+    ?{cls:'wa',t:'⏳ Aguardando liberação da Amazon (credenciais)',d:'Assim que a Amazon liberar o app da SP-API no Seller Central e as credenciais forem cadastradas no servidor, o canal pode ser ligado aqui.'}
+    :{cls:'er',t:'⏸ Canal Amazon desligado',d:AMZ_MOTIVO_LBL[a.motivo]||(a.motivo?'Motivo: '+a.motivo:'Ligue o canal no interruptor abaixo.')};
+  const ck=(ok,txt)=>`<div class="side-item" style="cursor:default"><div><div class="sl-t">${txt}</div></div><b style="color:${ok?'var(--ok)':'var(--er)'}">${ok?'✓ ok':'✕ pendente'}</b></div>`;
+  const pend=[];
+  if(!cf.conta_bancaria_ok)pend.push('Conta bancária pendente: cadastre no Seller Central e marque "conta bancária ok" abaixo.');
+  if(!cf.amazon_ativo)pend.push('Interruptor do canal está desligado.');
+  let h='';
+  if(!podeAdm)h+=`<div class="ped-alerta wa" style="margin-bottom:14px">👁 Modo somente leitura — apenas <b>dono</b> ou <b>administrador</b> edita os parâmetros Amazon.</div>`;
+  h+=`<div class="disp ${sit.cls}" style="padding:12px 14px;margin:0 0 14px"><div style="font-size:15px"><b>${esc(sit.t)}</b></div><div style="margin-top:3px">${esc(sit.d)}</div>${pend.length?'<ul style="margin:6px 0 0 18px;padding:0">'+pend.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}</div>`;
+  if(a.lwa_secret_alerta){
+    const d=Number(a.lwa_secret_dias);
+    h+=`<div class="ped-alerta er" style="margin-bottom:14px">🔑 <b>Segredo LWA da Amazon ${d<0?'VENCIDO há '+Math.abs(d)+' dia(s)':'expira em '+d+' dia(s)'}</b>${/^\d{4}-\d{2}-\d{2}/.test(String(a.lwa_secret_expira_em||''))?' ('+esc(String(a.lwa_secret_expira_em).slice(0,10).split('-').reverse().join('/'))+')':''}. Gere um novo segredo no Developer Central e atualize no servidor antes do prazo, senão o canal para.</div>`;
+  }
+  h+=`<div class="kpis">
+   <div class="kpi"><span class="mu">Ofertas à venda</span><b style="color:var(--ok)">${Number(a.ofertas_ativas||0)}</b></div>
+   <div class="kpi"><span class="mu">Pedidos Amazon em aberto</span><b style="color:${a.pedidos_abertos?'var(--pri)':'var(--tx)'}">${Number(a.pedidos_abertos||0)}</b></div>
+   <div class="kpi"><span class="mu">Último sync de pedidos</span><b style="font-size:16px">${a.pedidos_ultimo_sync?esc(dt(a.pedidos_ultimo_sync)):'—'}</b>${a.pedidos_api_versao?`<span class="mu" style="font-size:12px">Orders API ${esc(a.pedidos_api_versao)}</span>`:''}</div>
+   <div class="kpi"><span class="mu">Marketplace</span><b style="font-size:15px">${esc(cf.marketplace_id||'—')}</b></div></div>
+  <div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Ofertas por status</h3></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(of).length?Object.keys(of).map(k=>`<span class="tag ${AMZ_ST_CLS[k]||'t-mu'}">${esc(AMZ_OFERTA_LBL[k]||k)}: ${Number(of[k]||0)}</span>`).join(''):'<span class="mu">Nenhuma oferta criada ainda.</span>'}</div>
+  </div>
+  <div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Credenciais SP-API</h3><span class="mu" style="font-size:12px">Ficam cifradas no servidor — nunca aparecem aqui</span></div>
+   ${ck(cr.lwa_client,'App LWA (Client ID/Secret)')}${ck(cr.seller_id,'Seller ID')}${ck(cr.refresh_token,'Autorização do app (refresh token)')}${ck(cr.cifragem,'Cifragem AES-256-GCM')}
+  </div>
+  <div class="funil-card">
+   <div class="card-hdr"><h3>🟣 Parâmetros do canal Amazon</h3><span class="mu" style="font-size:12px">Comissões por categoria e DBA ficam em ⚙️ Taxas & Blacklist BPP</span></div>
+   <p class="sub">Os interruptores de canal e conta bancária só podem ser alterados pelo <b>dono</b>. Nenhuma oferta vai ao ar sem clique em ▶ Ativar na Amazon (aba Aprovados).</p>
+   <div class="cfg-grid">
+    <label class="cfg-field"><span>Canal Amazon ligado</span><select id="amz_ativo"${disD}><option value="0"${cf.amazon_ativo?'':' selected'}>Desligado</option><option value="1"${cf.amazon_ativo?' selected':''}>Ligado</option></select></label>
+    <label class="cfg-field"><span>Conta bancária ok (Seller Central)</span><select id="amz_banco"${disD}><option value="0"${cf.conta_bancaria_ok?'':' selected'}>Pendente</option><option value="1"${cf.conta_bancaria_ok?' selected':''}>Confirmada</option></select></label>
+    <label class="cfg-field"><span>Logística</span><select id="amz_log"${dis}><option value="dba"${cf.logistica!=='envio_proprio'?' selected':''}>DBA (coleta Amazon)</option><option value="envio_proprio"${cf.logistica==='envio_proprio'?' selected':''}>Envio próprio</option></select></label>
+    <label class="cfg-field"><span>Prazo de manuseio (dias, 1–5)</span><input id="amz_hand" type="number" min="1" max="5" value="${cf.handling_dias!=null?Number(cf.handling_dias):''}"${dis}></label>
+    <label class="cfg-field"><span>Unidades expostas (1–2)</span><input id="amz_qtd" type="number" min="1" max="2" value="${cf.qtd_ativa!=null?Number(cf.qtd_ativa):''}"${dis}></label>
+    <label class="cfg-field"><span>Preço teto (R$)</span><input id="amz_teto" type="text" inputmode="decimal" value="${fDec(cf.preco_teto_rs,2)}"${dis}></label>
+    <label class="cfg-field"><span>Mais Vantagens (%)</span><input id="amz_vant" type="text" inputmode="decimal" value="${cf.vantagens_pct!=null?fDec(cf.vantagens_pct*100,1):''}"${dis}></label>
+    <label class="cfg-field"><span>Tolerância vs. destaque (%)</span><input id="amz_tol" type="text" inputmode="decimal" value="${cf.buybox_tolerancia_pct!=null?fDec(cf.buybox_tolerancia_pct*100,1):''}"${dis}></label>
+    <label class="cfg-field"><span>Segredo LWA expira em</span><input id="amz_lwa" type="date" value="${/^\d{4}-\d{2}-\d{2}/.test(String(a.lwa_secret_expira_em||''))?esc(String(a.lwa_secret_expira_em).slice(0,10)):''}"${dis}></label>
+   </div>
+   ${podeAdm?`<div class="acoes" style="margin-top:4px"><button class="btn pri" style="flex:0 0 auto;padding:10px 18px" onclick="salvaAmazonUI(this)">💾 Salvar parâmetros Amazon</button></div>`:''}
+  </div>`;
+  box.innerHTML=h;
+}
+function salvaAmazonUI(btn){
+  if(!(EU&&(EU.dono||EU.nivel==='admin')))return toast('Seu nível de acesso não permite.');
+  const g=x=>document.getElementById(x);
+  const pct2=v=>{const n=parseNumBR(v);return n==null?null:Math.round(n*100)/10000};
+  const dados={
+    amazon_logistica:g('amz_log').value,
+    amazon_handling_dias:parseInt(g('amz_hand').value,10),
+    amazon_qtd_ativa:parseInt(g('amz_qtd').value,10),
+    amazon_preco_teto_rs:parseNumBR(g('amz_teto').value),
+    amazon_vantagens_pct:pct2(g('amz_vant').value),
+    amazon_buybox_tolerancia_pct:pct2(g('amz_tol').value),
+    amazon_lwa_secret_expira_em:g('amz_lwa').value||null
+  };
+  for(const k of ['amazon_handling_dias','amazon_qtd_ativa','amazon_preco_teto_rs','amazon_vantagens_pct','amazon_buybox_tolerancia_pct']){
+    if(dados[k]==null||!Number.isFinite(dados[k]))return toast('Preencha todos os campos numéricos (ex.: 2,5).',3500);
+  }
+  if(dados.amazon_qtd_ativa<1||dados.amazon_qtd_ativa>2)return toast('Unidades expostas: use 1 ou 2.',3500);
+  if(dados.amazon_handling_dias<1||dados.amazon_handling_dias>5)return toast('Prazo de manuseio: entre 1 e 5 dias.',3500);
+  if(EU.dono){dados.amazon_ativo=g('amz_ativo').value==='1';dados.amazon_conta_bancaria_ok=g('amz_banco').value==='1'}
+  const ligando=EU.dono&&dados.amazon_ativo&&!(AMZ_DATA&&AMZ_DATA.config&&AMZ_DATA.config.amazon_ativo);
+  if(ligando&&btn&&!btn.dataset.ok){
+    btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent='Confirmar: ligar o canal Amazon?';
+    setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='💾 Salvar parâmetros Amazon'}},5000);
+    return;
+  }
+  if(btn){btn.disabled=true;btn.textContent='⏳ Salvando…'}
+  google.script.run.withSuccessHandler(()=>{
+    if(btn){btn.disabled=false;delete btn.dataset.ok;btn.textContent='💾 Salvar parâmetros Amazon'}
+    toast('✓ Parâmetros Amazon salvos');carregaAmazon(true);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;delete btn.dataset.ok;btn.textContent='💾 Salvar parâmetros Amazon'}
+    const m=String((e&&e.message)||e);
+    toast(/403/.test(m)?'Só o dono pode ligar/desligar o canal ou marcar a conta bancária.':'Erro ao salvar: '+m,4500);
+  }).salvarConfigAmazon(dados,TOKEN);
+}
 function desenhaWbrConfig(box){
   if(CFG_LOADING&&!CFG_DATA){box.innerHTML='<div class="vazio">Carregando regras de negócio, taxas e blacklist BPP…</div>';return}
   if(CFG_ERR&&!CFG_DATA){box.innerHTML=`<div class="vazio">Erro ao carregar regras: ${esc(CFG_ERR)}<br><br><button class="btn pri" style="max-width:220px;margin:0 auto" onclick="carregaConfigNegocio(true)">Tentar novamente</button></div>`;return}
@@ -1956,7 +2248,7 @@ function desenhaWbrConfig(box){
   const dis=podeAdm?'':' disabled';
   const fDec=(n,d)=>Number(n||0).toFixed(d).replace('.',',');
   const blAtivas=bl.filter(x=>x.ativo).length;
-  const canalLbl={ml:'🟡 Mercado Livre',shopee:'🟠 Shopee CNPJ',todos:'Todos'};
+  const canalLbl={ml:'🟡 Mercado Livre',shopee:'🟠 Shopee CNPJ',amazon:'🟣 Amazon',todos:'Todos'};
 
   let h='';
   if(!podeAdm){
@@ -1985,7 +2277,7 @@ function desenhaWbrConfig(box){
   </div>`;
 
   h+=`<div class="funil-card" style="margin-bottom:18px">
-   <div class="card-hdr"><h3>Taxas por Canal (Mercado Livre & Shopee Brasil CNPJ)</h3><span class="mu" style="font-size:12px">${taxas.length} faixa(s) configuradas</span></div>
+   <div class="card-hdr"><h3>Taxas por Canal (Mercado Livre, Shopee CNPJ & Amazon)</h3><span class="mu" style="font-size:12px">${taxas.length} faixa(s) configuradas</span></div>
    <p class="sub">Edite comissão (%), taxa fixa (R$) e frete padrão por faixa de preço e salve linha a linha.</p>
    <div class="tbl-wrap"><table class="cfg-tbl">
     <thead><tr><th>Canal</th><th>Faixa de preço</th><th>Tipo</th><th>Comissão (%)</th><th>Taxa fixa (R$)</th><th>Frete padrão (R$)</th><th>Ativa</th>${podeAdm?'<th>Ação</th>':''}</tr></thead>
@@ -1993,7 +2285,7 @@ function desenhaWbrConfig(box){
       const tid=id(t.id);
       const faixaStr=rs(t.preco_min)+' – '+(t.preco_max!=null?rs(t.preco_max):'∞');
       return `<tr>
-       <td><span class="tag ${t.canal==='shopee'?'t-wa':'t-ok'}">${esc(canalLbl[t.canal]||t.canal)}</span></td>
+       <td><span class="tag ${t.canal==='shopee'?'t-wa':t.canal==='amazon'?'t-amz':'t-ok'}">${esc(canalLbl[t.canal]||t.canal)}</span></td>
        <td style="white-space:nowrap;font-weight:600">${faixaStr}</td>
        <td class="mu">${esc(t.tipo)}</td>
        <td><input id="tx_com_${tid}" type="text" inputmode="decimal" value="${fDec((t.comissao_pct||0)*100,1)}"${dis}></td>
@@ -2012,7 +2304,7 @@ function desenhaWbrConfig(box){
    ${podeAdm?`<div class="bpp-add">
     <input id="bpp_marca" type="text" maxlength="60" placeholder="Marca (ex.: Nike, Stanley)">
     <input id="bpp_motivo" type="text" maxlength="180" placeholder="Motivo (padrão: BPP / Propriedade Intelectual)">
-    <select id="bpp_canal"><option value="todos">Canal: Todos</option><option value="ml">Só Mercado Livre</option><option value="shopee">Só Shopee</option></select>
+    <select id="bpp_canal"><option value="todos">Canal: Todos</option><option value="ml">Só Mercado Livre</option><option value="shopee">Só Shopee</option><option value="amazon">Só Amazon</option></select>
     <button class="btn pri" style="flex:0 0 auto;padding:10px 16px;white-space:nowrap" onclick="adicionaBppUI(this)">➕ Adicionar marca</button>
    </div>`:''}
    <div class="barra" style="margin:8px 0 4px">
@@ -2032,7 +2324,7 @@ function desenhaListaBpp(){
   const fil=q?bl.filter(b=>(String(b.marca_exibicao||'')+' '+String(b.motivo||'')+' '+String(b.canal||'')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)):bl;
   if(contEl)contEl.textContent=fil.length+' marca(s)';
   const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
-  const canalBadge=c=>c==='ml'?'ML':c==='shopee'?'Shopee':'Todos';
+  const canalBadge=c=>c==='ml'?'ML':c==='shopee'?'Shopee':c==='amazon'?'Amazon':'Todos';
   if(!fil.length){listEl.innerHTML='<div class="vazio" style="grid-column:1/-1;padding:24px">Nenhuma marca encontrada.</div>';return}
   listEl.innerHTML=fil.map(b=>{
     const bid=Number(b.id);
