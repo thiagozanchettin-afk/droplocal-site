@@ -279,6 +279,9 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .shopee-box .shp-lin{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .shopee-box small{color:#c2410c;opacity:.9;line-height:1.3}
 .t-shp{background:#ffedd5;color:#9a3412}
+.tiktok-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12.5px;color:#0f172a;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tiktok-box small{color:#475569}
+.t-tt{background:#0f172a;color:#fff}
 .shp-acao{margin:4px 0 2px;padding:6px 8px;border-radius:10px;background:#fffaf5;border:1px dashed #fdba74}
 .shp-acao ul{margin:2px 0 4px 16px;padding:0;font-size:12px;color:#9a3412;line-height:1.35}
 .shp-ped{font-size:12.5px;border-radius:8px;padding:6px 8px;margin:6px 0;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;line-height:1.35}
@@ -1314,7 +1317,7 @@ function cardV(v){
     ${rg.custo_rota>0?`<div class="lin"><span>Custo de rota</span><span>− ${rs(rg.custo_rota)}</span></div>`:''}
     <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
    <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
-   ${boxShopee}${boxAmazon(v)}
+   ${boxShopee}${boxTikTokV(v)}${boxAmazon(v)}
    <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${blocoAmz(v)}${blocoShp(v)}${rodape}
    </div></div>`;
 }
@@ -1468,6 +1471,19 @@ function shpLinkItem(s){
   const it=s&&/^\d+$/.test(String(s.item_id||''))?String(s.item_id):'';
   if(!it)return '';
   return shop?`<a href="https://shopee.com.br/product/${shop}/${it}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">item ${esc(it)} ↗</a>`:`<span class="mu">item ${esc(it)}</span>`;
+}
+// TikTok Shop: anúncio publicado pela planilha + robô do PC (tabela tiktok_listings → v.tiktok)
+const TT_STATUS={ativo:'🎵 No TikTok',em_analise:'🎵 TikTok: em análise',reprovado:'🎵 TikTok: reprovado',desativado:'🎵 TikTok: desativado',rascunho:'🎵 TikTok: rascunho'};
+function boxTikTokV(v,detalhe){
+  const t=v&&v.tiktok; if(!t||!t.status)return '';
+  const cls=t.status==='ativo'?'t-tt':t.status==='reprovado'?'t-er':'t-mu';
+  const pid=/^[0-9]{15,20}$/.test(String(t.product_id||''))?String(t.product_id):'';
+  const lnk=pid&&EU&&EU.dono?`<a href="${esc(url('https://seller-br.tiktok.com/product/edit/'+pid+'?shop_region=BR'))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">abrir na Central ↗</a>`:'';
+  const preco=t.preco!=null?` · <b>${rs(t.preco)}</b>`:'';
+  const est=t.estoque!=null?` · ${Number(t.estoque)} un.`:'';
+  const fis=t.fiscal_ok?'':' · <span style="color:var(--er)">sem dados fiscais (NF-e)</span>';
+  const visto=detalhe&&t.visto_em?`<small>Conferido pelo robô em ${esc(new Date(t.visto_em).toLocaleString('pt-BR'))}</small>`:'';
+  return `<div class="tiktok-box"><span><span class="tag ${cls}">${esc(TT_STATUS[t.status]||t.status)}</span>${preco}${est}${fis}</span>${lnk?'<span>'+lnk+'</span>':''}${visto}</div>`;
 }
 function boxShopeeV(v){
   const sh=v&&v.shopee; if(!sh)return '';
@@ -1899,7 +1915,7 @@ function zoom(sku){
    <tr><td>Embalagem</td><td>− ${rs(rg.embalagem)}</td></tr>
    ${rg.custo_rota>0?`<tr><td>Custo de rota</td><td>− ${rs(rg.custo_rota)}</td></tr>`:''}
    <tr><td><b>Lucro</b></td><td><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></td></tr></table>
-   ${shpTabelaZoom(sh)}
+   ${shpTabelaZoom(sh)}${boxTikTokV(v,true)}
    ${amzTabelaZoom(v.amazon)}
    <p class="mu">Menor preço hoje no ML: ${rs(v.ml_min)}${v.ml_full?' (Full)':''}${v.lucro_no_min!=null?` — se você vendesse a esse preço, o lucro seria ${rs(v.lucro_no_min)}`:''}.</p>
    <p class="mu">Nome no catálogo do ML: ${esc(v.nome_ml||'')}</p>
