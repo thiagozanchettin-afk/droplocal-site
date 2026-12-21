@@ -275,7 +275,13 @@ body.menuAberto .nav-grp:first-child,#lado:hover .nav-grp:first-child{padding-to
 .amz-acao ul{margin:2px 0 4px 16px;padding:0;font-size:12px;color:#6b21a8;line-height:1.35}
 .acoes button:disabled{opacity:.55;cursor:not-allowed}
 .amz-ped{font-size:12.5px;border-radius:8px;padding:6px 8px;margin:6px 0;background:#f5f3ff;color:#5b21b6;border:1px solid #ddd6fe;line-height:1.35}
-.shopee-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.shopee-box{margin:6px 0 2px;padding:7px 10px;border-radius:10px;background:#fff7ed;border:1px solid #fed7aa;font-size:12.5px;color:#9a3412;display:flex;flex-direction:column;gap:3px}
+.shopee-box .shp-lin{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.shopee-box small{color:#c2410c;opacity:.9;line-height:1.3}
+.t-shp{background:#ffedd5;color:#9a3412}
+.shp-acao{margin:4px 0 2px;padding:6px 8px;border-radius:10px;background:#fffaf5;border:1px dashed #fdba74}
+.shp-acao ul{margin:2px 0 4px 16px;padding:0;font-size:12px;color:#9a3412;line-height:1.35}
+.shp-ped{font-size:12.5px;border-radius:8px;padding:6px 8px;margin:6px 0;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;line-height:1.35}
 .bpp-alert{margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--erb);border:1px solid #f7b9be;color:#991b1b;font-size:12.5px;font-weight:700;line-height:1.35}
 .wbr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:18px}
 .wbr-card{background:#fff;border:1px solid var(--li);border-radius:14px;padding:14px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px}
@@ -408,7 +414,7 @@ let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){re
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
 function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
 const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',preTab:'aguardando_ia',preFull:'todos',preForn:'',preSec:'',preBusca:'',preOrdem:'vantagem',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas',wbrTab:'painel',bppBusca:''};
-let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='', AMZ_DATA=null, AMZ_LOADING=false, AMZ_ERR='';
+let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='', AMZ_DATA=null, AMZ_LOADING=false, AMZ_ERR='', SHP_DATA=null, SHP_LOADING=false, SHP_ERR='', SHP_AUTH=null;
 const RUPTURAS_SESSAO={};
 function regrasOp(){
   const r=(D&&D.regras)||{};
@@ -504,6 +510,11 @@ function custoPago(p){const v=E[kC(p)];if(v==null||v==='')return null;const n=pa
 function fasePedido(p){
   if(p.status==='cancelled'||p.envio_status==='cancelled')return 'cancelados';
   if(p.envio_status==='delivered')return 'entregues';
+  // Shopee: status em minúsculas vindos da Open Platform (só afeta pedidos origem/canal 'shopee').
+  if(ehPedShp(p)){
+    if(p.envio_status==='completed'||p.envio_status==='to_confirm_receive')return 'entregues';
+    if(p.envio_status==='to_return')return 'transporte';
+  }
   if(p.envio_status==='shipped'||etapa(p)==='postado')return 'transporte';
   if(etapa(p)==='comprado'||etapa(p)==='embalado')return 'despachar';
   return 'comprar';
@@ -521,7 +532,14 @@ function calcGanhoPed(p,custoUn){
     if(az&&az.preco>0&&az.comissao!=null){
       com=bruto*((Number(az.comissao)||0)+(Number(az.vantagens)||0))/az.preco;
       frete=(Number(az.dba)||0)*qtd;
-    } else {com=0;frete=0;semTaxa=true}
+    } else {com=0;frete=0;semTaxa='amazon'}
+  } else if(ehPedShp(p)){
+    // Shopee: comissão % + taxa fixa por item da simulação do SKU (faixas do banco); sem simulação → não inventa.
+    const vz=p.sams&&p.sams.sku?((D&&D.vitrine)||[]).find(x=>x.sku===p.sams.sku):null, sz=vz&&vz.shopee;
+    if(sz&&sz.p>0&&sz.com_pct!=null){
+      com=bruto*(Number(sz.com_pct)||0)+(Number(sz.taxa_fixa)||0)*qtd;
+      frete=0;
+    } else {com=0;frete=0;semTaxa='shopee'}
   } else {
     com=p.comissao_un!=null?p.comissao_un*qtd:bruto*0.14;
     frete=p.frete_vendedor!=null?p.frete_vendedor:0;
@@ -618,8 +636,11 @@ function ehSelecionado(v){return !!(v&&v.fonte_ml==='api'&&v.competitivo)}
 function ehSelecionadoLimpo(v){return ehSelecionado(v)&&!alertaDivergencia(v)}
 function ehSelecionadoVerificadoIA(v){return ehSelecionadoLimpo(v)&&!v.bpp&&!!(v.ia&&v.ia.veredito==='igual')}
 function ehCandidato(v){return !!(v&&v.competitivo&&v.fonte_ml!=='api'&&v.pub&&v.pub.item_id&&!ehAlcool(v))}
-function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.origem==='amazon'||p.sams))}
+function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.origem==='amazon'||p.origem==='shopee'||p.sams))}
 function ehPedAmz(p){return !!(p&&(p.origem==='amazon'||p.canal==='amazon'))}
+function ehPedShp(p){return !!(p&&(p.origem==='shopee'||p.canal==='shopee'))}
+function msgSemTaxa(g){return g&&g.semTaxa==='shopee'?'Taxas Shopee ainda não simuladas para este SKU — confira na Central do Vendedor Shopee':'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central'}
+const SHP_CENTRAL='https://seller.shopee.com.br/portal/sale/order';
 function prazoRest(iso){const t=Date.parse(iso);if(!isFinite(t))return '';const h=Math.round((t-Date.now())/3600000);if(h<0)return ' · ATRASADO';return h<48?' · faltam '+h+'h':' · faltam '+Math.round(h/24)+' dias'}
 function contagensFunil(){
   const V=(D&&D.vitrine)||[];
@@ -781,7 +802,7 @@ function tPainel(){
 function tPedidos(){
   const todos=D.pedidos||[];
   const orig=F.pedOrig||'todos';
-  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):orig==='amazon'?ehPedAmz(p):orig==='ml'?!ehPedAmz(p):true);
+  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):orig==='amazon'?ehPedAmz(p):orig==='shopee'?ehPedShp(p):orig==='ml'?(!ehPedAmz(p)&&!ehPedShp(p)):true);
   const grp={comprar:[],despachar:[],transporte:[],entregues:[],cancelados:[]};
   filOrig.forEach(p=>grp[fasePedido(p)].push(p));
   let aba=F.ped;
@@ -813,7 +834,8 @@ function tPedidos(){
     <option value="sams"${orig==='sams'?' selected':''}>Dropshipping (Fornecedores)</option>
     <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option>
     <option value="ml"${orig==='ml'?' selected':''}>🟡 Canal: Mercado Livre</option>
-    <option value="amazon"${orig==='amazon'?' selected':''}>🟣 Canal: Amazon</option></select>
+    <option value="amazon"${orig==='amazon'?' selected':''}>🟣 Canal: Amazon</option>
+    <option value="shopee"${orig==='shopee'?' selected':''}>🟠 Canal: Shopee</option></select>
     ${aba==='entregues'&&entComCusto.length?`<span class="tag t-ok">Lucro real apurado (${entComCusto.length} ped.): ${rs(lucEnt)}</span>`:''}
     <span class="cont">${L.length} pedido(s)</span></div></div>`;
   const vazios={
@@ -827,24 +849,31 @@ function tPedidos(){
   const cardPed=(p,idx)=>{
     const rg=regrasOp();
     const s=p.sams, fn=s?fornDe(s):'';
-    const amz=ehPedAmz(p);
-    const origTag=(amz?'<span class="tag t-amz">🟣 Amazon</span> ':'')+(s?`<span class="tag t-wa">${esc(fn)}</span>`:amz?'<span class="tag t-er">SKU não identificado</span>':`<span class="tag t-mu">Estoque próprio</span>`);
+    const amz=ehPedAmz(p), shp=!amz&&ehPedShp(p), ext=amz||shp;
+    const origTag=(amz?'<span class="tag t-amz">🟣 Amazon</span> ':shp?'<span class="tag t-shp">🟠 Shopee</span> ':'')+(s?`<span class="tag t-wa">${esc(fn)}</span>`:ext?'<span class="tag t-er">SKU não identificado</span>':`<span class="tag t-mu">Estoque próprio</span>`);
+    const lnkAnShp=shp&&url(p.link)?`<a class="btn" style="flex:0;text-decoration:none;color:inherit;white-space:nowrap" href="${esc(url(p.link))}" target="_blank" rel="noopener noreferrer">Ver anúncio ↗</a>`:'';
     const lnkPed=amz
       ?`<a class="btn" style="flex:0;text-decoration:none;color:inherit;white-space:nowrap" href="https://sellercentral.amazon.com.br/orders-v3/order/${id(p.id)}" target="_blank">Ver no Seller Central ↗</a>`
+      :shp?`<a class="btn" style="flex:0;text-decoration:none;color:inherit;white-space:nowrap" href="${SHP_CENTRAL}" target="_blank" rel="noopener noreferrer" title="Procure o pedido #${esc(p.id)} na Central do Vendedor">Ver na Central do Vendedor ↗</a>${lnkAnShp}`
       :`<a class="btn" style="flex:0;text-decoration:none;color:inherit" href="https://www.mercadolivre.com.br/vendas/${id(p.pack||p.id)}/detalhe" target="_blank">Ver no ML ↗</a>`;
-    const avisoAmz=amz?`<div class="amz-ped">🟣 <b>Pedido Amazon:</b> emitir NF-e e etiqueta DBA pelo <b>Seller Central</b> por enquanto (sem dados do comprador aqui).${p.conferir_prateleira?'<br>⚠️ <b>Conferir prateleira:</b> a oferta não está ativa agora (pausada/corrida) — confirme o estoque antes de comprar.':''}</div>`:'';
+    const conferirTxt=p.conferir_prateleira?`<br>⚠️ <b>Conferir prateleira:</b> ${shp?'o anúncio':'a oferta'} não está ativ${shp?'o':'a'} agora (pausad${shp?'o':'a'}/corrida) — confirme o estoque antes de comprar.`:'';
+    const destShp=shp&&(p.cidade||p.uf)?` Destino: <b>${esc(p.cidade||'')}${p.cidade&&p.uf?'/':''}${esc(p.uf||'')}</b>.`:'';
+    const avisoAmz=amz?`<div class="amz-ped">🟣 <b>Pedido Amazon:</b> emitir NF-e e etiqueta DBA pelo <b>Seller Central</b> por enquanto (sem dados do comprador aqui).${conferirTxt}</div>`
+      :shp?`<div class="shp-ped">🟠 <b>Pedido Shopee:</b> emitir NF-e e etiqueta pela <b>Central do Vendedor Shopee</b> (sem dados do comprador aqui).${destShp}${p.shopee_status?' Status Shopee: <b>'+esc(p.shopee_status)+'</b>.':''}${conferirTxt}</div>`:'';
     const stTag=p.status==='cancelled'?'<span class="tag t-er">Cancelado</span>':(p.envio?`<span class="tag ${p.envio_status==='delivered'?'t-ok':p.envio_status==='shipped'?'t-full':'t-mu'}">${esc(p.envio)}</span>`:'');
     const cp=custoPago(p);
     const valIni=cp!=null?cp:(s&&s.custo!=null?s.custo:null);
     const g=calcGanhoPed(p,valIni);
     const uid='cp_'+idx;
-    const taxTxt=`Venda ${rs(g.bruto)} · ${amz?'Comissão + Vantagens Amazon':'Comissão ML'} −${rs(g.com)}${g.frete?` · ${amz?'DBA':'Frete'} −${rs(g.frete)}`:''} · Imp. ${fmtPctLabel(g.impPct)} −${rs(g.imp)} · Emb. −${rs(g.emb)}${g.rota>0?` · Rota −${rs(g.rota)}`:''}`;
+    const taxTxt=`Venda ${rs(g.bruto)} · ${amz?'Comissão + Vantagens Amazon':shp?'Comissão + taxa fixa Shopee':'Comissão ML'} −${rs(g.com)}${g.frete?` · ${amz?'DBA':'Frete'} −${rs(g.frete)}`:''} · Imp. ${fmtPctLabel(g.impPct)} −${rs(g.imp)} · Emb. −${rs(g.emb)}${g.rota>0?` · Rota −${rs(g.rota)}`:''}`;
     const rupKey=String(p.id)+':'+String(p.item);
     const rupReg=RUPTURAS_SESSAO[rupKey]||'';
     const podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
     let blocoFase='';
-    if(aba==='comprar'&&amz){
-      const gTxt=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':(g.lucro<0?'Prejuízo real: ':'Ganho real: ')+rs(g.lucro)+' ('+pct(g.margem)+')'+(g.faixa==='ok'?' ✓':g.faixa==='wa'?' — abaixo da meta':'');
+    // Chave p:<id>:<item> vai dentro de onclick: só renderiza se os ids já forem seguros (id() não altera nada).
+    const kPSeguro=('p:'+id(p.id)+':'+id(p.item))===kP(p)?kP(p):'';
+    if(aba==='comprar'&&ext){
+      const gTxt=g.semTaxa?msgSemTaxa(g):g.lucro==null?'Digite o valor pago para ver o ganho':(g.lucro<0?'Prejuízo real: ':'Ganho real: ')+rs(g.lucro)+' ('+pct(g.margem)+')'+(g.faixa==='ok'?' ✓':g.faixa==='wa'?' — abaixo da meta':'');
       blocoFase=`${avisoAmz}<div class="ped-calc">
         <label>Preço pago na loja (un.): R$ <input id="${uid}" type="text" inputmode="decimal" value="${valIni!=null?Number(valIni).toFixed(2).replace('.',','):''}" placeholder="0,00" oninput="atualizaGanhoUI('${id(p.id)}','${id(p.item)}','${uid}')"></label>
         <span id="g_${uid}" class="ganho ${g.faixa}">${gTxt}</span>
@@ -854,19 +883,20 @@ function tPedidos(){
         ${pode('p')?`<button class="btn pri" style="flex:0 0 auto" onclick="compradoAmz('${id(p.id)}','${id(p.item)}','${uid}',this)">✓ Comprei → Despachar</button>`:''}
         ${lnkPed}
       </div>`;
-    } else if(aba==='despachar'&&amz){
+    } else if(aba==='despachar'&&ext){
       blocoFase=`${avisoAmz}<div class="ped-calc">
         <span>Custo na compra: <b>${cp!=null?rs(cp)+'/un.':'não informado'}</b></span>
         ${cp!=null&&g.lucro!=null?`<span class="ganho ${g.faixa}">Lucro real: ${rs(g.lucro)} (${pct(g.margem)})</span>`:''}
         <span class="mu" style="font-size:12px">${taxTxt}</span>
       </div>
       <div class="etapas">
-        <a class="btn pri" style="flex:0 0 auto;text-decoration:none;white-space:nowrap" href="https://sellercentral.amazon.com.br/orders-v3/order/${id(p.id)}" target="_blank">🏷️ Etiqueta DBA (Seller Central) ↗</a>
-        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','postado']]);toast('✓ Movido para Em transporte');desenha()">🚚 Marcar como postado</button>`:''}
-        ${pode('p')?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kP(p)}','']]);desenha()">← Voltar p/ Comprar</button>`:''}
+        ${shp?`<a class="btn pri" style="flex:0 0 auto;text-decoration:none;white-space:nowrap" href="${SHP_CENTRAL}" target="_blank" rel="noopener noreferrer">🏷️ NF-e e etiqueta (Central do Vendedor Shopee) ↗</a>`
+          :`<a class="btn pri" style="flex:0 0 auto;text-decoration:none;white-space:nowrap" href="https://sellercentral.amazon.com.br/orders-v3/order/${id(p.id)}" target="_blank">🏷️ Etiqueta DBA (Seller Central) ↗</a>`}
+        ${pode('p')&&kPSeguro?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kPSeguro}','postado']]);toast('✓ Movido para Em transporte');desenha()">🚚 Marcar como postado</button>`:''}
+        ${pode('p')&&kPSeguro?`<button class="btn" style="flex:0 0 auto" onclick="grava([['${kPSeguro}','']]);desenha()">← Voltar p/ Comprar</button>`:''}
       </div>`;
     } else if(aba==='comprar'){
-      const gTxt=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+      const gTxt=g.semTaxa?msgSemTaxa(g):g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
       const alHtml=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
       const nfeMarcado=E[kNfe(p)]==='1';
       const mostraOv=(g.faixa==='er')||(podeAdm&&!nfeMarcado);
@@ -943,7 +973,7 @@ function tPedidos(){
       <div class="bd"><div class="nome">${esc(p.titulo)}</div>
       ${p.variacao?`<div class="mu">${esc(p.variacao)}</div>`:''}
       <div class="lin"><span><b>${p.qtd}×</b> ${rs(p.preco_un)}</span><span class="mu">Pedido #${esc(p.id)} · ${dt(p.data)}</span></div>
-      <div>${origTag} ${stTag} ${p.postar_ate&&aberto(p)?`<span class="tag t-er" title="${amz?'Prazo de envio da Amazon (latest ship date)':'Prazo de postagem'}">${amz?'Enviar até':'Postar até'} ${dt(p.postar_ate)}${prazoRest(p.postar_ate)}</span>`:''}</div>
+      <div>${origTag} ${stTag} ${p.postar_ate&&aberto(p)?`<span class="tag t-er" title="${amz?'Prazo de envio da Amazon (latest ship date)':shp?'Prazo de envio da Shopee (ship by date)':'Prazo de postagem'}">${ext?'Enviar até':'Postar até'} ${dt(p.postar_ate)}${prazoRest(p.postar_ate)}</span>`:''}</div>
       ${s?`<div class="mu">${esc(fn)}: ${esc(s.nome)} · ${esc(s.secao||'')} · site ${rs(s.custo)}</div>`:''}
       ${blocoFase}
       </div></div>`;
@@ -952,7 +982,7 @@ function tPedidos(){
     // Agrupa os pedidos a comprar por Origem (Fornecedor / Estoque próprio)
     const porOrig={};
     L.forEach((p,idx)=>{
-      const kOrig=p.sams?fornDe(p.sams):ehPedAmz(p)?'Amazon (SKU não identificado)':'Estoque próprio';
+      const kOrig=p.sams?fornDe(p.sams):ehPedAmz(p)?'Amazon (SKU não identificado)':ehPedShp(p)?'Shopee (SKU não identificado)':'Estoque próprio';
       (porOrig[kOrig]=porOrig[kOrig]||[]).push({p,idx});
     });
     const origsOrd=Object.keys(porOrig).sort((a,b)=>(a==='Estoque próprio')-(b==='Estoque próprio')||a.localeCompare(b));
@@ -976,7 +1006,7 @@ function atualizaGanhoUI(oid,item,uid){
   const val=parsePrecoBR(inp.value);
   const g=calcGanhoPed(p,val);
   el.className='ganho '+g.faixa;
-  el.textContent=g.semTaxa?'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central':g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
+  el.textContent=g.semTaxa?msgSemTaxa(g):g.lucro==null?'Digite o valor pago para ver o ganho':g.faixa==='ok'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') ✓':g.faixa==='wa'?'Ganho real: '+rs(g.lucro)+' ('+pct(g.margem)+') — abaixo da meta':'Prejuízo real: '+rs(g.lucro)+' ('+pct(g.margem)+')';
   const alEl=document.getElementById('al_'+uid);
   if(alEl){
     alEl.innerHTML=g.faixa==='wa'?'<div class="ped-alerta wa">⚠️ Proteger reputação: compre e entregue; ao confirmar pausaremos o anúncio para revisão</div>':g.faixa==='er'?'<div class="ped-alerta er">⛔ Prejuízo na prateleira — verifique outra loja, registre ruptura ou justifique o override abaixo</div>':'';
@@ -1013,13 +1043,13 @@ function compradoAmz(oid,item,uid,btn){
   if(val==null||val<=0)return toast('Informe o preço real pago na loja antes de confirmar.');
   if(btn)btn.disabled=true;
   grava([[kC(p),val.toFixed(2)],[kP(p),'comprado']]);
-  toast('✓ Compra registrada → Despachar. Emita NF-e e etiqueta DBA no Seller Central.',4000);
+  toast(ehPedShp(p)&&!ehPedAmz(p)?'✓ Compra registrada → Despachar. Emita NF-e e etiqueta na Central do Vendedor Shopee.':'✓ Compra registrada → Despachar. Emita NF-e e etiqueta DBA no Seller Central.',4000);
   desenha();
 }
 function confirmarCompra(oid,item,uid,btn){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   if(!p)return;
-  if(ehPedAmz(p))return compradoAmz(oid,item,uid,btn);
+  if(ehPedAmz(p)||ehPedShp(p))return compradoAmz(oid,item,uid,btn);
   const inp=document.getElementById(uid);
   const val=inp?parsePrecoBR(inp.value):null;
   if(val==null||val<=0)return toast('Informe o preço real pago na loja antes de confirmar.');
@@ -1070,6 +1100,7 @@ function abrirModalRuptura(oid,item){
   const p=(D.pedidos||[]).find(x=>String(x.id)===oid&&x.item===item);
   if(!p)return;
   if(ehPedAmz(p))return toast('Pedido Amazon: trate cancelamento/ruptura pelo Seller Central.',4000);
+  if(ehPedShp(p))return toast('Pedido Shopee: trate cancelamento/ruptura pela Central do Vendedor Shopee.',4000);
   const fn=p.sams?fornDe(p.sams):'Loja local';
   abre(`<h3 style="margin-top:0">⚠️ Registrar ruptura na prateleira</h3>
    <p class="mu" style="margin-top:0"><b>Pedido #${esc(p.id)}</b> · ${esc(p.titulo)}<br>Fornecedor: <b>${esc(fn)}</b></p>
@@ -1107,7 +1138,9 @@ function confirmarRuptura(oid,item,btn){
   }).registrarRupturaPedido({orderId:oid,itemId:item,motivo},TOKEN);
 }
 function faturarAgora(oid,btn){
-  if(ehPedAmz((D.pedidos||[]).find(x=>String(x.id)===String(oid))))return toast('Pedido Amazon: emita a NF-e pelo Seller Central por enquanto.',4000);
+  const pFat=(D.pedidos||[]).find(x=>String(x.id)===String(oid));
+  if(ehPedAmz(pFat))return toast('Pedido Amazon: emita a NF-e pelo Seller Central por enquanto.',4000);
+  if(ehPedShp(pFat))return toast('Pedido Shopee: emita a NF-e pela Central do Vendedor Shopee.',4000);
   if(btn){btn.disabled=true;btn.textContent='⏳ Consultando/Emitindo NF-e…'}
   google.script.run.withSuccessHandler(r=>{
     if(btn){btn.disabled=false;btn.textContent='⚡ Emitir NF-e / Atualizar'}
@@ -1266,9 +1299,7 @@ function cardV(v){
   const boxDiv=div?`<div class="disp ${div.tipo==='kit'||div.tipo==='ia_div'?'er':'wa'}" style="margin:4px 0"><b>${esc(div.msg)}</b></div>`:'';
   const tagIa=(v.ia&&v.ia.veredito==='igual')?`<span class="tag t-ok" title="${esc(v.ia.motivo||'Equivalente confirmado')}">🤖 IA: Equivalente (${Math.round((v.ia.confianca||0)*100)}%) ✓</span>`:'';
   const boxBpp=v.bpp?`<div class="bpp-alert">🛡️ Bloqueio BPP (${esc(v.bpp.marca)}): ${esc(v.bpp.motivo||'Propriedade Intelectual')}</div>`:'';
-  const sh=v.shopee;
-  const shTip=sh&&sh.p?`Shopee CNPJ · Comissão ${fmtPctLabel(sh.com_pct||0)} (${rs(sh.com)}) + Taxa fixa ${rs(sh.taxa_fixa)} + Imp. ${rs(sh.imp)} + Emb. ${rs(sh.emb)}${sh.rota>0?' + Rota '+rs(sh.rota):''}`:'';
-  const boxShopee=(sh&&sh.p)?`<div class="shopee-box" title="${esc(shTip)}"><span>🟠 Shopee CNPJ: <b>${rs(sh.p)}</b></span><span>lucro <b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></span></div>`:'';
+  const boxShopee=boxShopeeV(v);
   return `<div class="card"><div class="img" style="background-image:url('${encodeURI(url(v.foto)).replace(/'/g,'%27')}')" onclick="zoom('${id(v.sku)}')">${badgeTop}</div>
    <div class="bd"><div class="nome">${esc(v.nome)}</div>${boxMl}<div style="margin:2px 0 4px">${tagCat()} <span class="tag t-mu">${esc(fn)}</span></div><div class="mu">${esc(v.marca||'')} · ${esc((v.secao||'').split(' > ').slice(-1)[0])}</div>${boxBpp}${boxDiv}
    <div class="lin"><span>${esc(fn)}</span><b>${rs(v.custo)}</b></div>
@@ -1284,7 +1315,7 @@ function cardV(v){
     <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
    <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
    ${boxShopee}${boxAmazon(v)}
-   <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${blocoAmz(v)}${rodape}
+   <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${blocoAmz(v)}${blocoShp(v)}${rodape}
    </div></div>`;
 }
 const kA=v=>'a:'+v.sku;
@@ -1415,6 +1446,115 @@ function pedeAmazon(sku,acao,btn){
     }
     amzRedesenha(sku);
   }).withFailureHandler(e=>{delete v._amzEnv;toast('Erro: '+(e&&e.message||e),4500);amzRedesenha(sku)}).pedirAnuncioAmazon(sku,acao,TOKEN);
+}
+/* ---------- 🟠 Shopee (Open Platform v2) — selo, simulação e ativar/pausar (só dono, só Aprovados) ---------- */
+const SHP_ST_LBL={sem_anuncio:'sem anúncio',rascunho:'rascunho',inativo:'pronto (inativo)',ativo:'à venda',pausado:'pausado',bloqueado:'bloqueado',erro:'erro'};
+const SHP_ST_CLS={ativo:'t-ok',inativo:'t-shp',pausado:'t-wa',rascunho:'t-mu',bloqueado:'t-er',erro:'t-er'};
+function shpMotivo(s){
+  if(!s)return '';
+  if(s.status==='pausado')return s.motivo_pausa||'';
+  if(s.status==='bloqueado'||s.status==='erro')return ((s.avisos||[]).filter(Boolean)[0])||((s.mensagens||[]).filter(Boolean)[0])||'';
+  return '';
+}
+function shpSelo(s){
+  if(!s||!s.status)return '';
+  const lbl=SHP_ST_LBL[s.status]||String(s.status);
+  const mot=shpMotivo(s);
+  const tip=(s.mensagens||[]).filter(Boolean).join(' · ');
+  return `<span class="tag ${SHP_ST_CLS[s.status]||'t-mu'}" title="${esc(tip||lbl)}">🟠 Shopee: ${esc(lbl)}${mot?' ('+esc(String(mot).slice(0,50))+')':''}</span>`;
+}
+function shpLinkItem(s){
+  const shop=SHP_DATA&&SHP_DATA.credenciais?id(SHP_DATA.credenciais.shop_id):'';
+  const it=s&&/^\d+$/.test(String(s.item_id||''))?String(s.item_id):'';
+  if(!it)return '';
+  return shop?`<a href="https://shopee.com.br/product/${shop}/${it}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">item ${esc(it)} ↗</a>`:`<span class="mu">item ${esc(it)}</span>`;
+}
+function boxShopeeV(v){
+  const sh=v&&v.shopee; if(!sh)return '';
+  const selo=shpSelo(sh), lnk=shpLinkItem(sh);
+  if(!sh.p&&!selo)return '';
+  const shTip=sh.p?`Shopee CNPJ · Comissão ${fmtPctLabel(sh.com_pct||0)} (${rs(sh.com)}) + Taxa fixa ${rs(sh.taxa_fixa)} + Imp. ${rs(sh.imp)} + Emb. ${rs(sh.emb)}${sh.rota>0?' + Rota '+rs(sh.rota):''}`:'';
+  const topo=(selo||lnk)?`<div class="shp-lin"><span>${selo}</span>${lnk?'<span>'+lnk+'</span>':''}</div>`:'';
+  const noAr=sh.preco_no_ar!=null&&sh.status==='ativo'?`<small>No ar: ${rs(sh.preco_no_ar)}${sh.qtd?' ('+Number(sh.qtd)+' un.)':''}</small>`:'';
+  const preco=sh.p?`<div class="shp-lin" title="${esc(shTip)}"><span>🟠 Shopee CNPJ: <b>${rs(sh.p)}</b></span><span>lucro <b style="color:${(sh.lc||0)>0?'var(--ok)':'var(--er)'}">${rs(sh.lc)} (${pct(sh.mg)})</b></span></div>`:(selo?'<small>Sem faixa Shopee no banco para simular preço.</small>':'');
+  return `<div class="shopee-box">${topo}${preco}${noAr}</div>`;
+}
+function shpTabelaZoom(sh){
+  if(!sh)return '';
+  const rg=regrasOp();
+  const selo=shpSelo(sh);
+  if(!sh.p&&!selo)return '';
+  const cab=`<h4>Simulação Shopee Brasil (CNPJ) ${selo}</h4>`;
+  const lnk=shpLinkItem(sh);
+  const info=(lnk||sh.motivo_pausa)?`<p class="mu">${lnk?'Anúncio: '+lnk:''}${sh.motivo_pausa?(lnk?' · ':'')+'Motivo da pausa: '+esc(sh.motivo_pausa):''}</p>`:'';
+  const avs=(sh.avisos||[]).filter(Boolean);
+  const avL=avs.length?`<div class="disp er" style="margin:6px 0"><b>Avisos da Shopee:</b><ul style="margin:4px 0 0 16px;padding:0">${avs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:'';
+  const msgs=(sh.mensagens||[]).filter(Boolean);
+  const lst=msgs.length?`<div class="disp wa" style="margin:6px 0"><b>Por que ainda não pode ativar:</b><ul style="margin:4px 0 0 16px;padding:0">${msgs.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`:'';
+  if(!sh.p)return cab+info+'<p class="mu">Sem preço viável calculado para a Shopee (faixas do banco).</p>'+avL+lst;
+  return cab+info+`<table class="cu"><tr><td>Preço sugerido Shopee</td><td><b>${rs(sh.p)}</b></td></tr>
+   ${sh.preco_no_ar!=null&&sh.status==='ativo'?`<tr><td>Preço no ar${sh.qtd?' ('+Number(sh.qtd)+' un.)':''}</td><td>${rs(sh.preco_no_ar)}</td></tr>`:''}
+   <tr><td>Comissão Shopee (${fmtPctLabel(sh.com_pct||0)})</td><td>− ${rs(sh.com)}</td></tr>
+   <tr><td>Taxa fixa por item</td><td>− ${rs(sh.taxa_fixa)}</td></tr>
+   <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${sh.rota>0?' + Rota':''}</td><td>− ${rs((sh.imp||0)+(sh.emb||0)+(sh.rota||0))}</td></tr>
+   <tr><td><b>Lucro estimado Shopee</b></td><td><b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></td></tr></table>${avL}${lst}`;
+}
+function blocoShp(v){
+  const s=v&&v.shopee; if(!s||!s.status||!(EU&&EU.dono))return '';
+  const aba=abaAn();
+  if(aba!=='aprovados'&&!(aba==='avenda'&&s.pode_pausar))return '';
+  if(stV(v)!=='aprovado'&&!s.pode_pausar)return '';
+  const msgs=(s.mensagens||[]).filter(Boolean);
+  let btns='';
+  if(v._shpEnv)btns='<button disabled>⏳ Enviando à Shopee…</button>';
+  else if(s.pode_pausar)btns=`<button onclick="pedeShopee('${id(v.sku)}','pausar',this)">⏸ Pausar na Shopee</button>`;
+  else if(aba==='aprovados')btns=s.pode_ativar
+    ?`<button class="on-a" onclick="pedeShopee('${id(v.sku)}','ativar',this)">▶ Ativar na Shopee</button>`
+    :`<button disabled title="${esc(msgs.join(' · ')||'Anúncio Shopee ainda não está pronto.')}">▶ Ativar na Shopee</button>`;
+  if(!btns)return '';
+  const lista=(!s.pode_ativar&&!s.pode_pausar&&msgs.length)?`<ul>${msgs.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}${msgs.length>3?`<li>+${msgs.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
+  return `<div class="shp-acao">${lista}<div class="acoes ac-vit" style="padding-top:2px">${btns}</div></div>`;
+}
+function shpErroHumano(r){
+  const e=String((r&&r.erro)||'');
+  const api=String((r&&r.mensagem_api)||'');
+  if(/429|limit|throttl|too.?many/i.test(e+' '+api))return 'A Shopee está limitando chamadas agora. Tente de novo em 1 minuto.';
+  if(/invalid_acce|invalid_token|token_revogado|autorizacao_expirada|loja_nao_autorizada|401|403|unauthori|auth/i.test(e))return 'A Shopee recusou a autorização da loja. Confira em WBR & Regras → 🟠 Shopee.';
+  if(/desligad/i.test(e))return 'Canal Shopee desligado. Confira em WBR & Regras → 🟠 Shopee.';
+  if(/5\d\d|timeout|ECONN|fetch/i.test(e))return 'A Shopee não respondeu. Tente de novo em instantes.';
+  return 'A Shopee recusou'+(api?': '+api.slice(0,160):(e?' ('+e.slice(0,80)+')':''))+'.';
+}
+function pedeShopee(sku,acao,btn){
+  if(!(EU&&EU.dono))return toast('Só o dono pode ativar ou pausar anúncios na Shopee.',3500);
+  if(acao!=='ativar'&&acao!=='pausar')return;
+  const v=(D.vitrine||[]).find(x=>x.sku===sku); if(!v||!v.shopee||v._shpEnv)return;
+  const s=v.shopee;
+  if(acao==='ativar'){
+    if(!s.pode_ativar)return toast('⛔ '+((s.mensagens||[]).join(' · ')||'Ativação indisponível.'),5000);
+    if(btn&&!btn.dataset.ok){
+      const n=(SHP_DATA&&SHP_DATA.config&&SHP_DATA.config.qtd_ativa)?Math.min(2,Number(SHP_DATA.config.qtd_ativa)):'até 2';
+      btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent=`Confirmar: expor ${n} un. a ${s.p?rs(s.p):'preço do banco'}?`;
+      setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='▶ Ativar na Shopee'}},5000);
+      return;
+    }
+  }
+  v._shpEnv=1;amzRedesenha(sku);toast(acao==='ativar'?'Ativando na Shopee…':'Pausando na Shopee…',4000);
+  google.script.run.withSuccessHandler(r=>{
+    delete v._shpEnv;r=r||{};
+    if(r.duplicado){toast('Pedido já enviado há instantes — aguarde a Shopee confirmar.',3500)}
+    else if(r.fila){toast('Pedido na fila: o robô aplica em instantes.',3500)}
+    else if(r.ok){
+      if(r.status)s.status=r.status;
+      if(acao==='ativar'){if(r.preco!=null)s.preco_no_ar=r.preco;if(r.quantidade!=null)s.qtd=r.quantidade;}
+      else s.qtd=0;
+      s.pode_ativar=false;s.pode_pausar=s.status==='ativo';
+      toast(r.aviso?String(r.aviso):(acao==='ativar'?`✓ À venda na Shopee: ${Number(r.quantidade)||1} un. a ${rs(r.preco)}`:'✓ Pausado na Shopee'),4000);
+    } else {
+      if(Array.isArray(r.bloqueios)&&r.bloqueios.length){s.bloqueios=r.bloqueios;s.mensagens=Array.isArray(r.mensagens)?r.mensagens:[];s.pode_ativar=false;}
+      toast('⛔ '+((Array.isArray(r.mensagens)&&r.mensagens.length)?r.mensagens.join(' · '):shpErroHumano(r)),6000);
+    }
+    amzRedesenha(sku);
+  }).withFailureHandler(e=>{delete v._shpEnv;toast('Erro: '+(e&&e.message||e),4500);amzRedesenha(sku)}).pedirAnuncioShopee(sku,acao,TOKEN);
 }
 function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&v&&v.bpp)return toast('Bloqueado por proteção BPP ('+v.bpp.marca+').',3500);if(acao==='ativar'&&v&&v.ia&&v.ia.veredito==='divergente')return toast('Bloqueado pela IA ('+(v.ia.motivo||'divergência de catálogo')+').',3500);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
   E[kA(v)]=acao+'@'+Date.now();v._enviando=1;desenha();toast(acao==='ativar'?'Ativando no Mercado Livre…':'Pausando no Mercado Livre…');
@@ -1759,16 +1899,11 @@ function zoom(sku){
    <tr><td>Embalagem</td><td>− ${rs(rg.embalagem)}</td></tr>
    ${rg.custo_rota>0?`<tr><td>Custo de rota</td><td>− ${rs(rg.custo_rota)}</td></tr>`:''}
    <tr><td><b>Lucro</b></td><td><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></td></tr></table>
-   ${sh&&sh.p?`<h4>Simulação Shopee Brasil (CNPJ)</h4>
-   <table class="cu"><tr><td>Preço sugerido Shopee</td><td><b>${rs(sh.p)}</b></td></tr>
-   <tr><td>Comissão Shopee (${fmtPctLabel(sh.com_pct||0)})</td><td>− ${rs(sh.com)}</td></tr>
-   <tr><td>Taxa fixa por item</td><td>− ${rs(sh.taxa_fixa)}</td></tr>
-   <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${sh.rota>0?' + Rota':''}</td><td>− ${rs((sh.imp||0)+(sh.emb||0)+(sh.rota||0))}</td></tr>
-   <tr><td><b>Lucro estimado Shopee</b></td><td><b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></td></tr></table>`:''}
+   ${shpTabelaZoom(sh)}
    ${amzTabelaZoom(v.amazon)}
    <p class="mu">Menor preço hoje no ML: ${rs(v.ml_min)}${v.ml_full?' (Full)':''}${v.lucro_no_min!=null?` — se você vendesse a esse preço, o lucro seria ${rs(v.lucro_no_min)}`:''}.</p>
    <p class="mu">Nome no catálogo do ML: ${esc(v.nome_ml||'')}</p>
-   ${blocoPub(v)}${blocoAmz(v)}
+   ${blocoPub(v)}${blocoAmz(v)}${blocoShp(v)}
    <h4>Anotação</h4><textarea id="nota" rows="2" placeholder="Ex.: fica no corredor 12, só tem na caixa de 6…">${esc(E[kN(v)]||'')}</textarea>
    <div class="acoes"><button class="btn pri ac-op" onclick="grava([['${kN(v)}',document.getElementById('nota').value]])">Salvar anotação</button>
    <a class="btn" style="text-align:center;text-decoration:none;color:inherit" href="${esc(url(v.link_sams))}" target="_blank">Ver em ${esc(fn)}</a>
@@ -2036,17 +2171,19 @@ function tWbr(){
   const tab=F.wbrTab||'painel';
   F.wbrTab=tab;
   const h=`<div class="pg-head"><div><h2>WBR & Regras de Negócio</h2><p>Weekly Business Review (<b>I1–I10</b>), parâmetros dinâmicos de margem, taxas por canal (ML + Shopee CNPJ + Amazon) e Blacklist BPP.</p></div>
-   ${tab==='painel'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaWbr(true,this)">🔄 Atualizar WBR</button>`:tab==='amazon'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaAmazon(true,this)">🔄 Atualizar Amazon</button>`:`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaConfigNegocio(true)">🔄 Recarregar regras</button>`}</div>
+   ${tab==='painel'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaWbr(true,this)">🔄 Atualizar WBR</button>`:tab==='amazon'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaAmazon(true,this)">🔄 Atualizar Amazon</button>`:tab==='shopee'?`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaShopee(true,this)">🔄 Atualizar Shopee</button>`:`<button class="btn" style="flex:0 0 auto;padding:9px 14px" onclick="carregaConfigNegocio(true)">🔄 Recarregar regras</button>`}</div>
   <div class="chips">
    <button class="chip ${tab==='painel'?'on':''}" onclick="F.wbrTab='painel';desenha()">📊 Painel WBR (Semanal)</button>
    <button class="chip ${tab==='config'?'on':''}" onclick="F.wbrTab='config';desenha()">⚙️ Taxas & Blacklist BPP</button>
    <button class="chip ${tab==='amazon'?'on':''}" onclick="F.wbrTab='amazon';desenha()">🟣 Amazon</button>
+   <button class="chip ${tab==='shopee'?'on':''}" onclick="F.wbrTab='shopee';desenha()">🟠 Shopee</button>
   </div>
   <div id="wbr-stage"></div>`;
   document.getElementById('tela').innerHTML=h;
   if(tab==='painel'&&!WBR_DATA&&!WBR_LOADING)carregaWbr(false);
   else if(tab==='config'&&!CFG_DATA&&!CFG_LOADING)carregaConfigNegocio(false);
   else if(tab==='amazon'&&!AMZ_DATA&&!AMZ_LOADING)carregaAmazon(false);
+  else if(tab==='shopee'&&!SHP_DATA&&!SHP_LOADING)carregaShopee(false);
   desenhaWbrConteudo();
 }
 function desenhaWbrConteudo(){
@@ -2055,6 +2192,7 @@ function desenhaWbrConteudo(){
   const t=F.wbrTab||'painel';
   if(t==='painel')desenhaWbrPainel(box);
   else if(t==='amazon')desenhaWbrAmazon(box);
+  else if(t==='shopee')desenhaWbrShopee(box);
   else desenhaWbrConfig(box);
 }
 const WBR_EV_LBL={
@@ -2235,6 +2373,148 @@ function salvaAmazonUI(btn){
     const m=String((e&&e.message)||e);
     toast(/403/.test(m)?'Só o dono pode ligar/desligar o canal ou marcar a conta bancária.':'Erro ao salvar: '+m,4500);
   }).salvarConfigAmazon(dados,TOKEN);
+}
+/* ---------- 🟠 WBR & Regras → Shopee: situação, credenciais (só booleanos), autorizar loja e parâmetros ---------- */
+const SHP_MOTIVO_LBL={
+  credenciais_partner_ausentes:'Aguardando aprovação do app na Shopee Open Platform (partner id/key no servidor).',
+  loja_nao_autorizada:'Loja Shopee ainda não autorizada: clique em 🔑 Autorizar loja Shopee.',
+  autorizacao_expirada:'A autorização da loja expirou: reautorize a loja.',
+  token_revogado:'A Shopee revogou o acesso da loja: reautorize a loja.',
+  tokens_ilegiveis:'Tokens da loja não puderam ser lidos (cifragem). Reautorize a loja.',
+  canal_shopee_desligado:'Canal Shopee desligado aqui no painel (interruptor abaixo).',
+  config_shopee_incompleta:'Configuração Shopee incompleta no banco (endpoint/logística).',
+  config_indisponivel:'Configuração indisponível agora. Tente atualizar.',
+  sandbox_proibido_neste_ambiente:'Modo sandbox não é permitido neste ambiente.'
+};
+const SHP_ANUNCIO_LBL={ativo:'À venda',inativo:'Prontos (inativos)',pausado:'Pausados',bloqueado:'Bloqueados',erro:'Com erro',rascunho:'Rascunho',sem_anuncio:'Sem anúncio'};
+function carregaShopee(force,btn){
+  if(SHP_LOADING)return;
+  if(SHP_DATA&&!force){if(ABA==='wbr')desenhaWbrConteudo();return}
+  SHP_LOADING=true;SHP_ERR='';
+  if(btn)btn.disabled=true;
+  if(ABA==='wbr')desenhaWbrConteudo();
+  google.script.run.withSuccessHandler(r=>{
+    SHP_LOADING=false;if(btn)btn.disabled=false;SHP_DATA=r||{};
+    if(ABA==='wbr')desenhaWbrConteudo();
+    if(force)toast('Status Shopee atualizado ✓');
+  }).withFailureHandler(e=>{
+    SHP_LOADING=false;if(btn)btn.disabled=false;SHP_ERR=(e&&e.message)||String(e);
+    if(ABA==='wbr')desenhaWbrConteudo();
+    toast('Erro ao carregar Shopee: '+SHP_ERR,3500);
+  }).statusShopee(TOKEN);
+}
+function autorizaShopee(btn){
+  if(!(EU&&EU.dono))return toast('Só o dono pode autorizar a loja Shopee.',3500);
+  const orig=btn?btn.textContent:'';
+  if(btn){btn.disabled=true;btn.textContent='⏳ Gerando link…'}
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.textContent=orig}
+    r=r||{};
+    const u=String(r.url||'');
+    if(!r.ok||!/^https:\/\/[^\s"'<>]+$/i.test(u))return toast('⛔ '+(r.mensagem?String(r.mensagem):'Não consegui gerar o link de autorização da Shopee.'),5000);
+    SHP_AUTH={url:u,expira_em:r.expira_em||null};
+    window.open(u,'_blank','noopener');
+    toast('Abrimos a página da Shopee em outra aba. Faça login com a conta da loja e confirme. Depois clique em 🔄 Atualizar Shopee.',6000);
+    if(ABA==='wbr')desenhaWbrConteudo();
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;btn.textContent=orig}
+    const m=String((e&&e.message)||e);
+    toast(/403/.test(m)?'Só o dono pode autorizar a loja Shopee.':'Erro ao gerar link: '+m,4500);
+  }).gerarUrlAutorizacaoShopee(TOKEN);
+}
+function desenhaWbrShopee(box){
+  if(SHP_LOADING&&!SHP_DATA){box.innerHTML='<div class="vazio">Carregando status do canal Shopee…</div>';return}
+  if(SHP_ERR&&!SHP_DATA){box.innerHTML=`<div class="vazio">Erro ao carregar o canal Shopee: ${esc(SHP_ERR)}<br><br><button class="btn pri" style="max-width:220px;margin:0 auto" onclick="carregaShopee(true)">Tentar novamente</button></div>`;return}
+  const a=SHP_DATA; if(!a){box.innerHTML='<div class="vazio">Carregando…</div>';return}
+  const cr=a.credenciais||{}, cf=a.config||{}, an=a.anuncios||{};
+  const dono=!!(EU&&EU.dono), podeAdm=!!(EU&&(EU.dono||EU.nivel==='admin'));
+  const dis=podeAdm?'':' disabled', disD=dono?'':' disabled';
+  const btnAut=dono?`<button class="btn pri" style="flex:0 0 auto;padding:9px 14px;margin-top:8px" onclick="autorizaShopee(this)">🔑 Autorizar loja Shopee</button>`:'';
+  const sit=a.situacao==='ligado'
+    ?{cls:'ok',t:'✓ Canal Shopee ligado',d:'Robôs ativos: anúncios inativos (estoque 0), re-cheque de ruptura/preço e pedidos.',b:''}
+    :a.situacao==='aguardando_aprovacao'
+    ?{cls:'wa',t:'⏳ Aguardando aprovação da Shopee',d:'O app DropLocal está em análise na Shopee Open Platform. Assim que a Shopee aprovar e o partner id/key for cadastrado no servidor, autorize a loja aqui.',b:''}
+    :a.situacao==='aguardando_autorizacao_loja'
+    ?{cls:'wa',t:'🔑 Aguardando autorização da loja',d:'O app já foi aprovado. Falta o dono autorizar a loja Shopee (login na Central do Vendedor). O link vale 5 minutos.',b:btnAut}
+    :{cls:'er',t:'⏸ Canal Shopee desligado',d:SHP_MOTIVO_LBL[a.motivo]||(a.motivo?'Motivo: '+a.motivo:'Ligue o canal no interruptor abaixo.'),b:/loja_nao_autorizada|autorizacao_expirada|token_revogado|tokens_ilegiveis/.test(String(a.motivo||''))?btnAut:''};
+  const ck=(ok,txt)=>`<div class="side-item" style="cursor:default"><div><div class="sl-t">${txt}</div></div><b style="color:${ok?'var(--ok)':'var(--er)'}">${ok?'✓ ok':'✕ pendente'}</b></div>`;
+  const pend=[];
+  if(!cf.conta_ok)pend.push('Conta da loja pendente: confira CNPJ, conta bancária e Frete Grátis na Central do Vendedor e marque "conta Shopee ok" abaixo.');
+  if(!cf.shopee_ativo)pend.push('Interruptor do canal está desligado.');
+  const dIso=s=>/^\d{4}-\d{2}-\d{2}/.test(String(s||''))?String(s).slice(0,10).split('-').reverse().join('/'):'';
+  let h='';
+  if(!podeAdm)h+=`<div class="ped-alerta wa" style="margin-bottom:14px">👁 Modo somente leitura — apenas <b>dono</b> ou <b>administrador</b> edita os parâmetros Shopee.</div>`;
+  h+=`<div class="disp ${sit.cls}" style="padding:12px 14px;margin:0 0 14px"><div style="font-size:15px"><b>${esc(sit.t)}</b></div><div style="margin-top:3px">${esc(sit.d)}</div>${pend.length?'<ul style="margin:6px 0 0 18px;padding:0">'+pend.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}${sit.b}</div>`;
+  if(SHP_AUTH&&SHP_AUTH.url&&/^https:\/\//i.test(SHP_AUTH.url)){
+    h+=`<div class="ped-alerta wa" style="margin-bottom:14px">🔑 Se a aba não abriu, <a href="${esc(SHP_AUTH.url)}" target="_blank" rel="noopener noreferrer">clique aqui para autorizar a loja na Shopee ↗</a>${SHP_AUTH.expira_em?' (link válido até '+esc(dt(SHP_AUTH.expira_em))+')':''}.</div>`;
+  }
+  if(a.refresh_alerta){
+    const d=Number(a.refresh_dias);
+    h+=`<div class="ped-alerta er" style="margin-bottom:14px">🔑 <b>${d<0?'Autorização da loja Shopee VENCIDA há '+Math.abs(d)+' dia(s)':'Reautorize a loja Shopee em '+d+' dia(s)'}</b>${dIso(a.refresh_expira_em||cr.refresh_expira_em)?' ('+esc(dIso(a.refresh_expira_em||cr.refresh_expira_em))+')':''}. Sem reautorizar, o canal para.${dono?` <button class="btn" style="flex:0 0 auto;padding:5px 10px;font-size:12px;margin-left:6px" onclick="autorizaShopee(this)">🔑 Reautorizar agora</button>`:''}</div>`;
+  }
+  h+=`<div class="kpis">
+   <div class="kpi"><span class="mu">Anúncios à venda</span><b style="color:var(--ok)">${Number(a.anuncios_ativos||0)}</b></div>
+   <div class="kpi"><span class="mu">Pedidos Shopee em aberto</span><b style="color:${a.pedidos_abertos?'var(--pri)':'var(--tx)'}">${Number(a.pedidos_abertos||0)}</b></div>
+   <div class="kpi"><span class="mu">Último sync de pedidos</span><b style="font-size:16px">${a.pedidos_ultimo_sync?esc(dt(a.pedidos_ultimo_sync)):'—'}</b></div>
+   <div class="kpi"><span class="mu">Loja (shop id)</span><b style="font-size:15px">${esc(cr.shop_id||'—')}</b></div></div>
+  <div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Anúncios por status</h3></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(an).length?Object.keys(an).map(k=>`<span class="tag ${SHP_ST_CLS[k]||'t-mu'}">${esc(SHP_ANUNCIO_LBL[k]||k)}: ${Number(an[k]||0)}</span>`).join(''):'<span class="mu">Nenhum anúncio criado ainda.</span>'}</div>
+  </div>
+  <div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>Credenciais Shopee Open Platform</h3><span class="mu" style="font-size:12px">Ficam cifradas no servidor — nunca aparecem aqui</span></div>
+   ${ck(cr.partner===true,'App aprovado (Partner ID/Key)')}${ck(cr.autorizado===true,'Loja autorizada (refresh token)'+(dIso(cr.refresh_expira_em)?' · vence '+esc(dIso(cr.refresh_expira_em)):''))}${ck(Number(cr.lojas||0)>0,'Lojas autorizadas: '+Number(cr.lojas||0))}${ck(cr.cifragem===true,'Cifragem AES-256-GCM')}
+  </div>
+  <div class="funil-card">
+   <div class="card-hdr"><h3>🟠 Parâmetros do canal Shopee</h3><span class="mu" style="font-size:12px">Comissões e taxa fixa ficam em ⚙️ Taxas & Blacklist BPP</span></div>
+   <p class="sub">Os interruptores de canal e conta só podem ser alterados pelo <b>dono</b>. Nenhum anúncio vai ao ar sem clique em ▶ Ativar na Shopee (aba Aprovados).${cf.api_base?' Endpoint: <b>'+esc(cf.api_base)+'</b> (só no servidor).':''}</p>
+   <div class="cfg-grid">
+    <label class="cfg-field"><span>Canal Shopee ligado</span><select id="shp_ativo"${disD}><option value="0"${cf.shopee_ativo?'':' selected'}>Desligado</option><option value="1"${cf.shopee_ativo?' selected':''}>Ligado</option></select></label>
+    <label class="cfg-field"><span>Conta Shopee ok (CNPJ/banco/Frete Grátis)</span><select id="shp_conta"${disD}><option value="0"${cf.conta_ok?'':' selected'}>Pendente</option><option value="1"${cf.conta_ok?' selected':''}>Confirmada</option></select></label>
+    <label class="cfg-field"><span>Prazo de envio (dias, 1–3)</span><input id="shp_hand" type="number" min="1" max="3" value="${cf.handling_dias!=null?Number(cf.handling_dias):''}"${dis}></label>
+    <label class="cfg-field"><span>Unidades expostas (1–2)</span><input id="shp_qtd" type="number" min="1" max="2" value="${cf.qtd_ativa!=null?Number(cf.qtd_ativa):''}"${dis}></label>
+    <label class="cfg-field"><span>Retenção de dados do comprador (dias, 1–30)</span><input id="shp_pii" type="number" min="1" max="30" value="${cf.pii_retencao_dias!=null?Number(cf.pii_retencao_dias):''}"${dis}></label>
+    <label class="cfg-field"><span>Busca de pedidos a cada (min, 5–60)</span><input id="shp_poll" type="number" min="5" max="60" value="${cf.pedidos_poll_min!=null?Number(cf.pedidos_poll_min):''}"${dis}></label>
+    <label class="cfg-field"><span>Logistic ID (canal de envio; vazio = automático)</span><input id="shp_log" type="text" inputmode="numeric" value="${cf.logistic_id!=null&&/^\d+$/.test(String(cf.logistic_id))?String(cf.logistic_id):''}"${dis}></label>
+   </div>
+   ${podeAdm?`<div class="acoes" style="margin-top:4px"><button class="btn pri" style="flex:0 0 auto;padding:10px 18px" onclick="salvaShopeeUI(this)">💾 Salvar parâmetros Shopee</button></div>`:''}
+  </div>`;
+  box.innerHTML=h;
+}
+function salvaShopeeUI(btn){
+  if(!(EU&&(EU.dono||EU.nivel==='admin')))return toast('Seu nível de acesso não permite.');
+  const g=x=>document.getElementById(x);
+  const int=x=>{const s=String(g(x).value||'').trim();return /^\d+$/.test(s)?parseInt(s,10):null};
+  const dados={
+    shopee_handling_dias:int('shp_hand'),
+    shopee_qtd_ativa:int('shp_qtd'),
+    shopee_pii_retencao_dias:int('shp_pii'),
+    shopee_pedidos_poll_min:int('shp_poll')
+  };
+  for(const k of Object.keys(dados)){if(dados[k]==null)return toast('Preencha todos os campos numéricos com números inteiros.',3500)}
+  if(dados.shopee_handling_dias<1||dados.shopee_handling_dias>3)return toast('Prazo de envio: entre 1 e 3 dias.',3500);
+  if(dados.shopee_qtd_ativa<1||dados.shopee_qtd_ativa>2)return toast('Unidades expostas: use 1 ou 2.',3500);
+  if(dados.shopee_pii_retencao_dias<1||dados.shopee_pii_retencao_dias>30)return toast('Retenção de dados: entre 1 e 30 dias.',3500);
+  if(dados.shopee_pedidos_poll_min<5||dados.shopee_pedidos_poll_min>60)return toast('Busca de pedidos: entre 5 e 60 minutos.',3500);
+  const logS=String(g('shp_log').value||'').trim();
+  if(logS&&!/^\d{1,10}$/.test(logS))return toast('Logistic ID: só números (ou deixe vazio).',3500);
+  dados.shopee_logistic_id=logS?parseInt(logS,10):null;
+  if(EU.dono){dados.shopee_ativo=g('shp_ativo').value==='1';dados.shopee_conta_ok=g('shp_conta').value==='1'}
+  const ligando=EU.dono&&dados.shopee_ativo&&!(SHP_DATA&&SHP_DATA.config&&SHP_DATA.config.shopee_ativo);
+  if(ligando&&btn&&!btn.dataset.ok){
+    btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent='Confirmar: ligar o canal Shopee?';
+    setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='💾 Salvar parâmetros Shopee'}},5000);
+    return;
+  }
+  if(btn){btn.disabled=true;btn.textContent='⏳ Salvando…'}
+  google.script.run.withSuccessHandler(()=>{
+    if(btn){btn.disabled=false;delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='💾 Salvar parâmetros Shopee'}
+    toast('✓ Parâmetros Shopee salvos');carregaShopee(true);
+  }).withFailureHandler(e=>{
+    if(btn){btn.disabled=false;delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='💾 Salvar parâmetros Shopee'}
+    const m=String((e&&e.message)||e);
+    toast(/403/.test(m)?'Só o dono pode ligar/desligar o canal ou marcar a conta Shopee.':'Erro ao salvar: '+m,5000);
+  }).salvarConfigShopee(dados,TOKEN);
 }
 function desenhaWbrConfig(box){
   if(CFG_LOADING&&!CFG_DATA){box.innerHTML='<div class="vazio">Carregando regras de negócio, taxas e blacklist BPP…</div>';return}
