@@ -399,7 +399,7 @@ let TOKEN=(()=>{try{return localStorage.getItem('crm_token')||''}catch(e){return
 let DEV_TOK=(()=>{try{return localStorage.getItem('crm_dev_tok')||''}catch(e){return ''}})();
 function guardaToken(t){TOKEN=t||'';try{t?localStorage.setItem('crm_token',t):localStorage.removeItem('crm_token')}catch(e){}}
 function guardaDev(t){DEV_TOK=t||'';try{t?localStorage.setItem('crm_dev_tok',t):localStorage.removeItem('crm_dev_tok')}catch(e){}}
-const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',selTab:'confirmados',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas',wbrTab:'painel',bppBusca:''};
+const F={busca:'',forn:'',secao:'',filtro:'todos',vitMl:'todos',ordem:'rec',ped:'',pedOrig:'todos',anTab:'vitrine',preTab:'aguardando_ia',preFull:'todos',preForn:'',preSec:'',preBusca:'',preOrdem:'vantagem',selFull:'todos',selForn:'',selSec:'',selBusca:'',selOrdem:'vantagem',aprForn:'',aprSec:'',aprVer:'pausados',aprBusca:'',aprOrdem:'lucro',avForn:'',avFiltro:'todos',avBusca:'',avOrdem:'visitas',wbrTab:'painel',bppBusca:''};
 let WBR_DATA=null, WBR_LOADING=false, WBR_ERR='', CFG_DATA=null, CFG_LOADING=false, CFG_ERR='';
 const RUPTURAS_SESSAO={};
 function regrasOp(){
@@ -584,6 +584,12 @@ function alertaDivergencia(v){
   if(!v)return null;
   const kd=ehKitDivergente(v.nome,v.nome_ml);
   if(kd) return {tipo:'kit', msg:`⚠️ Possível KIT/Qtd diferente: fornecedor ${kd.qs} un. × catálogo ML ${kd.qm} un.`};
+  if(v.ia&&v.ia.veredito==='divergente'){
+    return {tipo:'ia_div', msg:`🤖 IA bloqueou divergência (${Math.round((v.ia.confianca||0)*100)}%): ${v.ia.motivo||'produto/catálogo diferente'}`};
+  }
+  if(v.ia&&v.ia.veredito==='revisao_humana'){
+    return {tipo:'ia_rev', msg:`🤖 IA pede revisão (${Math.round((v.ia.confianca||0)*100)}%): ${v.ia.motivo||'conferir equivalência'}`};
+  }
   if(v.ml_min&&v.preco_venda&&v.ml_min>=v.preco_venda*2.2){
     const mult=(v.ml_min/v.preco_venda).toFixed(1).replace('.',',');
     return {tipo:'preco', msg:`⚠️ Preço ML ${mult}× acima — confira se é outro catálogo ou preço inflado`};
@@ -592,15 +598,18 @@ function alertaDivergencia(v){
 }
 function ehSelecionado(v){return !!(v&&v.fonte_ml==='api'&&v.competitivo)}
 function ehSelecionadoLimpo(v){return ehSelecionado(v)&&!alertaDivergencia(v)}
+function ehSelecionadoVerificadoIA(v){return ehSelecionadoLimpo(v)&&!v.bpp&&!!(v.ia&&v.ia.veredito==='igual')}
 function ehCandidato(v){return !!(v&&v.competitivo&&v.fonte_ml!=='api'&&v.pub&&v.pub.item_id&&!ehAlcool(v))}
 function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.sams))}
 function contagensFunil(){
   const V=(D&&D.vitrine)||[];
   const cad=V.filter(v=>v.pub&&v.pub.item_id);
   const audit=V.filter(v=>v.fonte_ml==='api');
-  const sel=V.filter(v=>ehSelecionadoLimpo(v));
+  const preSel=V.filter(v=>ehSelecionadoLimpo(v));
+  const preSelPend=preSel.filter(v=>!(v.ia&&v.ia.veredito==='igual')&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const selIa=V.filter(v=>ehSelecionadoVerificadoIA(v));
+  const selIaPend=selIa.filter(v=>stV(v)!=='aprovado'&&stV(v)!=='descartado');
   const selDiv=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v));
-  const selPend=sel.filter(v=>!stV(v));
   const aprTodos=V.filter(v=>stV(v)==='aprovado');
   const aprPaus=aprTodos.filter(v=>!ehAtivoReal(v));
   const avSams=V.filter(ehAtivoReal);
@@ -621,7 +630,10 @@ function contagensFunil(){
   const visLoja=avLoja.reduce((a,x)=>a+(x.visitas7d||0),0);
   const visConta=(D&&D.resumo&&D.resumo.visitas_7d!=null)?D.resumo.visitas_7d:(visSams+visLoja);
   return {
-    vit:V.length, cad:cad.length, audit:audit.length, sel:sel.length, selPend:selPend.length,
+    vit:V.length, cad:cad.length, audit:audit.length,
+    sel:preSel.length, selPend:selIaPend.length,
+    preSel:preSel.length, preSelPend:preSelPend.length,
+    selIa:selIa.length, selIaPend:selIaPend.length, selDiv:selDiv.length,
     aprTodos:aprTodos.length, aprPaus:aprPaus.length,
     avSams:avSams.length, visSams, vendasSams, fatSams, abSams,
     avLoja:avLoja.length, pausLoja:pausLoja.length, visLoja, vendasLoja, fatLoja, abLoja,
@@ -633,7 +645,7 @@ function abas(){
   const C=contagensFunil();
   const nA=abertos().length;
   const nS=((D&&D.saude&&D.saude.pendentes&&D.saude.pendentes.length)||0)+((D&&D.saude&&D.saude.sem_fiscal)||0);
-  const badges={pedidos:nA,anuncios:C.selPend,saude:nS,usuarios:PEND_USU};
+  const badges={pedidos:nA,anuncios:C.selIaPend||C.preSelPend,saude:nS,usuarios:PEND_USU};
   const permOp={pedidos:1,anuncios:1};
   let html='';
   MENU_GRUPOS.forEach(gr=>{
@@ -656,7 +668,7 @@ function bannerAlertas(){
   return `<div class="alerta-topo"><span>⚠️ <b>${n} ${n===1?'anúncio precisa':'anúncios precisam'} de atenção manual</b> (falha ao pausar no Mercado Livre).</span><button onclick="F.vitMl='alertas';vai('vitrine')">Ver alertas</button></div>`;
 }
 function vai(k){
-  if(k==='vitrine'||k==='selecionados'||k==='aprovados'||k==='avenda'){
+  if(k==='vitrine'||k==='pre_selecionados'||k==='selecionados'||k==='aprovados'||k==='avenda'){
     F.anTab=(EU&&EU.nivel==='operador')?'vitrine':k;
     ABA='anuncios';
   } else if(k==='comprar'){
@@ -688,16 +700,17 @@ function tPainel(){
   const pctStr=(a,b)=>b?Math.round(a/b*100)+'%':'—';
   const etapas=[
     {k:'vitrine', t:'1. Vitrine (Fornecedores ↔ ML)', s:`${C.cad} cadastrados no ML de ${C.vit} mapeados`, n:C.vit, p:'100% base', w:100, cor:'linear-gradient(135deg,#344054,#475467)'},
-    {k:'saude', t:'2. Auditados (API ML)', s:sd.ativa?`Sonda ligada · ${sd.em_sonda||0} em leitura agora`:'Conferidos contra o ganhador real do catálogo', n:C.audit, p:pctStr(C.audit,C.cad)+' dos cadastrados', w:86, cor:'linear-gradient(135deg,#f59e0b,#ff8a00)', conv:`↓ ${pctStr(C.audit,C.cad)} dos cadastrados auditados na API oficial`},
-    {k:'selecionados', t:'3. Selecionados (Ganho real)', s:'Nosso preço ≤ ganhador oficial da API ML', n:C.sel, p:C.selPend?`${C.selPend} p/ avaliar`:'Todos avaliados', w:74, cor:'linear-gradient(135deg,#ff7a1a,#ff5a36)', conv:`↓ ${pctStr(C.sel,Math.max(1,C.audit))} dos auditados têm ganho real`},
-    {k:'aprovados', t:'4. Aprovados', s:`${C.aprPaus} prontos p/ ativar · organizados por seção`, n:C.aprTodos, p:pctStr(C.aprTodos,Math.max(1,C.sel||C.cad))+' aproveit.', w:62, cor:'linear-gradient(135deg,#ff5a36,#ff3d6e)', conv:`↓ ${C.aprTodos} produto(s) aprovados para venda`},
-    {k:'avenda', t:'5. À venda (Dropshipping)', s:`Somente anúncios Drop ativos · ${C.visSams} visitas (7d)`, n:C.avSams, p:C.visSams+' visitas/7d', w:50, cor:'linear-gradient(135deg,#e11d48,#c026d3)', conv:`↓ ${C.avSams} anúncio(s) Drop ativos gerando visitas`},
-    {k:'pedidos_drop', t:'6. Vendas Dropshipping (45d)', s:`Faturamento ${rs(C.fatSams)} · ${C.abSams} em aberto`, n:C.vendasSams, p:rs(C.fatSams), w:40, cor:'linear-gradient(135deg,#12b76a,#059669)', conv:`↓ Conversão final em vendas Dropshipping`}
+    {k:'saude', t:'2. Auditados (API ML)', s:sd.ativa?`Sonda ligada · ${sd.em_sonda||0} em leitura agora`:'Conferidos contra o ganhador real do catálogo', n:C.audit, p:pctStr(C.audit,C.cad)+' dos cadastrados', w:90, cor:'linear-gradient(135deg,#f59e0b,#ff8a00)', conv:`↓ ${pctStr(C.audit,C.cad)} dos cadastrados auditados na API oficial`},
+    {k:'pre_selecionados', t:'3. Pré-Selecionados (API ML)', s:'Nosso preço ≤ ganhador oficial da API ML', n:C.preSel, p:C.preSelPend?`${C.preSelPend} aguardando IA`:'Todos auditados', w:80, cor:'linear-gradient(135deg,#ff7a1a,#ff5a36)', conv:`↓ ${pctStr(C.preSel,Math.max(1,C.audit))} dos auditados têm ganho real`},
+    {k:'selecionados', t:'4. Selecionados Verificados (IA)', s:'Equivalência confirmada pelo Gemini · sem bloqueio BPP', n:C.selIa, p:C.selIaPend?`${C.selIaPend} p/ aprovar`:'Todos avaliados', w:71, cor:'linear-gradient(135deg,#f43f5e,#e11d48)', conv:`↓ ${pctStr(C.selIa,Math.max(1,C.preSel))} dos pré-selecionados verificados pela IA`},
+    {k:'aprovados', t:'5. Aprovados', s:`${C.aprPaus} prontos p/ ativar · organizados por seção`, n:C.aprTodos, p:pctStr(C.aprTodos,Math.max(1,C.selIa||C.preSel||C.cad))+' aproveit.', w:62, cor:'linear-gradient(135deg,#db2777,#c026d3)', conv:`↓ ${C.aprTodos} produto(s) aprovados para venda`},
+    {k:'avenda', t:'6. À venda (Dropshipping)', s:`Somente anúncios Drop ativos · ${C.visSams} visitas (7d)`, n:C.avSams, p:C.visSams+' visitas/7d', w:53, cor:'linear-gradient(135deg,#9333ea,#7c3aed)', conv:`↓ ${C.avSams} anúncio(s) Drop ativos gerando visitas`},
+    {k:'pedidos_drop', t:'7. Vendas Dropshipping (45d)', s:`Faturamento ${rs(C.fatSams)} · ${C.abSams} em aberto`, n:C.vendasSams, p:rs(C.fatSams), w:45, cor:'linear-gradient(135deg,#12b76a,#059669)', conv:`↓ Conversão final em vendas Dropshipping`}
   ];
   const clicaEtapa=k=>k==='pedidos_drop'?"F.ped='todos';F.pedOrig='sams';vai('pedidos')":`vai('${k}')`;
   let h=`<div class="pg-head"><div><h2>Painel de Performance</h2><p>O funil abaixo é 100% Dropshipping (pronto para múltiplos fornecedores locais). Sua loja de estoque próprio fica separada ao lado.</p></div></div>
   <div class="kpis">
-   <div class="kpi"><span class="mu">Selecionados (Drop)</span><b>${C.sel}</b></div>
+   <div class="kpi"><span class="mu">Verificados IA (Drop)</span><b>${C.selIa}</b></div>
    <div class="kpi"><span class="mu">À venda (Drop)</span><b>${C.avSams}</b></div>
    <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${C.visSams}</b></div>
    <div class="kpi"><span class="mu">Vendas 45d (Drop)</span><b>${C.vendasSams}</b></div>
@@ -705,7 +718,7 @@ function tPainel(){
   <div class="funil-grid">
    <div class="funil-card">
     <div class="card-hdr"><h3>Funil de Performance</h3><span class="badge-drop">Dropshipping · ${forns.length} fornecedor${forns.length===1?'':'es'}</span></div>
-    <p class="sub">Fornecedores ativos: ${esc(forns.join(', ')||'—')} · Vitrine → Auditados API → Selecionados → Aprovados → À venda → Vendas</p>
+    <p class="sub">Fornecedores ativos: ${esc(forns.join(', ')||'—')} · Vitrine → Auditados API → Pré-Selecionados → Verificados IA → Aprovados → À venda → Vendas</p>
     <div class="funil">${etapas.map((e,i)=>`
       ${i?`<div class="fn-conv">${esc(e.conv)}</div>`:''}
       <div class="fn-step"><button class="fn-bar" style="width:${e.w}%;background:${e.cor}" onclick="${clicaEtapa(e.k)}">
@@ -734,7 +747,7 @@ function tPainel(){
      <div class="side-list">
       <div class="side-item" onclick="F.ped='abertos';F.pedOrig='todos';vai('pedidos')"><div><div class="sl-t">Pedidos em aberto</div><div class="sl-s">Drop: ${C.abSams} · Estoque próprio: ${C.abLoja}</div></div><b style="color:${nA?'var(--pri)':'var(--ok)'}">${nA}</b></div>
       <div class="side-item" onclick="F.ped='comprar';F.pedOrig='todos';vai('pedidos')"><div><div class="sl-t">Pedidos para comprar</div><div class="sl-s">Agrupados por loja, com cálculo de ganho real</div></div><b>${nC}</b></div>
-      <div class="side-item" onclick="vai('selecionados')"><div><div class="sl-t">Selecionados p/ aprovar</div><div class="sl-s">Confirmados pela API oficial do ML</div></div><b style="color:var(--ok)">${C.selPend}</b></div>
+      <div class="side-item" onclick="vai('selecionados')"><div><div class="sl-t">Selecionados Verificados (IA)</div><div class="sl-s">Prontos p/ aprovar · ${C.preSelPend} aguardando IA em Pré-Selecionados</div></div><b style="color:var(--ok)">${C.selIaPend}</b></div>
       <div class="side-item" onclick="vai('saude')"><div><div class="sl-t">Sonda de preços reais</div><div class="sl-s">${sd.ativa?`Looping 24/7 (25 a cada 30 min · ${sd.sondados_24h||0} hoje)`:'Pausada — clique para retomar'}</div></div><span class="tag ${sd.ativa?'t-ok':'t-mu'}">${sd.ativa?'LOOP':'OFF'}</span></div>
       <div class="side-item" onclick="vai('vitrine')"><div><div class="sl-t">Varredura da Vitrine (Fornecedores)</div><div class="sl-s">Looping contínuo · volta ${(S.varredura&&S.varredura.volta)||1}${(S.varredura&&S.varredura.total_cats)?` (${S.varredura.cat_idx||0}/${S.varredura.total_cats} cats)`:''}</div></div><span class="tag t-ok">LOOP</span></div>
       <div class="side-item" onclick="vai('saude')"><div><div class="sl-t">Saúde da conta ML</div><div class="sl-s">Pendentes: ${(S.pendentes||[]).length} · Sem fiscal: ${S.sem_fiscal||0}</div></div><span class="tag ${((S.pendentes||[]).length+(S.sem_fiscal||0))?'t-er':'t-ok'}">${((S.pendentes||[]).length+(S.sem_fiscal||0))?'Ver':'OK ✓'}</span></div>
@@ -1101,22 +1114,24 @@ function atualizaRastreioPed(sid,btn){
 }
 function paraComprar(){return (D.pedidos||[]).filter(p=>p.status==='paid'&&fasePedido(p)==='comprar')}
 
-/* ---------- anúncios (fluxo unificado 4 etapas) ---------- */
+/* ---------- anúncios (fluxo unificado 5 etapas) ---------- */
 function tAnuncios(){
   const C=contagensFunil();
   const isOp=EU&&EU.nivel==='operador';
   const tab=isOp?'vitrine':(F.anTab||'vitrine');
   F.anTab=tab;
-  const head=`<div class="pg-head"><div><h2>Anúncios — Fluxo Dropshipping</h2><p><b>Vitrine</b> (produtos das lojas ↔ ML) → <b>Selecionados</b> (ganho real confirmado na API ML) → <b>Aprovados</b> (por subcategoria) → <b>À venda</b> (ativos no ML).</p></div></div>
+  const head=`<div class="pg-head"><div><h2>Anúncios — Fluxo Dropshipping</h2><p><b>Vitrine</b> (lojas ↔ ML) → <b>Pré-Selecionados</b> (ganho real na API ML) → <b>Selecionados Verificados (IA)</b> (auditados pelo Gemini) → <b>Aprovados</b> (por subcategoria) → <b>À venda</b> (ativos no ML).</p></div></div>
   <div class="chips" style="margin-bottom:14px">
    <button class="chip ${tab==='vitrine'?'on':''}" onclick="F.anTab='vitrine';LIM=48;desenha()">🏬 Vitrine <span class="cn">${C.vit}</span></button>
-   ${!isOp?`<button class="chip ${tab==='selecionados'?'on':''}" onclick="F.anTab='selecionados';LIM=48;desenha()">🎯 Selecionados <span class="cn">${C.selPend}</span></button>
+   ${!isOp?`<button class="chip ${tab==='pre_selecionados'?'on':''}" onclick="F.anTab='pre_selecionados';LIM=48;desenha()">🔎 Pré-Selecionados <span class="cn">${C.preSelPend}</span></button>
+   <button class="chip ${tab==='selecionados'?'on':''}" onclick="F.anTab='selecionados';LIM=48;desenha()">🎯 Selecionados Verificados (IA) <span class="cn">${C.selIaPend}</span></button>
    <button class="chip ${tab==='aprovados'?'on':''}" onclick="F.anTab='aprovados';LIM=48;desenha()">✅ Aprovados <span class="cn">${C.aprPaus}</span></button>
    <button class="chip ${tab==='avenda'?'on':''}" onclick="F.anTab='avenda';LIM=48;desenha()">🟢 À venda <span class="cn">${C.avSams}</span></button>`:''}
   </div><div id="an-stage"></div>`;
   document.getElementById('tela').innerHTML=head;
   const box=document.getElementById('an-stage');
-  if(tab==='selecionados') tSelecionados(box);
+  if(tab==='pre_selecionados') tPreSelecionados(box);
+  else if(tab==='selecionados') tSelecionados(box);
   else if(tab==='aprovados') tAprovados(box);
   else if(tab==='avenda') tAVenda(box);
   else tVitrine(box);
@@ -1169,16 +1184,16 @@ function disputaHTML(d,ref){if(!d)return '';const m=d.motivo?(MOTIVO_DISP[d.moti
   return '';}
 function cardV(v){
   const rg=regrasOp();
-  const st=stV(v), ativo=ehAtivoReal(v), div=alertaDivergencia(v), sel=ehSelecionadoLimpo(v);
+  const st=stV(v), ativo=ehAtivoReal(v), div=alertaDivergencia(v), sel=ehSelecionadoLimpo(v), verifIa=ehSelecionadoVerificadoIA(v);
   let tag=!v.lido?'<span class="tag t-mu">ML ainda não lido</span>':v.ml_min==null?'<span class="tag t-mu">Sem vendedor no ML</span>':
     v.competitivo?(v.fonte_ml==='api'?(div?'<span class="tag t-er">⚠️ Conferir catálogo/kit</span>':'<span class="tag t-ok">✓ Ganho real confirmado (API)</span>'):'<span class="tag t-ok">Mais barato (leitura prévia)</span>'):`<span class="tag t-wa">${v.acima_pct}% acima do menor</span>`;
-  const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':sel?'<span class="tag t-ok">🎯 Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
+  const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':verifIa?'<span class="tag t-ok">🎯 Verificado IA</span>':sel?'<span class="tag t-mu">🔎 Pré-Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
   let rodape='';
   if(abaAn()==='avenda'){
     rodape='';
   } else if(st==='aprovado'){
     rodape=`<div class="acoes ac-vit"><button onclick="devolve('${id(v.sku)}',this)">✕ Remover dos Aprovados</button></div>`;
-  } else if(abaAn()==='selecionados'){
+  } else if(abaAn()==='selecionados'||abaAn()==='pre_selecionados'){
     rodape=`<div class="acoes ac-vit"><button class="on-a" onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button><button class="${st==='descartado'?'on-d':''}" onclick="marca('${id(v.sku)}','descartado')">${st==='descartado'?'↺ Restaurar':'✕ Descartar'}</button></div>`;
   } else {
     rodape=`<div class="acoes ac-vit"><button onclick="marca('${id(v.sku)}','aprovado')">✓ Aprovar</button></div>`;
@@ -1186,7 +1201,8 @@ function cardV(v){
   const fn=fornDe(v);
   const qBusca=encodeURIComponent((v.nome||'').slice(0,80)).replace(/%20/g,'-');
   const boxMl=v.nome_ml?`<div class="mu" style="font-size:12px;line-height:1.3;margin:2px 0 4px"><b>ML:</b> <a href="${esc(url(v.link_ml))}" target="_blank" style="color:inherit;text-decoration:underline">${esc(v.nome_ml)} ↗</a> · <a href="https://lista.mercadolivre.com.br/${qBusca}" target="_blank" title="Buscar este produto no ML para conferir outros catálogos">🔍 Mercado</a></div>`:'';
-  const boxDiv=div?`<div class="disp ${div.tipo==='kit'?'er':'wa'}" style="margin:4px 0"><b>${esc(div.msg)}</b></div>`:'';
+  const boxDiv=div?`<div class="disp ${div.tipo==='kit'||div.tipo==='ia_div'?'er':'wa'}" style="margin:4px 0"><b>${esc(div.msg)}</b></div>`:'';
+  const tagIa=(v.ia&&v.ia.veredito==='igual')?`<span class="tag t-ok" title="${esc(v.ia.motivo||'Equivalente confirmado')}">🤖 IA: Equivalente (${Math.round((v.ia.confianca||0)*100)}%) ✓</span>`:'';
   const boxBpp=v.bpp?`<div class="bpp-alert">🛡️ Bloqueio BPP (${esc(v.bpp.marca)}): ${esc(v.bpp.motivo||'Propriedade Intelectual')}</div>`:'';
   const sh=v.shopee;
   const shTip=sh&&sh.p?`Shopee CNPJ · Comissão ${fmtPctLabel(sh.com_pct||0)} (${rs(sh.com)}) + Taxa fixa ${rs(sh.taxa_fixa)} + Imp. ${rs(sh.imp)} + Emb. ${rs(sh.emb)}${sh.rota>0?' + Rota '+rs(sh.rota):''}`:'';
@@ -1206,7 +1222,7 @@ function cardV(v){
     <div class="lin"><span>Custo (${esc(fn)})</span><span>− ${rs(v.custo)}</span></div></div>`:''}
    <div class="lin mu"><span>Lucro garantido</span><b style="color:var(--ok)">${rs(v.lucro)} (${pct(v.margem)})</b></div></div>
    ${boxShopee}
-   <div>${tag}</div>${blocoPub(v)}${rodape}
+   <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${rodape}
    </div></div>`;
 }
 const kA=v=>'a:'+v.sku;
@@ -1216,9 +1232,11 @@ function blocoPub(v){
   if(!p.item_id) return `<div><span class="tag t-er" title="${esc(p.erro||'')}">Erro no cadastro ML</span> <span class="mu">${esc((p.erro||'').slice(0,90))}</span></div>`;
   const pedido=E[kA(v)]||'', acao=pedido.split('@')[0], pend=pedido&&p.pedido_aplicado!==pedido;
   const ativo=p.status==='active'&&!p.sonda;
+  const iaBloq=!!(v.ia&&v.ia.veredito==='divergente');
   const btn=v._enviando?`<button disabled>⏳ Aguarde…</button>`
     :ativo?`<button onclick="pedeML('${id(v.sku)}','pausar')">⏸ Pausar venda</button>`
     :v.bpp?`<span class="tag t-er">🛡️ Bloqueado por BPP (${esc(v.bpp.marca)})</span>`
+    :iaBloq?`<span class="tag t-er">🤖 Bloqueado pela IA: ${esc((v.ia.motivo||'divergência').slice(0,60))}</span>`
     :pend?`<button onclick="pedeML('${id(v.sku)}','${acao}')">⚡ Aplicar ${acao==='ativar'?'ativação':'pausa'} agora</button>`
     :(stV(v)==='aprovado'&&(abaAn()==='aprovados'||abaAn()==='avenda')?`<button class="pri" onclick="pedeML('${id(v.sku)}','ativar')">▶ Ativar venda</button>`:`<span class="mu" style="font-size:12.5px">${stV(v)==='aprovado'?'Pronto para ativar na etapa <b>Aprovados</b>.':'Aprove primeiro para ativar em <b>Aprovados</b>.'}</span>`);
   return `<div class="preco" style="background:#fffbe6"><div class="lin"><span>No ML: <span class="tag ${ativo?'t-ok':p.sonda?'t-wa':'t-mu'}">${ativo?'À venda':p.sonda?'🔍 Sonda API':p.status==='paused'?'Pausado':esc(p.status)}</span></span><a href="https://www.mercadolivre.com.br/anuncios/${id(p.item_id)}/modificar" target="_blank" class="mu">${esc(p.item_id)}</a></div>
@@ -1227,10 +1245,10 @@ function blocoPub(v){
     ${ativo?disputaHTML(p.disputa,v):''}
     ${p.alerta?`<div style="color:#fff;background:var(--er);padding:4px 8px;border-radius:6px;font-size:13px">${esc(p.alerta)}</div>`:''}
     ${p.aviso&&!pend?`<div class="mu" style="color:var(--er)">${esc(p.aviso)}</div>`:''}
-    ${pend&&!(v.bpp&&acao==='ativar')?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
+    ${pend&&!((v.bpp||iaBloq)&&acao==='ativar')?`<div class="aguarda"><b>${v._enviando?'⏳ Enviando ao Mercado Livre…':(acao==='ativar'?'▶ Ativação':'⏸ Pausa')+' na fila'}</b><span>${v._enviando?'Leva alguns segundos.':'Clique abaixo ou em ⚡ Sincronizar para aplicar na hora.'}</span></div>`:''}
     <div class="acoes ac-vit">${btn}</div></div>`;
 }
-function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&v&&v.bpp)return toast('Bloqueado por proteção BPP ('+v.bpp.marca+').',3500);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
+function pedeML(sku,acao,depois){if(!pode('a'))return toast('Seu nível de acesso não permite ativar ou pausar.');const v=D.vitrine.find(x=>x.sku===sku);if(acao==='ativar'&&v&&v.bpp)return toast('Bloqueado por proteção BPP ('+v.bpp.marca+').',3500);if(acao==='ativar'&&v&&v.ia&&v.ia.veredito==='divergente')return toast('Bloqueado pela IA ('+(v.ia.motivo||'divergência de catálogo')+').',3500);if(acao==='ativar'&&stV(v)!=='aprovado')return toast('Aprove o produto antes de ativar a venda.');
   E[kA(v)]=acao+'@'+Date.now();v._enviando=1;desenha();toast(acao==='ativar'?'Ativando no Mercado Livre…':'Pausando no Mercado Livre…');
   google.script.run.withSuccessHandler(r=>{delete v._enviando;if(r&&r.pedido)E[kA(v)]=r.pedido;if(r&&r.v)Object.assign(v,r.v);if(r&&r.pub){v.pub=r.pub;if(r.preco_venda)v.preco_venda=r.preco_venda;
       toast(r.pub.aviso?r.pub.aviso:(r.pub.status==='active'?'✓ À venda! Movido para a aba À venda':'✓ Pausado! Voltou para Aprovados'));
@@ -1298,17 +1316,84 @@ function redesenhaLista(L){
   document.getElementById('maisbox').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaLista()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
 
-/* ---------- 2. selecionados (ganho real confirmado pela API ML) ---------- */
-function listaSelecionados(){
+/* ---------- 2. pré-selecionados (ganho real API ML antes da aprovação da IA + divergentes/sonda/descartados) ---------- */
+function listaPreSelecionados(){
   const V=D.vitrine||[];
-  const tab=F.selTab||'confirmados';
+  const tab=F.preTab||'aguardando_ia';
   let L=V.filter(v=>{
-    if(tab==='confirmados')return ehSelecionadoLimpo(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
+    if(tab==='aguardando_ia')return ehSelecionadoLimpo(v)&&!(v.ia&&v.ia.veredito==='igual')&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
     if(tab==='divergentes')return ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
     if(tab==='candidatos')return ehCandidato(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado';
     if(tab==='descartados')return stV(v)==='descartado';
     return false;
   });
+  L=L.filter(v=>{
+    if(F.preForn&&fornDe(v)!==F.preForn)return false;
+    if(F.preSec&&(v.secao||'').split(' > ')[0]!==F.preSec)return false;
+    if(F.preFull==='semfull'&&v.ml_full)return false;
+    if(F.preFull==='comfull'&&!v.ml_full)return false;
+    return casaTexto(v,F.preBusca);
+  });
+  const ord={
+    vantagem:(a,b)=>((b.ml_min||0)-b.preco_venda)-((a.ml_min||0)-a.preco_venda)||(b.lucro-a.lucro),
+    lucro:(a,b)=>b.lucro-a.lucro,
+    giro:(a,b)=>(b.vendas_mes||0)-(a.vendas_mes||0),
+    barato:(a,b)=>a.preco_venda-b.preco_venda
+  }[F.preOrdem||'vantagem'];
+  return L.sort(ord);
+}
+function tPreSelecionados(alvo){
+  const V=D.vitrine||[];
+  const agIa=V.filter(v=>ehSelecionadoLimpo(v)&&!(v.ia&&v.ia.veredito==='igual')&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const divL=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const agIaSemFull=agIa.filter(v=>!v.ml_full).length;
+  const cand=V.filter(v=>ehCandidato(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const desc=V.filter(v=>stV(v)==='descartado');
+  const lm=agIa.reduce((a,v)=>a+v.lucro,0);
+  const tab=F.preTab||'aguardando_ia';
+  const basePreTab=tab==='divergentes'?divL:tab==='candidatos'?cand:tab==='descartados'?desc:agIa;
+  const fornsPre=fornsLista(basePreTab);
+  const secs=[...new Set(basePreTab.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
+  const L=listaPreSelecionados();
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>Pré-Selecionados — Ganho Real na API ML</h2><p>Produtos com ganho real confirmado pela API oficial aguardando auditoria do Gemini, além de divergentes/revisão, fila da sonda e descartados. Você também pode aprovar manualmente daqui.</p></div></div>'}
+  <div class="kpis">
+   <div class="kpi"><span class="mu">Aguardando IA</span><b>${agIa.length}</b></div>
+   <div class="kpi"><span class="mu">Sem FULL (Aguard. IA)</span><b>${agIaSemFull}</b></div>
+   <div class="kpi"><span class="mu">Divergentes / Revisão</span><b style="color:${divL.length?'var(--wa)':'var(--tx)'}">${divL.length}</b></div>
+   <div class="kpi"><span class="mu">Na fila da sonda API</span><b>${cand.length}</b></div>
+   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(agIa.length?lm/agIa.length:0)}</b></div></div>
+  <div class="chips">
+   <button class="chip ${tab==='aguardando_ia'?'on':''}" onclick="F.preTab='aguardando_ia';F.preSec='';LIM=48;desenha()">🤖 Aguardando IA <span class="cn">${agIa.length}</span></button>
+   <button class="chip ${tab==='divergentes'?'on':''}" onclick="F.preTab='divergentes';F.preSec='';LIM=48;desenha()">⚠️ Divergentes / Revisão <span class="cn">${divL.length}</span></button>
+   <button class="chip ${tab==='candidatos'?'on':''}" onclick="F.preTab='candidatos';F.preSec='';LIM=48;desenha()">🔍 Aguardando sonda API <span class="cn">${cand.length}</span></button>
+   <button class="chip ${tab==='descartados'?'on':''}" onclick="F.preTab='descartados';F.preSec='';LIM=48;desenha()">✕ Descartados <span class="cn">${desc.length}</span></button>
+  </div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar produto, marca, EAN ou MLB…" value="${esc(F.preBusca)}" oninput="F.preBusca=this.value;LIM=48;redesenhaPreSel()">
+   <select onchange="F.preForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsPre.map(s=>`<option${F.preForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.preSec=this.value;LIM=48;desenha()"><option value="">Todas as seções</option>${secs.map(s=>`<option${F.preSec===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <select onchange="F.preFull=this.value;LIM=48;desenha()">${[['todos','Concorrente: Todos'],['semfull','Sem FULL (mais fácil ganhar)'],['comfull','Concorrente FULL']].map(([k,t])=>`<option value="${k}"${F.preFull===k?' selected':''}>${t}</option>`).join('')}</select>
+   <select onchange="F.preOrdem=this.value;desenha()">${[['vantagem','Maior vantagem de preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.preOrdem||'vantagem')===k?' selected':''}>${t}</option>`).join('')}</select>
+   <span class="cont" id="contPreSel"></span></div></div><div class="grid" id="listaPreSel"></div><div id="maisPreSel"></div>`;
+  (alvo||document.getElementById('tela')).innerHTML=h;
+  redesenhaPreSel(L);
+}
+function redesenhaPreSel(L){
+  if(!L)L=listaPreSelecionados();
+  document.getElementById('contPreSel').textContent=L.length+' produto(s)';
+  const tab=F.preTab||'aguardando_ia';
+  const vazioMsg=tab==='aguardando_ia'
+    ?'Nenhum produto aguardando auditoria da IA. Veja os itens prontos em <b>🎯 Selecionados Verificados (IA)</b> ou acompanhe a fila em <b>🔍 Aguardando sonda API</b>.'
+    :tab==='divergentes'?'Nenhum produto divergente ou aguardando revisão com esses filtros.'
+    :tab==='candidatos'?'Nenhum produto na fila da sonda API com esses filtros.'
+    :'Nenhum produto descartado com esses filtros.';
+  document.getElementById('listaPreSel').innerHTML=L.length?L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${vazioMsg}</div>`;
+  document.getElementById('maisPreSel').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaPreSel()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+
+/* ---------- 3. selecionados verificados (IA) — filé mignon ---------- */
+function listaSelecionados(){
+  const V=D.vitrine||[];
+  let L=V.filter(v=>ehSelecionadoVerificadoIA(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
   L=L.filter(v=>{
     if(F.selForn&&fornDe(v)!==F.selForn)return false;
     if(F.selSec&&(v.secao||'').split(' > ')[0]!==F.selSec)return false;
@@ -1326,29 +1411,19 @@ function listaSelecionados(){
 }
 function tSelecionados(alvo){
   const V=D.vitrine||[];
-  const conf=V.filter(v=>ehSelecionadoLimpo(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
-  const divL=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
-  const confSemFull=conf.filter(v=>!v.ml_full).length;
-  const cand=V.filter(v=>ehCandidato(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
-  const desc=V.filter(v=>stV(v)==='descartado');
-  const lm=conf.reduce((a,v)=>a+v.lucro,0);
-  const baseSelTab=F.selTab==='divergentes'?divL:F.selTab==='candidatos'?cand:F.selTab==='descartados'?desc:conf;
-  const fornsSel=fornsLista(baseSelTab);
-  const secs=[...new Set(baseSelTab.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
+  const verif=V.filter(v=>ehSelecionadoVerificadoIA(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado');
+  const verifSemFull=verif.filter(v=>!v.ml_full).length;
+  const agIaCount=V.filter(v=>ehSelecionadoLimpo(v)&&!(v.ia&&v.ia.veredito==='igual')&&stV(v)!=='aprovado'&&stV(v)!=='descartado').length;
+  const lm=verif.reduce((a,v)=>a+v.lucro,0);
+  const fornsSel=fornsLista(verif);
+  const secs=[...new Set(verif.map(v=>(v.secao||'').split(' > ')[0]).filter(Boolean))].sort();
   const L=listaSelecionados();
-  let h=`${alvo?'':'<div class="pg-head"><div><h2>Selecionados — Ganho Real no Catálogo</h2><p>Produtos validados pela API oficial do ML. Possíveis kits ou catálogos com preço discrepante (≥ 2,2×) ficam separados em <b>⚠️ Conferir divergência</b>.</p></div></div>'}
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>Selecionados Verificados (IA)</h2><p>Produtos com ganho real confirmado pela API oficial do ML, equivalência aprovada pelo Juiz de Catálogo IA (Gemini) e sem bloqueio BPP. Prontos para você aprovar.</p></div></div>'}
   <div class="kpis">
-   <div class="kpi"><span class="mu">Confirmados limpos</span><b>${conf.length}</b></div>
-   <div class="kpi"><span class="mu">Sem FULL (melhores)</span><b>${confSemFull}</b></div>
-   <div class="kpi"><span class="mu">Conferir divergência</span><b style="color:${divL.length?'var(--wa)':'var(--tx)'}">${divL.length}</b></div>
-   <div class="kpi"><span class="mu">Na fila da sonda API</span><b>${cand.length}</b></div>
-   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(conf.length?lm/conf.length:0)}</b></div></div>
-  <div class="chips">
-   <button class="chip ${(F.selTab||'confirmados')==='confirmados'?'on':''}" onclick="F.selTab='confirmados';F.selSec='';LIM=48;desenha()">✅ Confirmados prontos <span class="cn">${conf.length}</span></button>
-   <button class="chip ${F.selTab==='divergentes'?'on':''}" onclick="F.selTab='divergentes';F.selSec='';LIM=48;desenha()">⚠️ Conferir divergência <span class="cn">${divL.length}</span></button>
-   <button class="chip ${F.selTab==='candidatos'?'on':''}" onclick="F.selTab='candidatos';F.selSec='';LIM=48;desenha()">🔍 Aguardando sonda API <span class="cn">${cand.length}</span></button>
-   <button class="chip ${F.selTab==='descartados'?'on':''}" onclick="F.selTab='descartados';F.selSec='';LIM=48;desenha()">✕ Descartados <span class="cn">${desc.length}</span></button>
-  </div>
+   <div class="kpi"><span class="mu">Verificados pela IA</span><b style="color:${verif.length?'var(--ok)':'var(--tx)'}">${verif.length}</b></div>
+   <div class="kpi"><span class="mu">Sem FULL (melhores)</span><b>${verifSemFull}</b></div>
+   <div class="kpi"><span class="mu">Aguardando IA (Pré-Sel.)</span><b>${agIaCount}</b></div>
+   <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(verif.length?lm/verif.length:0)}</b></div></div>
   <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar produto, marca, EAN ou MLB…" value="${esc(F.selBusca)}" oninput="F.selBusca=this.value;LIM=48;redesenhaSel()">
    <select onchange="F.selForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsSel.map(s=>`<option${F.selForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
    <select onchange="F.selSec=this.value;LIM=48;desenha()"><option value="">Todas as seções</option>${secs.map(s=>`<option${F.selSec===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
@@ -1356,14 +1431,15 @@ function tSelecionados(alvo){
    <select onchange="F.selOrdem=this.value;desenha()">${[['vantagem','Maior vantagem de preço'],['lucro','Maior lucro'],['giro','Mais vendas/mês'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.selOrdem||'vantagem')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contSel"></span></div></div><div class="grid" id="listaSel"></div><div id="maisSel"></div>`;
   (alvo||document.getElementById('tela')).innerHTML=h;
-  redesenhaSel(L);
+  redesenhaSel(L,verif.length);
 }
-function redesenhaSel(L){
+function redesenhaSel(L,totalBase){
   if(!L)L=listaSelecionados();
+  const baseCount=totalBase!=null?totalBase:(D.vitrine||[]).filter(v=>ehSelecionadoVerificadoIA(v)&&stV(v)!=='aprovado'&&stV(v)!=='descartado').length;
   document.getElementById('contSel').textContent=L.length+' produto(s)';
-  const vazioMsg=(F.selTab||'confirmados')==='confirmados'
-    ?'Nenhum produto confirmado ainda aguardando aprovação. A sonda automática audita <b>25 produtos a cada 30 min</b> — clique em <b>⚡ Sincronizar</b> ou confira a aba <b>Aguardando sonda API</b> acima.'
-    :'Nenhum produto com esses filtros.';
+  const vazioMsg=baseCount===0
+    ?`Nenhum produto verificado pela IA aguardando aprovação ainda.<br>Clique em <b>⚡ Orquestrador → 🤖 Auditar lote agora</b> para auditar os pré-selecionados ou confira a etapa <b>🔎 Pré-Selecionados</b>.<div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn pri" style="flex:0 0 auto;padding:8px 14px" onclick="vai('orquestrador')">⚡ Abrir Orquestrador</button><button class="btn" style="flex:0 0 auto;padding:8px 14px" onclick="vai('pre_selecionados')">🔎 Ver Pré-Selecionados</button></div>`
+    :'Nenhum produto verificado pela IA com esses filtros.';
   document.getElementById('listaSel').innerHTML=L.length?L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${vazioMsg}</div>`;
   document.getElementById('maisSel').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaSel()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
@@ -1421,7 +1497,7 @@ function redesenhaApr(L){
   document.getElementById('contApr').textContent=L.length+' produto(s)';
   const el=document.getElementById('listaApr');
   if(!L.length){
-    el.innerHTML='<div class="vazio">Nenhum aprovado nesta visão. Vá em <b>Selecionados</b> ou <b>Vitrine</b> e toque em ✓ Aprovar.</div>';
+    el.innerHTML='<div class="vazio">Nenhum aprovado nesta visão. Vá em <b>Selecionados Verificados (IA)</b>, <b>Pré-Selecionados</b> ou <b>Vitrine</b> e toque em ✓ Aprovar.</div>';
     document.getElementById('maisApr').innerHTML='';
     return;
   }
@@ -1492,10 +1568,16 @@ function zoom(sku){
   const fotos=(v.fotos&&v.fotos.length?v.fotos:[v.foto]).filter(Boolean);
   const imp=v.preco_venda*rg.imposto;
   const sh=v.shopee;
+  const ia=v.ia;
+  const iaVerLbl=ia?({igual:'✓ Equivalente confirmado',divergente:'⛔ Divergente (bloqueado)',revisao_humana:'⚠️ Revisão humana solicitada'}[ia.veredito]||String(ia.veredito||'')):'';
+  const iaCls=ia?(ia.veredito==='igual'?'ok':ia.veredito==='divergente'?'er':'wa'):'mu';
+  const iaRiscoLbl=ia?({nenhum:'Nenhum',perecivel:'Perecível',fragil:'Frágil',restrito:'Restrito'}[ia.risco]||String(ia.risco||'nenhum')):'';
+  const boxIaZoom=ia?`<div class="disp ${iaCls}" style="margin:8px 0;padding:10px 12px"><div><b>🤖 Auditoria IA (Juiz de Catálogo): ${esc(iaVerLbl)}</b> · Confiança: <b>${Math.round((ia.confianca||0)*100)}%</b></div><div style="margin-top:3px">Risco: <b>${esc(iaRiscoLbl)}</b> · Modelo: <b>${esc(ia.modelo||'Gemini')}</b></div>${ia.motivo?`<div style="margin-top:3px">Motivo: ${esc(ia.motivo)}</div>`:''}</div>`:'';
   abre(`<h3 style="margin-top:0">${esc(v.nome)}</h3>
    <div class="fotos">${fotos.map(f=>`<img src="${esc(url(f))}">`).join('')}</div>
    <p class="mu">${esc(fn)} · ${esc(v.marca||'')} · ${esc(v.secao||'')}</p>
    ${v.bpp?`<div class="bpp-alert">🛡️ Bloqueio BPP (${esc(v.bpp.marca)}): ${esc(v.bpp.motivo||'Propriedade Intelectual')}</div>`:''}
+   ${boxIaZoom}
    <div class="ean">${esc(v.ean||'')}</div>
    ${v.promo?`<p><span class="tag t-ok">Promoção (${esc(fn)}): ${esc(v.promo)}</span></p>`:''}
    <p>${esc(v.desc||'Sem descrição no site do fornecedor.')}</p>
@@ -1624,7 +1706,10 @@ function tOrquestrador(){
   const ageMin=D.gerado?Math.round((Date.now()-new Date(D.gerado).getTime())/60000):999;
   const atrasado=ageMin>45;
   const podeAdm=EU&&(EU.dono||EU.nivel==='admin');
-  const tipoNm={rapido:'Rodada 30m',vitrine:'Vitrine Forn.',diarioA:'Diário 5h',diarioB:'Diário 6h','forn:sams':"🏬 Sam's",'forn:atacadao':'🏬 Atacadão','forn:festval':'🏬 Festval','forn:cobasi':'🏬 Cobasi'};
+  const tipoNm={rapido:'Rodada 30m',vitrine:'Vitrine Forn.',diarioA:'Diário 5h',diarioB:'Diário 6h',ia:'🤖 IA Gemini','forn:sams':"🏬 Sam's",'forn:atacadao':'🏬 Atacadão','forn:festval':'🏬 Festval','forn:cobasi':'🏬 Cobasi'};
+  const ia=O.ia||{ativa:false,modelo:'',chamadas_hoje:0,limite_dia:0,em_cooldown:false,total_auditados:0,iguais:0,divergentes:0,revisao:0};
+  const iaBadge=ia.em_cooldown?'<span class="tag t-wa">PAUSA 429 (2h)</span>':ia.ativa?'<span class="tag t-ok">ATIVA (FREE TIER R$ 0)</span>':'<span class="tag t-mu">AGUARDANDO CHAVE</span>';
+  const iaPct=ia.limite_dia>0?Math.min(100,Math.round((ia.chamadas_hoje||0)/ia.limite_dia*100)):0;
   const rotTipo=t=>{const k=String(t||'');return tipoNm[k]||(k.startsWith('forn:')?'🏬 '+k.slice(5):k);};
   const fornsOrq=Array.isArray(mf.por_fornecedor)&&mf.por_fornecedor.length?mf.por_fornecedor:[
     {id:'sams',nome:"Sam's Club",volta:mf.volta||1,cat_idx:mf.cat_idx||0,total_cats:mf.total_cats||0,pct_volta:mf.pct_volta||0,vitrine:C.vit,cadastrados:C.cad,ultima:mf.ultima_varredura},
@@ -1632,7 +1717,7 @@ function tOrquestrador(){
     {id:'festval',nome:'Festval',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null},
     {id:'cobasi',nome:'Cobasi',volta:1,cat_idx:0,total_cats:0,pct_volta:0,vitrine:0,cadastrados:0,ultima:null}
   ];
-  let h=`<div class="pg-head"><div><h2>Orquestrador de Sincronismos</h2><p>Acompanhe ao vivo os dois motores na nuvem: <b>1) Fornecedores → Vitrine</b> e <b>2) API Mercado Livre → Selecionados</b>.</p></div>
+  let h=`<div class="pg-head"><div><h2>Orquestrador de Sincronismos</h2><p>Acompanhe ao vivo os motores na nuvem: <b>1) Fornecedores → Vitrine</b>, <b>2) API Mercado Livre → Pré-Selecionados</b> e <b>3) IA Gemini → Selecionados Verificados</b>.</p></div>
    ${podeAdm?`<button class="btn pri" style="flex:0 0 auto;padding:10px 16px" onclick="acionaOrq('completo',this)">⚡ Rodar rodada completa agora</button>`:''}</div>
   <div class="orq-grid">
    <div class="funil-card">
@@ -1675,7 +1760,7 @@ function tOrquestrador(){
      <div class="loja-kpi"><span>Em leitura agora</span><b>${mm.em_sonda}</b><small>${mm.sonda_ini?'aberto '+esc(dt(mm.sonda_ini)):'aguardando próximo lote'}</small></div>
      <div class="loja-kpi"><span>Auditados (24h)</span><b>${mm.sondados_24h}</b><small>via API oficial ML</small></div>
      <div class="loja-kpi"><span>Faltam 1ª leitura</span><b>${mm.nunca_sondados}</b><small>depois gira em loop</small></div>
-     <div class="loja-kpi"><span>Selecionados (API)</span><b style="color:var(--ok)">${mm.selecionados_api}</b><small>ganho real confirmado</small></div>
+     <div class="loja-kpi"><span>Pré-Selecionados (API)</span><b style="color:var(--ok)">${mm.selecionados_api}</b><small>ganho real confirmado</small></div>
     </div>
     <div class="orq-times">
      <div>Última rodada 30 min: <b>${mm.ultima_rodada?esc(dt(mm.ultima_rodada)):(D.gerado?esc(dt(D.gerado)):'—')}</b></div>
@@ -1684,6 +1769,20 @@ function tOrquestrador(){
     </div>
     ${podeAdm?`<div class="loja-acts"><button class="btn" onclick="acionaOrq('sonda',this)">▶ Rodar rodada ML agora</button><button class="btn" onclick="trocaSonda(${mm.ativa?0:1},this)">${mm.ativa?'⏸ Pausar sonda':'▶ Retomar sonda'}</button></div>`:''}
    </div>
+  </div>
+
+  <div class="funil-card" style="margin-bottom:18px">
+   <div class="card-hdr"><h3>🤖 3. Juiz de Catálogo IA (Gemini Free Tier · R$ 0)</h3>${iaBadge}</div>
+   <p class="sub">Audita automaticamente equivalência produto × catálogo ML, detecta kits/volumes diferentes e sinaliza riscos (perecíveis, frágeis e restritos) sem custo de API.</p>
+   <div class="prog"><div class="prog-fill" style="width:${ia.limite_dia>0?Math.max(ia.chamadas_hoje>0?4:0,iaPct):0}%"></div></div>
+   <div class="orq-meta"><span>Chamadas hoje: <b>${Number(ia.chamadas_hoje||0)} / ${Number(ia.limite_dia||0)}</b> · Modelo: <b>${esc(ia.modelo||'—')}</b></span><span>${ia.limite_dia>0?iaPct+'% da cota diária':'Cota diária zerada'}</span></div>
+   <div class="loja-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+    <div class="loja-kpi"><span>Auditados</span><b>${Number(ia.total_auditados||0)}</b><small>cache salvo no banco</small></div>
+    <div class="loja-kpi"><span>Equivalentes ✓</span><b style="color:var(--ok)">${Number(ia.iguais||0)}</b><small>liberados com selo IA</small></div>
+    <div class="loja-kpi"><span>Divergentes barrados</span><b style="color:var(--er)">${Number(ia.divergentes||0)}</b><small>bloqueados contra ativação</small></div>
+    <div class="loja-kpi"><span>Revisão humana</span><b style="color:var(--wa)">${Number(ia.revisao||0)}</b><small>aguardando conferência</small></div>
+   </div>
+   ${podeAdm&&ia.ativa&&!ia.em_cooldown?`<div class="loja-acts"><button class="btn pri" style="flex:0 0 auto;padding:9px 16px" onclick="acionaOrq('ia',this)">🤖 Auditar lote agora</button></div>`:''}
   </div>
 
   <div class="funil-card">
@@ -1704,7 +1803,7 @@ function acionaOrq(modo,btn){
   const origTxt=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='⏳ Executando na nuvem…'}
   const m=String(modo||'');
-  toast(m.startsWith('vitrine:')?'Varrendo loja fornecedora na nuvem…':m==='vitrine'?'Casando EANs e cadastrando no ML (do banco)…':m==='sonda'?'Rodando sonda, pedidos e re-cheque de ativos no ML…':'Rodando ciclo completo ML (sonda, EANs, pedidos e re-cheque)…');
+  toast(m==='ia'?'Auditando lote de Selecionados com Gemini IA…':m.startsWith('vitrine:')?'Varrendo loja fornecedora na nuvem…':m==='vitrine'?'Casando EANs e cadastrando no ML (do banco)…':m==='sonda'?'Rodando sonda, pedidos e re-cheque de ativos no ML…':'Rodando ciclo completo ML (sonda, EANs, pedidos e re-cheque)…');
   google.script.run.withSuccessHandler(r=>{if(btn){btn.disabled=false;btn.textContent=origTxt}aplicaDados(r);toast('✓ Rodada concluída na nuvem')})
     .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent=origTxt}if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro: '+(e.message||e))}).rodarOrquestrador(modo,TOKEN);
 }
@@ -1877,6 +1976,10 @@ function desenhaWbrConfig(box){
     <label class="cfg-field"><span>Recheque ativos (min)</span><input id="cfg_rech_min" type="number" min="10" max="240" value="${Number(op.recheque_ativos_min||30)}"${dis}></label>
     <label class="cfg-field"><span>Lote máx. recheque</span><input id="cfg_rech_lote" type="number" min="1" max="50" value="${Number(op.recheque_lote_max||15)}"${dis}></label>
     <label class="cfg-field"><span>CNPJ da empresa</span><input id="cfg_cnpj" type="text" maxlength="30" value="${esc(op.cnpj_empresa||'59.238.404/0001-60')}"${dis}></label>
+    <label class="cfg-field"><span>🤖 Confiança IA igual (%)</span><input id="cfg_ai_igual" type="text" inputmode="decimal" value="${fDec((op.ai_conf_igual!=null?op.ai_conf_igual:0.85)*100,1)}"${dis}></label>
+    <label class="cfg-field"><span>🤖 Confiança IA bloqueio (%)</span><input id="cfg_ai_bloq" type="text" inputmode="decimal" value="${fDec((op.ai_conf_bloqueio!=null?op.ai_conf_bloqueio:0.70)*100,1)}"${dis}></label>
+    <label class="cfg-field"><span>🤖 Teto chamadas IA/dia</span><input id="cfg_ai_calls" type="number" min="0" max="500" value="${Number(op.ai_max_calls_dia!=null?op.ai_max_calls_dia:40)}"${dis}></label>
+    <label class="cfg-field"><span>🤖 Lote máx. IA</span><input id="cfg_ai_lote" type="number" min="1" max="30" value="${Number(op.ai_lote_max!=null?op.ai_lote_max:20)}"${dis}></label>
    </div>
    ${podeAdm?`<div class="acoes" style="margin-top:4px"><button class="btn pri" style="flex:0 0 auto;padding:10px 18px" onclick="salvaCfgOpUI(this)">💾 Salvar parâmetros</button></div>`:''}
   </div>`;
@@ -1963,7 +2066,11 @@ function salvaCfgOpUI(btn){
   const rechMin=parseInt(document.getElementById('cfg_rech_min').value,10);
   const rechLote=parseInt(document.getElementById('cfg_rech_lote').value,10);
   const cnpj=String(document.getElementById('cfg_cnpj').value||'').trim();
-  if([mg,lc,imp,emb,rota,corte].some(x=>x===null)){return toast('Verifique os campos numéricos antes de salvar.',3200)}
+  const aiIgual=parseNumBR(document.getElementById('cfg_ai_igual').value);
+  const aiBloq=parseNumBR(document.getElementById('cfg_ai_bloq').value);
+  const aiCalls=parseInt(document.getElementById('cfg_ai_calls').value,10);
+  const aiLote=parseInt(document.getElementById('cfg_ai_lote').value,10);
+  if([mg,lc,imp,emb,rota,corte,aiIgual,aiBloq].some(x=>x===null)||!Number.isFinite(aiCalls)||!Number.isFinite(aiLote)){return toast('Verifique os campos numéricos antes de salvar.',3200)}
   if(cnpj.replace(/\D/g,'').length!==14){return toast('Informe um CNPJ válido com 14 dígitos.',3200)}
   const dados={
     margem_min:Math.round(mg*100)/10000,
@@ -1975,7 +2082,11 @@ function salvaCfgOpUI(btn){
     ml_tipo_anuncio:mlTipo,
     recheque_ativos_min:rechMin,
     recheque_lote_max:rechLote,
-    cnpj_empresa:cnpj
+    cnpj_empresa:cnpj,
+    ai_conf_igual:Math.round(aiIgual*100)/10000,
+    ai_conf_bloqueio:Math.round(aiBloq*100)/10000,
+    ai_max_calls_dia:aiCalls,
+    ai_lote_max:aiLote
   };
   const origTxt=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='⏳ Salvando…'}
