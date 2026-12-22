@@ -55,6 +55,8 @@ body.vista-linhas .grid{display:flex;flex-direction:column;gap:6px}
 .lv .ac button.pri{background:var(--pri,#2563eb);color:#fff;border-color:transparent}
 .lv .ac button:disabled{opacity:.55;cursor:default}
 .lv input[type=checkbox]{width:17px;height:17px;cursor:pointer}
+.sub-canal{padding-left:14px;border-left:3px solid #e5e7eb}
+.sub-canal .chip{font-size:12.5px}
 .vista-tg{display:inline-flex;border:1px solid #d6d9e0;border-radius:8px;overflow:hidden;margin-left:auto}
 .vista-tg button{border:0;background:#fff;padding:6px 11px;cursor:pointer;font-size:12.5px}
 .vista-tg button.on{background:var(--pri,#2563eb);color:#fff}
@@ -738,7 +740,7 @@ function contagensFunil(){
     preSel:preSel.length, preSelPend:preSelPend.length,
     selIa:selIa.length, selIaPend:selIaPend.length, selDiv:selDiv.length,
     aprTodos:aprTodos.length, aprPaus:aprPaus.length,
-    avSams:avSams.length, visSams, vendasSams, fatSams, abSams,
+    avSams:avSams.length, avML:V.filter(ehAtivoReal).length, aprPausML:aprTodos.filter(v=>!ehAtivoReal(v)).length, visSams, vendasSams, fatSams, abSams,
     avLoja:avLoja.length, pausLoja:pausLoja.length, visLoja, vendasLoja, fatLoja, abLoja,
     avTotal:avSams.length+avLoja.length, vendasN:vendasSams+vendasLoja, fat:fatSams+fatLoja, vis7:visConta
   };
@@ -1353,21 +1355,30 @@ function tAnuncios(){
   const tab=isOp?'vitrine':(F.anTab||'vitrine');
   if(F._selTab!==tab){SEL.clear();F._selTab=tab}
   F.anTab=tab;
-  const head=`<div class="pg-head"><div><h2>Anúncios — Fluxo Dropshipping</h2><p><b>Vitrine</b> (lojas ↔ ML) → <b>Pré-Selecionados</b> (ganho real na API ML) → <b>Selecionados Verificados (IA)</b> (auditados pelo Gemini) → <b>Aprovados</b> (por subcategoria) → <b>À venda</b> (ativos no ML).</p></div></div>
-  <div class="chips" style="margin-bottom:14px">
-   <button class="chip ${tab==='vitrine'?'on':''}" onclick="F.anTab='vitrine';LIM=48;desenha()">🏬 Vitrine <span class="cn">${C.vit}</span></button>
-   ${!isOp?`<button class="chip ${tab==='pre_selecionados'?'on':''}" onclick="F.anTab='pre_selecionados';LIM=48;desenha()">🔎 Pré-Selecionados <span class="cn">${C.preSelPend}</span></button>
-   <button class="chip ${tab==='selecionados'?'on':''}" onclick="F.anTab='selecionados';LIM=48;desenha()">🎯 Selecionados Verificados (IA) <span class="cn">${C.selIaPend}</span></button>
-   <button class="chip ${tab==='aprovados'?'on':''}" onclick="F.anTab='aprovados';LIM=48;desenha()">✅ Aprovados <span class="cn">${C.aprPaus}</span></button>
-   <button class="chip ${tab==='avenda'?'on':''}" onclick="F.anTab='avenda';LIM=48;desenha()">🟢 À venda <span class="cn">${C.avSams}</span></button>`:''}
+  const canal=canalDaAba(tab);
+  const CS=contagensShopee();
+  const chipT=(k,t,n)=>`<button class="chip ${tab===k?'on':''}" onclick="F.anTab='${k}';LIM=48;desenha()">${t} <span class="cn">${n}</span></button>`;
+  const desc=canal==='shopee'?'<b>Pré-Selecionados</b> (margem ≥ 20% e lucro ≥ R$ 10 com as taxas da Shopee, ordenados pela procura no ML) → <b>Verificados (IA)</b> (mesmo produto confirmado pela IA) → <b>Aprovados na Shopee</b> → <b>À venda na Shopee</b>. Aprovação independente do ML.'
+    :canal==='ml'?'<b>Pré-Selecionados</b> (ganho real na API ML) → <b>Verificados (IA)</b> → <b>Aprovados no ML</b> → <b>À venda no ML</b>. Aprovação independente da Shopee.'
+    :'Varredura dos parceiros (uma caixa por fornecedor). Daqui cada canal faz o próprio funil.';
+  const head=`<div class="pg-head"><div><h2>Anúncios</h2><p>${desc}</p></div></div>
+  <div class="chips canais-an" style="margin-bottom:8px">
+   ${chipT('vitrine','🏬 Vitrine',C.vit)}
+   ${!isOp?`<button class="chip ${canal==='ml'?'on':''}" onclick="F.anTab=F.anTabMl||'pre_selecionados';LIM=48;desenha()">🟡 Mercado Livre <span class="cn">${C.avML}</span></button>
+   <button class="chip ${canal==='shopee'?'on':''}" onclick="F.anTab=F.anTabShp||'shp_pre';LIM=48;desenha()">🟠 Shopee <span class="cn">${CS.av}</span></button>`:''}
    <span class="vista-tg" title="Como mostrar os produtos"><button class="${VISTA==='linhas'?'on':''}" onclick="mudaVista('linhas')">☰ Linhas</button><button class="${VISTA==='cards'?'on':''}" onclick="mudaVista('cards')">▦ Cards</button></span>
-  </div><div id="an-stage"></div><div id="massa-box"></div>`;
+  </div>
+  ${canal==='ml'?`<div class="chips sub-canal" style="margin-bottom:14px">${chipT('pre_selecionados','🔎 Pré-Selecionados',C.preSelPend)}${chipT('selecionados','🎯 Verificados (IA)',C.selIaPend)}${chipT('aprovados','✅ Aprovados no ML',C.aprPausML)}${chipT('avenda','🟢 À venda no ML',C.avML)}</div>`:''}
+  ${canal==='shopee'?`<div class="chips sub-canal" style="margin-bottom:14px">${chipT('shp_pre','🔎 Pré-Selecionados',CS.pre.length)}${chipT('shp_sel','🎯 Verificados (IA)',CS.sel.length)}${chipT('shp_apr','✅ Aprovados na Shopee',CS.apr.length)}${chipT('shp_av','🟢 À venda na Shopee',CS.av)}</div>`:''}
+  <div id="an-stage"></div><div id="massa-box"></div>`;
+  if(canal==='ml')F.anTabMl=tab;else if(canal==='shopee')F.anTabShp=tab;
   document.getElementById('tela').innerHTML=head;
   const box=document.getElementById('an-stage');
   if(tab==='pre_selecionados') tPreSelecionados(box);
   else if(tab==='selecionados') tSelecionados(box);
   else if(tab==='aprovados') tAprovados(box);
-  else if(tab==='avenda') tAVenda(box);
+  else if(tab==='avenda'){F.avCanal='ML';tAVenda(box);}
+  else if(canal==='shopee') tShopeeFunil(box,tab);
   else tVitrine(box);
   barraMassa();
 }
@@ -1425,7 +1436,10 @@ function cardV(v){
     v.competitivo?(v.fonte_ml==='api'?(div?'<span class="tag t-er">⚠️ Conferir catálogo/kit</span>':'<span class="tag t-ok">✓ Ganho real confirmado (API)</span>'):'<span class="tag t-ok">Mais barato (leitura prévia)</span>'):`<span class="tag t-wa">${v.acima_pct}% acima do menor</span>`;
   const badgeTop=ativo?'<span class="tag t-ok">🟢 À venda</span>':v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':verifIa?'<span class="tag t-ok">🎯 Verificado IA</span>':sel?'<span class="tag t-mu">🔎 Pré-Selecionado</span>':(ehSelecionado(v)&&div?'<span class="tag t-wa">⚠️ Conferir</span>':'');
   let rodape='';
-  if(abaAn()==='avenda'){
+  if(canalDaAba(abaAn())==='shopee'){
+    const ab=abaAn();
+    rodape=(ab==='shp_pre'||ab==='shp_sel')?`<div class="acoes ac-vit"><button class="on-a" onclick="marcaS('${id(v.sku)}','aprovado')">✓ Aprovar na Shopee</button><button onclick="marcaS('${id(v.sku)}','descartado')">✕ Descartar</button></div>`:ab==='shp_apr'?`<div class="acoes ac-vit"><button onclick="marcaS('${id(v.sku)}','')">✕ Tirar dos Aprovados na Shopee</button></div>`:'';
+  } else if(abaAn()==='avenda'){
     rodape='';
   } else if(st==='aprovado'){
     rodape=`<div class="acoes ac-vit"><button onclick="devolve('${id(v.sku)}',this)">✕ Remover dos Aprovados</button></div>`;
@@ -1517,6 +1531,48 @@ window.__regua=function(fn,args){
   return {fim:(d,e)=>{const [st,msg]=reguaResultado(fn,d,e);reguaFim(t,st,msg)}};
 };
 
+/* ---------- funil por canal: Shopee (22/12) — aprovação própria em E['vs:'+sku] ---------- */
+const kVS=v=>'vs:'+v.sku;
+function stS(v){return E[kVS(v)]||''}
+function canalDaAba(t){return String(t||'').startsWith('shp_')?'shopee':(t==='vitrine'||!t?'':'ml')}
+const SHP_DURO=new Set(['sem_preco_viavel','lucro_abaixo_do_minimo','margem_abaixo_do_minimo','custo_invalido','bebida_alcoolica','perecivel','kit_divergente','marca_bpp','juiz_ia_divergente','fora_da_vitrine','indisponivel_fornecedor']);
+function shpAtivo(v){const s=v&&v.shopee;return !!(s&&(s.status==='ativo'||s.pode_pausar))}
+function shpViavel(v){const s=v&&v.shopee;if(!s||!(Number(s.p)>0)||ehAlcool(v)||v.bpp)return false;if((s.bloqueios||[]).some(c=>SHP_DURO.has(c)))return false;return Number(s.lc)>=10&&Number(s.mg)>=0.2}
+function contagensShopee(){
+  const V=(D&&D.vitrine)||[];const livre=v=>stS(v)!=='aprovado'&&stS(v)!=='descartado'&&!shpAtivo(v);
+  const ord=(a,b)=>((b.vendas_mes||0)-(a.vendas_mes||0))||((Number(b.shopee&&b.shopee.lc)||0)-(Number(a.shopee&&a.shopee.lc)||0));
+  const viav=V.filter(v=>shpViavel(v)&&livre(v));
+  const sel=viav.filter(v=>v.ia&&v.ia.veredito==='igual').sort(ord);
+  const pre=viav.filter(v=>!(v.ia&&v.ia.veredito==='igual')).sort(ord);
+  const apr=V.filter(v=>stS(v)==='aprovado'&&!shpAtivo(v)).sort(ord);
+  const avL=V.filter(shpAtivo).sort(ord);
+  const desc=V.filter(v=>stS(v)==='descartado');
+  return {pre,sel,apr,avL,av:avL.length,desc};
+}
+function marcaS(sku,s){if(!pode('v'))return toast('Seu nível de acesso não permite aprovar.');const v=D.vitrine.find(x=>x.sku===sku);if(!v)return;grava([[kVS(v),stS(v)===s?'':s]]);if(s==='aprovado'&&stS(v)==='aprovado')toast('✓ Aprovado na Shopee — está em "Aprovados na Shopee"',3500);desenha()}
+function tShopeeFunil(box,tab){
+  const CS=contagensShopee();
+  const L0=tab==='shp_sel'?CS.sel:tab==='shp_apr'?CS.apr:tab==='shp_av'?CS.avL:CS.pre;
+  const b=(F.shpBusca||'');
+  const L=L0.filter(v=>casaTexto(v,b)&&(!F.shpForn||fornDe(v)===F.shpForn));
+  const forns=fornsLista(L0);
+  const lucro=L.reduce((a,v)=>a+(Number(v.shopee&&v.shopee.lc)||0),0);
+  const vazio={shp_pre:'Nenhum produto com margem Shopee viável aguardando. A lista cresce conforme a vitrine é lida.',shp_sel:'Nenhum produto verificado pela IA aguardando aprovação na Shopee.',shp_apr:'Nenhum aprovado aguardando publicação. Aprove em Pré-Selecionados ou Verificados.',shp_av:'Nada à venda na Shopee ainda. Publique a partir de "Aprovados na Shopee".'}[tab]||'';
+  box.innerHTML=`<div class="kpis"><div class="kpi"><span class="mu">Nesta etapa</span><b>${L.length}</b></div><div class="kpi"><span class="mu">Lucro médio Shopee</span><b>${rs(L.length?lucro/L.length:0)}</b></div><div class="kpi"><span class="mu">Procura média ML</span><b>${L.length?Math.round(L.reduce((a,v)=>a+(v.vendas_mes||0),0)/L.length):0}/mês</b></div></div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar por nome, marca ou EAN…" value="${esc(b)}" oninput="F.shpBusca=this.value;LIM=48;redesenhaShp()">
+   ${forns.length>1?`<select onchange="F.shpForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${forns.map(f=>`<option${F.shpForn===f?' selected':''}>${esc(f)}</option>`).join('')}</select>`:''}
+   <span class="cont">${L.length} produto(s)</span></div></div>
+  <div class="grid" id="listaShp"></div><div id="maisShp"></div>`;
+  window._SHP_L=L;window._SHP_VAZIO=vazio;redesenhaShp();
+}
+function redesenhaShp(){
+  const tab=F.anTab;const CS=contagensShopee();const L0=tab==='shp_sel'?CS.sel:tab==='shp_apr'?CS.apr:tab==='shp_av'?CS.avL:CS.pre;
+  const L=L0.filter(v=>casaTexto(v,F.shpBusca||'')&&(!F.shpForn||fornDe(v)===F.shpForn));
+  const el=document.getElementById('listaShp');if(!el)return;
+  el.innerHTML=L.length?cabecalhoLinhas()+L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${esc(window._SHP_VAZIO||'Nada aqui.')}</div>`;
+  const m=document.getElementById('maisShp');if(m)m.innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaShp()">Mostrar mais (${L.length-LIM})</button>`:'';
+}
+
 /* ---------- visão em linhas + seleção em massa (22/12) ---------- */
 let VISTA=(()=>{try{return localStorage.getItem('crm_vista')||'linhas'}catch(e){return 'linhas'}})();
 let CARD_FORCA=0, CARD_SKU='';
@@ -1530,22 +1586,23 @@ function podeSel(){const a=abaAn();return a==='vitrine'?pode('v'):!!(pode('v')||
 function linhaV(v){
   const st=stV(v), fn=fornDe(v), a=abaAn(), sk=id(v.sku), sel=SEL.has(v.sku);
   const ml=estML(v), shp=estadoPubCanal(v,'shopee'), amz=estadoPubCanal(v,'amazon'), tt=estadoPubCanal(v,'tiktok');
-  const badge=ehAVenda(v)?`<span class="tag t-ok">🟢 À venda: ${esc(canaisAtivos(v).join(' · '))}</span>`:v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
+  const badge=canalDaAba(a)==='shopee'?(shpAtivo(v)?'<span class="tag t-ok">🟢 À venda na Shopee</span>':stS(v)==='aprovado'?'<span class="tag t-ok">✓ Aprovado na Shopee</span>':''):ehAVenda(v)?`<span class="tag t-ok">🟢 À venda: ${esc(canaisAtivos(v).join(' · '))}</span>`:v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
   const div=alertaDivergencia(v);
   const canais=[chipCanal('ML',ml.e,ml.t),shp?chipCanal('Shopee',shp.estado,(shp.motivos||[]).join(' · ')):'',amz?chipCanal('Amazon',amz.estado,(amz.motivos||[]).join(' · ')):'',tt&&(tt.status||tt.estado==='publicar')?chipCanal('TikTok',tt.estado==='publicar'&&tt.aviso?'bloqueado':tt.estado,(tt.motivos||[]).join(' · ')||tt.status||''):''].join('');
   let ac='';
-  if(a==='aprovados'||a==='avenda'){
+  if(canalDaAba(a)==='shopee'){
+    if((a==='shp_pre'||a==='shp_sel')&&pode('v'))ac+=`<button class="pri" style="background:#ee4d2d" onclick="marcaS('${sk}','aprovado')">✓ Aprovar na Shopee</button><button title="Descartar para a Shopee" onclick="marcaS('${sk}','descartado')">✕</button>`;
+    if(a==='shp_apr'&&EU&&EU.dono&&shp){if(shp.estado==='publicar'||shp.estado==='ativar')ac+=`<button class="pri" style="background:#ee4d2d" onclick="pedeShopee('${sk}','ativar',this)">${shp.estado==='publicar'?'🚀':'▶'} Publicar</button>`;else if(shp.estado==='enviando'||shp.estado==='em_criacao')ac+='<button disabled>⏳ Shopee</button>';}
+    if(a==='shp_apr'&&pode('v'))ac+=`<button title="Tirar dos Aprovados na Shopee" onclick="marcaS('${sk}','')">✕</button>`;
+    if(a==='shp_av'&&EU&&EU.dono)ac+=`<button onclick="pedeShopee('${sk}','pausar',this)">⏸ Pausar</button>`;
+  } else if(a==='aprovados'||a==='avenda'){
     if(pode('a')&&ml.e==='ativo')ac+=`<button onclick="pedeML('${sk}','pausar')" ${v._enviando?'disabled':''}>⏸ ML</button>`;
     else if(pode('a')&&ml.e==='ativar')ac+=`<button class="pri" onclick="pedeML('${sk}','ativar')" ${v._enviando?'disabled':''}>▶ ML</button>`;
-    if(EU&&EU.dono&&shp){
-      if(shp.estado==='publicar'||shp.estado==='ativar')ac+=`<button class="pri" style="background:#ee4d2d" onclick="pedeShopee('${sk}','ativar',this)">${shp.estado==='publicar'?'🚀':'▶'} Shopee</button>`;
-      else if(shp.estado==='ativo')ac+=`<button onclick="pedeShopee('${sk}','pausar',this)">⏸ Shopee</button>`;
-      else if(shp.estado==='enviando'||shp.estado==='em_criacao')ac+='<button disabled>⏳ Shopee</button>';
-    }
     if(EU&&EU.dono&&tt&&tt.estado==='publicar')ac+=`<button class="pri" style="background:#111" onclick="pedeTikTok(['${sk}'])">🎵 TikTok</button>`;
     if(a==='aprovados'&&st==='aprovado')ac+=`<button title="Remover dos Aprovados" onclick="devolve('${sk}',this)">✕</button>`;
   } else if(pode('v')){
-    ac+=st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':`<button class="pri" onclick="marca('${sk}','aprovado')">✓ Aprovar</button>`;
+    ac+=st==='aprovado'?'<span class="tag t-ok">✓ ML</span>':`<button class="pri" onclick="marca('${sk}','aprovado')">✓ Aprovar no ML</button>`;
+    if(a==='vitrine'&&shpViavel(v))ac+=stS(v)==='aprovado'||shpAtivo(v)?'<span class="tag t-ok">✓ Shopee</span>':`<button class="pri" style="background:#ee4d2d" onclick="marcaS('${sk}','aprovado')">✓ Shopee</button>`;
     if(a!=='vitrine')ac+=`<button onclick="marca('${sk}','descartado')">${st==='descartado'?'↺':'✕'}</button>`;
   }
   ac+=`<button title="Ver detalhes completos" onclick="verCard('${sk}')">⋯</button>`;
@@ -1560,13 +1617,13 @@ function linhaV(v){
    <div class="ac">${ac}</div></div>`;
 }
 function precoCanalLinha(v,a,shpP){
-  const cn=a==='avenda'?(F.avCanal||''):'';
+  const cn=canalDaAba(a)==='shopee'?'Shopee':a==='avenda'?(F.avCanal||''):'';
   if(cn==='Shopee'&&v.shopee){const s=v.shopee,p=s.preco_no_ar!=null?s.preco_no_ar:s.p;return `<div class="num"><b>${rs(p)}</b><span style="color:var(--ok)">lucro ${rs(s.lc)} (${pct(s.mg)})</span><span> · ${s.qtd!=null?Number(s.qtd)+' un. no ar':'Shopee'}</span></div>`}
   if(cn==='TikTok'&&v.tiktok){const t=v.tiktok;return `<div class="num"><b>${rs(t.preco)}</b><span>${t.estoque!=null?Number(t.estoque)+' un. no TikTok':'TikTok'}${t.fiscal_ok?'':' · sem fiscal'}</span></div>`}
   if(cn==='Amazon'&&v.amazon){const z=v.amazon;return `<div class="num"><b>${rs(z.preco_no_ar!=null?z.preco_no_ar:z.preco)}</b><span>Amazon</span></div>`}
   return `<div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP&&cn!=='ML'?`<span>${esc(shpP)}</span>`:''}</div>`;
 }
-function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>${abaAn()==='avenda'&&F.avCanal?'Preço no '+esc(F.avCanal):'Venda · lucro'}</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
+function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>${canalDaAba(abaAn())==='shopee'?'Preço · lucro Shopee':abaAn()==='avenda'&&F.avCanal?'Preço no '+esc(F.avCanal):'Venda · lucro'}</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
 function alternaSel(sku,on){const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);const el=document.querySelector('.lv[data-sku="'+sku+'"]');if(el)el.classList.toggle('sel',on);barraMassa()}
 function selVisiveis(on){document.querySelectorAll('.lv[data-sku]').forEach(el=>{const sku=el.dataset.sku;const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);el.classList.toggle('sel',on);const c=el.querySelector('input[type=checkbox]');if(c)c.checked=on});barraMassa()}
 function limpaSel(){SEL.clear();desenha()}
@@ -1578,14 +1635,19 @@ function acoesMassa(){
   const nMl=vs.filter(v=>estML(v).e==='ativar').length;
   const nTt=vs.filter(v=>{const e=estadoPubCanal(v,'tiktok');return e&&e.estado==='publicar'}).length;
   const nApr=vs.filter(v=>stV(v)!=='aprovado').length;
+  if(canalDaAba(a)==='shopee'){
+    if((a==='shp_pre'||a==='shp_sel')&&pode('v')){L.push({k:'apr_s',t:'✓ Aprovar na Shopee',n:vs.filter(v=>stS(v)!=='aprovado').length,cls:'pri',f:()=>massaMarcaS('aprovado')});L.push({k:'desc_s',t:'✕ Descartar para a Shopee',n:vs.length,cls:'',f:()=>massaMarcaS('descartado')})}
+    if(a==='shp_apr'){if(EU&&EU.dono)L.push({k:'shp',t:'🚀 Publicar na Shopee',n:nShp,cls:'pri',f:massaShopee});if(pode('v'))L.push({k:'rem_s',t:'✕ Tirar dos Aprovados na Shopee',n:vs.length,cls:'',f:()=>massaMarcaS('')})}
+    if(a==='shp_av'&&EU&&EU.dono)L.push({k:'pau_s',t:'⏸ Pausar na Shopee',n:vs.filter(shpAtivo).length,cls:'',f:massaPausaShopee});
+    return L;
+  }
   if(a==='aprovados'||a==='avenda'){
-    if(EU&&EU.dono)L.push({k:'shp',t:'🚀 Publicar na Shopee',n:nShp,cls:'pri',f:massaShopee});
     if(pode('a'))L.push({k:'ml',t:'▶ Ativar no ML',n:nMl,cls:'ml',f:massaML});
     if(EU&&EU.dono)L.push({k:'tt',t:'🎵 Publicar no TikTok',n:nTt,cls:'tt',f:massaTikTok});
-    if(EU&&EU.dono&&pode('a'))L.push({k:'tudo',t:'⚡ Publicar em todos os canais',n:nShp+nMl+nTt,cls:'',f:massaTudo});
     if(pode('v')&&a==='aprovados')L.push({k:'rem',t:'✕ Remover dos Aprovados',n:vs.length,cls:'',f:massaRemover});
   } else if(pode('v')){
-    L.push({k:'apr',t:'✓ Aprovar',n:nApr,cls:'pri',f:massaAprovar});
+    L.push({k:'apr',t:'✓ Aprovar no ML',n:nApr,cls:'pri',f:massaAprovar});
+    if(a==='vitrine')L.push({k:'apr_s',t:'✓ Aprovar na Shopee',n:vs.filter(v=>shpViavel(v)&&stS(v)!=='aprovado'&&!shpAtivo(v)).length,cls:'pri',f:()=>{const ok=selVs().filter(v=>shpViavel(v)&&stS(v)!=='aprovado'&&!shpAtivo(v));grava(ok.map(v=>[kVS(v),'aprovado']));SEL.clear();toast(`✓ ${ok.length} aprovado(s) na Shopee`,3500);desenha()}});
     if(a!=='vitrine')L.push({k:'desc',t:'✕ Descartar',n:vs.length,cls:'',f:massaDescartar});
   }
   return L;
@@ -1655,12 +1717,15 @@ async function pedeTikTok(skus){
   if(!ig.length)toast(`🎵 ${ad} produto(s) na fila do TikTok. O robô do PC gera a planilha em até ~15 min e avisa no Windows.`,6500);
   else abre(`<h3 style="margin-top:0">🎵 Fila do TikTok</h3><p>✓ <b>${ad}</b> na fila · ⛔ <b>${ig.length}</b> não entraram</p><ul style="max-height:50vh;overflow:auto;padding-left:18px">${ig.map(i=>{const v=(D.vitrine||[]).find(x=>x.sku===i.sku);return `<li>${esc((v&&v.nome||i.sku).slice(0,70))}: ${esc(i.motivo)}</li>`}).join('')}</ul><p class="mu" style="font-size:12.5px">Como funciona: o TikTok não tem API para a nossa loja. O robô do PC monta a planilha de carga (preço, fotos, EAN, categoria) e avisa; você sobe em <b>Seller Center → Produtos → Carga em massa → Passo 2</b>. Depois o robô completa os dados fiscais sozinho.</p>`);
 }
+function massaMarcaS(s){if(!pode('v'))return;const vs=selVs();if(!vs.length)return;grava(vs.map(v=>[kVS(v),s]));SEL.clear();toast(s==='aprovado'?`✓ ${vs.length} aprovado(s) na Shopee`:s==='descartado'?`${vs.length} descartado(s) para a Shopee`:`${vs.length} tirado(s) dos Aprovados na Shopee`,3500);desenha()}
+function massaPausaShopee(){if(!(EU&&EU.dono))return;const vs=selVs().filter(shpAtivo);if(!vs.length)return;if(!confirm(`Pausar ${vs.length} anúncio(s) na Shopee (estoque 0)?`))return;
+  rodaMassa('Pausando na Shopee',vs.map(v=>({nome:v.nome.slice(0,60),fazer:async()=>{v._shpEnv=1;const r=await chamaApi('pedirAnuncioShopee',v.sku,'pausar');delete v._shpEnv;if(r.ok&&v.shopee){v.shopee.status='pausado';v.shopee.pode_pausar=false;v.shopee.qtd=0}return r}})))}
 function massaTikTok(){
   const vs=selVs().filter(v=>{const e=estadoPubCanal(v,'tiktok');return e&&e.estado==='publicar'});if(!vs.length)return;
   if(!confirm(`Enviar ${vs.length} produto(s) para a fila do TikTok?\nO robô do PC gera a planilha de carga e você sobe no Seller Center.`))return;
   pedeTikTok(vs.map(v=>id(v.sku)));SEL.clear();
 }
-function massaRemover(){if(!pode('v'))return;const vs=selVs().filter(v=>stV(v)==='aprovado'&&!ehAVenda(v));if(!vs.length)return toast('Nenhum dos selecionados pode sair dos Aprovados (os que estão à venda precisam ser pausados antes).',4500);
+function massaRemover(){if(!pode('v'))return;const vs=selVs().filter(v=>stV(v)==='aprovado'&&!ehAtivoReal(v));if(!vs.length)return toast('Nenhum dos selecionados pode sair dos Aprovados (os que estão à venda precisam ser pausados antes).',4500);
   if(!confirm(`Remover ${vs.length} produto(s) dos Aprovados?`))return;grava(vs.map(v=>[kV(v),'']));SEL.clear();toast(vs.length+' produto(s) removido(s) dos Aprovados',3500);desenha()}
 function massaTudo(){
   if(!(EU&&EU.dono&&pode('a')))return;
@@ -1813,7 +1878,7 @@ const SHP_ST_CLS={ativo:'t-ok',inativo:'t-shp',pausado:'t-wa',rascunho:'t-mu',em
    nunca ficar em "Aprove o produto antes" depois de aprovar. O backend revalida TODAS as travas no clique. */
 const PUB_CANAIS={shopee:{nome:'Shopee',ico:'🟠',cria:true},amazon:{nome:'Amazon',ico:'🟣',cria:false},tiktok:{nome:'TikTok',ico:'🎵',cria:false,central:'https://seller-br.tiktok.com/homepage?shop_region=BR'}};
 function pubAjustaBloqueios(v,o,canal){
-  const ap=stV(v)==='aprovado', semId=canal==='shopee'&&!(o&&o.item_id);
+  const ap=(canal==='shopee'?stS(v):stV(v))==='aprovado', semId=canal==='shopee'&&!(o&&o.item_id);
   const bl=Array.isArray(o&&o.bloqueios)?o.bloqueios:[], ms=Array.isArray(o&&o.mensagens)?o.mensagens:[];
   const B=[],M=[];
   bl.forEach((c,i)=>{
@@ -2196,7 +2261,7 @@ function listaAprovados(){
   const base=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
   const ver=F.aprVer||'pausados';
   let L=base.filter(v=>{
-    if(ver==='pausados'&&ehAVenda(v))return false;
+    if(ver==='pausados'&&ehAtivoReal(v))return false;
     if(F.aprForn&&fornDe(v)!==F.aprForn)return false;
     if(F.aprSec&&(v.secao||'Sem categoria').split(' > ')[0]!==F.aprSec)return false;
     return casaTexto(v,F.aprBusca);
@@ -2211,7 +2276,7 @@ function listaAprovados(){
 }
 function tAprovados(alvo){
   const todos=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
-  const paus=todos.filter(v=>!ehAVenda(v)), at=todos.length-paus.length;
+  const paus=todos.filter(v=>!ehAtivoReal(v)), at=todos.length-paus.length;
   const lm=todos.reduce((a,v)=>a+v.lucro,0);
   const baseChips=(F.aprVer||'pausados')==='pausados'?paus:todos;
   const porSec={};
@@ -2294,7 +2359,6 @@ function tAVenda(alvo){
   const lm=sams.reduce((a,v)=>a+v.lucro,0);
   const L=listaAVenda();
   let h=`${alvo?'':'<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Produtos ativos em <b>pelo menos um canal</b> (Mercado Livre, Shopee, TikTok ou Amazon; sonda temporária do ML não conta). Estoque próprio fica em <b>Minha loja</b>.</p></div></div>'}
-  ${abasCn}
   <div class="kpis">
    <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b><small class="mu">${['ML','Shopee','TikTok','Amazon'].filter(c=>porCn[c]).map(c=>esc(c)+' '+porCn[c]).join(' · ')||'—'}</small></div>
    <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${v7}</b></div>
