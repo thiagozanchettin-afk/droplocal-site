@@ -67,6 +67,19 @@ body.vista-linhas .grid{display:flex;flex-direction:column;gap:6px}
 .lv-h .menu-massa:disabled{opacity:.6;cursor:default}
 .massa button:disabled{opacity:.5;cursor:default}
 .massa .prog{font-size:12.5px;opacity:.9}
+#regua{position:fixed;right:16px;bottom:16px;z-index:80;display:flex;flex-direction:column;gap:8px;width:340px;max-width:calc(100vw - 32px);pointer-events:none}
+.rg{pointer-events:auto;background:#fff;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:10px 12px;font-size:13px;border-left:4px solid #2563eb;animation:rgIn .2s ease}
+.rg.ok{border-left-color:#16a34a}.rg.er{border-left-color:#dc2626}.rg.wa{border-left-color:#d97706}
+.rg .rg-t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.rg .rg-x{border:0;background:none;cursor:pointer;color:#888;font-size:15px;line-height:1;padding:0 2px}
+.rg .rg-s{color:#667;font-size:12px;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rg .rg-b{height:7px;border-radius:6px;background:#e8ebf0;overflow:hidden}
+.rg .rg-b i{display:block;height:100%;width:0;background:#2563eb;border-radius:6px;transition:width .3s ease}
+.rg.ok .rg-b i{background:#16a34a}.rg.er .rg-b i{background:#dc2626}.rg.wa .rg-b i{background:#d97706}
+.rg .rg-m{font-size:12px;margin-top:6px;max-height:90px;overflow:auto}
+.rg .rg-m li{margin:2px 0}
+@keyframes rgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:600px){#regua{right:8px;left:8px;width:auto;bottom:8px}}
 @media(max-width:900px){.lv{grid-template-columns:24px 48px 1fr;grid-auto-rows:auto}.lv .ft{width:48px;height:48px}.lv>.num,.lv>.cn,.lv>.ac{grid-column:2/4}.lv .ac{justify-content:flex-start}.lv-h{display:none}}
 .card:hover{transform:translateY(-2px);box-shadow:var(--sh2)}
 .card .img{height:190px;background:#fff center/contain no-repeat;background-origin:content-box;padding:12px;border-bottom:1px solid var(--li);cursor:zoom-in;position:relative}
@@ -423,6 +436,10 @@ var API_BASE = 'https://droplocal-api-945670094623.us-east1.run.app';
         if (typeof prop !== 'string') return undefined;
         return function () {
           var args = Array.prototype.slice.call(arguments);
+          var rg = null; try { if (window.__regua) rg = window.__regua(prop, args); } catch (e) { rg = null; }
+          var okFn0 = okFn, errFn0 = errFn;
+          okFn = function (d) { try { if (rg) rg.fim(d, null); } catch (e) {} if (okFn0) okFn0(d); };
+          errFn = function (e) { try { if (rg) rg.fim(null, e); } catch (x) {} if (errFn0) errFn0(e); };
           fetch(API_URL, {
             method: 'POST',
             redirect: 'follow',
@@ -1439,6 +1456,64 @@ function cardV(v){
    <div style="display:flex;gap:5px;flex-wrap:wrap">${tag}${tagIa}</div>${blocoPub(v)}${blocoAmz(v)}${blocoShp(v)}${rodape}
    </div></div>`;
 }
+/* ---------- régua de status: toda ação (única ou em massa) mostra andamento e conclusão (22/12) ---------- */
+const REGUA=[];let REGUA_T=0,REGUA_N=0,REGUA_MUDA=0;
+const REGUA_ACOES={
+  pedirAnuncio:a=>({t:a[1]==='pausar'?'Pausando no Mercado Livre':'Ativando no Mercado Livre',est:8000,sku:a[0]}),
+  pedirAnuncioShopee:a=>({t:a[1]==='pausar'?'Pausando na Shopee':'Publicando na Shopee',est:a[1]==='pausar'?6000:25000,sku:a[0]}),
+  pedirAnuncioAmazon:a=>({t:a[1]==='pausar'?'Pausando na Amazon':'Ativando na Amazon',est:10000,sku:a[0]}),
+  pedirTikTok:a=>({t:'Enviando para a fila do TikTok',est:3000,sku:Array.isArray(a[0])&&a[0].length===1?a[0][0]:null,n:Array.isArray(a[0])?a[0].length:1}),
+  salvar:()=>({t:'Salvando alterações',est:1500}),
+  atualizarAgora:()=>({t:'Sincronizando todos os canais',est:30000}),
+  rodarOrquestrador:()=>({t:'Rodando o robô agora',est:45000}),
+  corrigirFiscaisAgora:()=>({t:'Corrigindo dados fiscais no ML',est:30000}),
+  faturarPedido:a=>({t:'Faturando pedido',est:8000}),
+  confirmarCompraPedido:()=>({t:'Confirmando compra do pedido',est:3000}),
+  registrarRupturaPedido:()=>({t:'Registrando falta do produto',est:3000}),
+  atualizarRastreio:()=>({t:'Atualizando rastreio',est:5000})
+};
+function nomeSku(sku){const v=sku&&(D.vitrine||[]).find(x=>x.sku===sku);return v?v.nome:''}
+function reguaNova(o){const t=Object.assign({id:++REGUA_N,ini:Date.now(),feitos:0,total:0,st:'run',msgs:[]},o);REGUA.push(t);reguaDesenha();if(!REGUA_T)REGUA_T=setInterval(reguaDesenha,300);return t}
+function reguaFim(t,st,msg,msgs){t.st=st;t.fimEm=Date.now();t.msg=msg||'';if(msgs)t.msgs=msgs;reguaDesenha();
+  const ms=st==='ok'?7000:st==='wa'?12000:20000;setTimeout(()=>{const i=REGUA.indexOf(t);if(i>=0&&!t.fixo){REGUA.splice(i,1);reguaDesenha()}},ms)}
+function reguaFecha(id){const i=REGUA.findIndex(t=>t.id===id);if(i>=0){REGUA.splice(i,1);reguaDesenha()}}
+function reguaDesenha(){
+  let el=document.getElementById('regua');if(!el){el=document.createElement('div');el.id='regua';el.setAttribute('aria-live','polite');document.body.appendChild(el)}
+  if(!REGUA.some(t=>t.st==='run')&&REGUA_T){clearInterval(REGUA_T);REGUA_T=0}
+  el.innerHTML=REGUA.slice(-5).map(t=>{
+    const seg=Math.round(((t.fimEm||Date.now())-t.ini)/1000);
+    let pctv;if(t.st!=='run')pctv=100;else if(t.total)pctv=Math.max(4,Math.round(t.feitos/t.total*100));else pctv=Math.min(92,Math.round(100*(1-Math.exp(-((Date.now()-t.ini)/(t.est||5000))*1.6))));
+    const ico=t.st==='run'?'⏳':t.st==='ok'?'✓':t.st==='wa'?'⚠️':'⛔';
+    const sub=t.st==='run'?(t.total?`${t.feitos} de ${t.total} · ✓ ${t.ok||0} · ⛔ ${t.falhas||0} · ${seg}s`:`${t.etapa||'Em andamento'} · ${seg}s`):`${t.msg||(t.st==='ok'?'Concluído':'Falhou')} · ${seg}s`;
+    const det=t.msgs&&t.msgs.length&&t.st!=='run'?`<ul class="rg-m" style="padding-left:16px;margin:6px 0 0">${t.msgs.slice(0,30).map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`:'';
+    return `<div class="rg ${t.st==='run'?'':t.st}" role="status"><div class="rg-t"><span>${ico} ${esc(t.t)}</span>${t.st==='run'&&t.parar?`<button class="rg-x" title="Parar" onclick="reguaPara(${t.id})">■</button>`:`<button class="rg-x" title="Fechar" onclick="reguaFecha(${t.id})">×</button>`}</div>${t.item?`<div class="rg-s" title="${esc(t.item)}">${esc(t.item)}</div>`:''}<div class="rg-b"><i style="width:${pctv}%"></i></div><div class="rg-s" style="margin:5px 0 0">${esc(sub)}</div>${det}</div>`;
+  }).join('');
+}
+function reguaPara(id){const t=REGUA.find(x=>x.id===id);if(t&&t.parar)t.parar()}
+function reguaResultado(fn,d,e){
+  if(e)return ['er',String(e&&e.message||e).slice(0,160)];
+  d=d||{};
+  if(fn==='pedirTikTok'){const ad=(d.adicionados||[]).length,ig=(d.ignorados||[]);if(!ad)return ['er',ig.length?ig.map(i=>i.motivo).join(' · ').slice(0,160):((d.mensagens||[])[0]||'Nada entrou na fila')];return [ig.length?'wa':'ok',`${ad} na fila${ig.length?' · '+ig.length+' não entraram':''} — o robô gera a planilha em ~15 min`]}
+  if(d.fila&&!d.ok)return ['wa',(d.mensagens||[])[0]||'Outra operação em andamento'];
+  if(d.em_criacao||d.estado==='em_criacao')return ['wa',(d.mensagens||[])[0]||'Em criação: o robô termina'];
+  if(d.ok===false){const m=(Array.isArray(d.mensagens)&&d.mensagens.length?d.mensagens.join(' · '):'')||d.mensagem_api||d.erro||'Não concluído';return ['er',String(m).slice(0,200)]}
+  if(d.duplicado)return ['wa','Pedido já enviado há instantes'];
+  if(fn==='pedirAnuncio'&&d.pub&&d.pub.aviso)return ['wa',String(d.pub.aviso).slice(0,160)];
+  if(fn==='pedirAnuncio'&&!d.pub)return ['wa','Na fila: o robô aplica em instantes'];
+  if(fn==='pedirAnuncioShopee'&&d.status==='ativo')return ['ok',`À venda: ${Number(d.quantidade)||1} un. a ${rs(d.preco)}`];
+  return ['ok',d.aviso?String(d.aviso).slice(0,160):'Concluído'];
+}
+window.__regua=function(fn,args){
+  if(REGUA_MUDA)return null;
+  const f=REGUA_ACOES[fn];if(!f)return null;
+  const o=f(args||[]);
+  if(o.leve)return null; // salvar aprovação é instantâneo: só mostra se der erro (o toast já confirma)
+  const item=o.sku?nomeSku(o.sku):(o.n>1?o.n+' produto(s)':'');
+  const t=reguaNova({t:o.t,est:o.est,item,etapa:'Enviando ao servidor'});
+  setTimeout(()=>{if(t.st==='run')t.etapa='Aguardando resposta do canal'},1200);
+  return {fim:(d,e)=>{const [st,msg]=reguaResultado(fn,d,e);reguaFim(t,st,msg)}};
+};
+
 /* ---------- visão em linhas + seleção em massa (22/12) ---------- */
 let VISTA=(()=>{try{return localStorage.getItem('crm_vista')||'linhas'}catch(e){return 'linhas'}})();
 let CARD_FORCA=0, CARD_SKU='';
@@ -1520,17 +1595,22 @@ function massaDescartar(){if(!pode('v'))return;const vs=selVs();if(!vs.length)re
 function chamaApi(fn,...args){return new Promise(res=>{google.script.run.withSuccessHandler(r=>res(r||{})).withFailureHandler(e=>res({ok:false,erro:String(e&&e.message||e)}))[fn](...args,TOKEN)})}
 async function rodaMassa(titulo,itens){
   MASSA={titulo,total:itens.length,feitos:0,ok:0,falhas:[],parar:0};barraMassa();
-  for(const it of itens){
-    if(MASSA.parar)break;
-    let r;try{r=await it.fazer()}catch(e){r={ok:false,erro:String(e&&e.message||e)}}
-    MASSA.feitos++;
-    if(r&&r.ok&&!r.em_criacao)MASSA.ok++;else MASSA.falhas.push(it.nome+': '+((r&&Array.isArray(r.mensagens)&&r.mensagens.length?r.mensagens.join(' · '):'')||(r&&r.em_criacao?'em criação (o robô termina)':'')||(r&&(r.mensagem_api||r.erro))||'falhou'));
-    barraMassa();
-  }
+  const rg=reguaNova({t:titulo,total:itens.length,ok:0,falhas:0,parar:()=>{if(MASSA)MASSA.parar=1}});
+  REGUA_MUDA++;
+  try{
+    for(const it of itens){
+      if(MASSA.parar)break;
+      rg.item=it.nome;reguaDesenha();
+      let r;try{r=await it.fazer()}catch(e){r={ok:false,erro:String(e&&e.message||e)}}
+      MASSA.feitos++;rg.feitos=MASSA.feitos;
+      if(r&&r.ok&&!r.em_criacao)MASSA.ok++;else MASSA.falhas.push(it.nome+': '+((r&&Array.isArray(r.mensagens)&&r.mensagens.length?r.mensagens.join(' · '):'')||(r&&r.em_criacao?'em criação (o robô termina)':'')||(r&&(r.mensagem_api||r.erro))||'falhou'));
+      rg.ok=MASSA.ok;rg.falhas=MASSA.falhas.length;
+      barraMassa();reguaDesenha();
+    }
+  }finally{REGUA_MUDA--}
   const m=MASSA;MASSA=null;SEL.clear();desenha();
-  const parou=m.parar?' (interrompido)':'';
-  if(!m.falhas.length)toast(`✓ ${titulo}${parou}: ${m.ok} de ${m.total} concluído(s)`,6000);
-  else abre(`<h3 style="margin-top:0">${esc(titulo)}${esc(parou)}</h3><p>✓ <b>${m.ok}</b> concluído(s) · ⛔ <b>${m.falhas.length}</b> com problema · ${m.total-m.feitos} não processado(s)</p><ul style="max-height:50vh;overflow:auto;padding-left:18px">${m.falhas.map(f=>`<li style="margin:4px 0">${esc(f)}</li>`).join('')}</ul>`);
+  rg.item='';if(m.falhas.length||m.parar)rg.fixo=1;reguaFim(rg,!m.falhas.length&&!m.parar?'ok':(m.ok?'wa':'er'),`${m.ok} de ${m.total} concluído(s)${m.parar?' · interrompido':''}${m.falhas.length?' · '+m.falhas.length+' com problema':''}`,m.falhas);
+  if(m.falhas.length)rg.fixo=1; // com problema: fica na régua até você fechar (lista os motivos)
 }
 function itemShopee(v){return {nome:v.nome.slice(0,60),fazer:async()=>{v._shpEnv=1;const r=await chamaApi('pedirAnuncioShopee',v.sku,'ativar');delete v._shpEnv;const s=v.shopee||{};
   if(r.item_id&&/^\d+$/.test(String(r.item_id)))s.item_id=String(r.item_id);
