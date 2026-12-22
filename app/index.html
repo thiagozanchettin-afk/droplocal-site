@@ -2025,6 +2025,14 @@ function baseVitrine(){
     return true;
   });
 }
+/* Vitrine por fornecedor (22/12): abas com o funil de cada loja — sem isso a ordem "Recomendado" só mostrava Sam's
+   (os outros ainda não têm leitura de preço no ML, então ficavam no fim da lista). */
+function painelFornVitrine(V){
+  const por={};V.forEach(v=>{const f=fornDe(v);const o=por[f]=por[f]||{tot:0,cad:0,fis:0,lido:0,comp:0};o.tot++;if(v.pub&&v.pub.item_id)o.cad++;if(v.pub&&v.pub.fiscal_ok)o.fis++;if(v.fonte_ml==='api')o.lido++;if(v.competitivo&&v.fonte_ml==='api')o.comp++});
+  const fs=Object.keys(por).sort((a,b)=>por[b].tot-por[a].tot);
+  return `<div class="chips" style="margin:0 0 10px"><button class="chip ${!F.forn?'on':''}" onclick="F.forn='';LIM=48;desenha()">Todos <span class="cn">${V.length}</span></button>${fs.map(f=>{const o=por[f];return `<button class="chip ${F.forn===f?'on':''}" onclick="F.forn='${esc(f).replace(/'/g,'&#39;')}';LIM=48;desenha()" title="${o.cad} cadastrados no ML · ${o.lido} com preço lido pela API · ${o.comp} competitivos">${esc(f)} <span class="cn">${o.tot}</span></button>`}).join('')}</div>
+  ${F.forn&&por[F.forn]?(()=>{const o=por[F.forn];const pc=n=>o.tot?Math.round(n/o.tot*100):0;return `<div class="mu" style="font-size:12.5px;margin:-4px 0 10px">${esc(F.forn)}: <b>${o.tot}</b> na vitrine → <b>${o.cad}</b> cadastrados no ML (${pc(o.cad)}%) → <b>${o.lido}</b> com preço lido pela API (${pc(o.lido)}%) → <b>${o.comp}</b> competitivos (viram Pré-Selecionados)</div>`})():''}`;
+}
 function tVitrine(alvo){
   const V=D.vitrine||[], cad=V.filter(v=>v.pub&&v.pub.item_id).length, er=V.filter(v=>v.pub&&!v.pub.item_id).length, aud=V.filter(v=>v.fonte_ml==='api').length, al=V.filter(v=>v.pub&&v.pub.alerta).length;
   const forns=fornsLista(V);
@@ -2037,6 +2045,7 @@ function tVitrine(alvo){
    <div class="kpi"><span class="mu">Cadastrados no ML</span><b>${cad}</b></div>
    <div class="kpi"><span class="mu">Auditados (API ML)</span><b>${aud}</b></div>
    <div class="kpi"><span class="mu">Erros de cadastro</span><b>${er}</b></div></div>
+  ${painelFornVitrine(V)}
   <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar produto, marca, EAN ou MLB…" value="${esc(F.busca)}" oninput="F.busca=this.value;LIM=48;redesenhaLista()">
    <select onchange="F.forn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${forns.map(s=>`<option${F.forn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
    <select onchange="F.secao=this.value;LIM=48;desenha()"><option value="">Todas as seções</option>${secs.map(s=>`<option${F.secao===s?' selected':''}>${esc(s)}</option>`).join('')}</select>
