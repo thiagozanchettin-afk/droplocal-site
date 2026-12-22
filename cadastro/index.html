@@ -1555,11 +1555,18 @@ function linhaV(v){
    <div class="ft" style="background-image:url('${encodeURI(url(v.foto)).replace(/'/g,'%27')}')" onclick="zoom('${sk}')"></div>
    <div><div class="nm" title="${esc(v.nome)}">${esc(v.nome)}</div><div class="sub">${badge} ${esc(fn)}${v.marca?' · '+esc(v.marca):''}</div><div class="sub" title="Categoria">🗂️ ${esc(v.secao||'Sem categoria')}${div?` · <span style="color:var(--er)">⚠️ ${esc(div.msg)}</span>`:''}</div></div>
    <div class="num"><b>${rs(v.custo)}</b><span>custo · ML ${rs(v.ml_min)}${v.ml_full?' FULL':''}</span></div>
-   <div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP?`<span>${esc(shpP)}</span>`:''}</div>
+   ${precoCanalLinha(v,a,shpP)}
    <div class="cn">${canais}</div>
    <div class="ac">${ac}</div></div>`;
 }
-function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>Venda · lucro</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
+function precoCanalLinha(v,a,shpP){
+  const cn=a==='avenda'?(F.avCanal||''):'';
+  if(cn==='Shopee'&&v.shopee){const s=v.shopee,p=s.preco_no_ar!=null?s.preco_no_ar:s.p;return `<div class="num"><b>${rs(p)}</b><span style="color:var(--ok)">lucro ${rs(s.lc)} (${pct(s.mg)})</span><span> · ${s.qtd!=null?Number(s.qtd)+' un. no ar':'Shopee'}</span></div>`}
+  if(cn==='TikTok'&&v.tiktok){const t=v.tiktok;return `<div class="num"><b>${rs(t.preco)}</b><span>${t.estoque!=null?Number(t.estoque)+' un. no TikTok':'TikTok'}${t.fiscal_ok?'':' · sem fiscal'}</span></div>`}
+  if(cn==='Amazon'&&v.amazon){const z=v.amazon;return `<div class="num"><b>${rs(z.preco_no_ar!=null?z.preco_no_ar:z.preco)}</b><span>Amazon</span></div>`}
+  return `<div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP&&cn!=='ML'?`<span>${esc(shpP)}</span>`:''}</div>`;
+}
+function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>${abaAn()==='avenda'&&F.avCanal?'Preço no '+esc(F.avCanal):'Venda · lucro'}</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
 function alternaSel(sku,on){const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);const el=document.querySelector('.lv[data-sku="'+sku+'"]');if(el)el.classList.toggle('sel',on);barraMassa()}
 function selVisiveis(on){document.querySelectorAll('.lv[data-sku]').forEach(el=>{const sku=el.dataset.sku;const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);el.classList.toggle('sel',on);const c=el.querySelector('input[type=checkbox]');if(c)c.checked=on});barraMassa()}
 function limpaSel(){SEL.clear();desenha()}
@@ -2246,7 +2253,7 @@ function redesenhaApr(L){
 /* ---------- 4. à venda (ativos reais no Mercado Livre) ---------- */
 function listaAVenda(){
   let L=(D.vitrine||[]).filter(ehAVenda);
-  const f=F.avFiltro||'todos', cn=F.avCanal||'';
+  const cn=F.avCanal||'', f=(cn&&cn!=='ML')?'todos':(F.avFiltro||'todos'); // disputa de catálogo só existe no ML
   L=L.filter(v=>{
     if(cn&&!canaisAtivos(v).includes(cn))return false;
     if(F.avForn&&fornDe(v)!==F.avForn)return false;
@@ -2271,9 +2278,14 @@ function tAVenda(alvo){
   const ga=sams.filter(ganhando).length;
   const v7=sams.reduce((a,v)=>a+((v.pub&&v.pub.visitas7d)||0),0);
   const porCn={};sams.forEach(v=>canaisAtivos(v).forEach(c=>{porCn[c]=(porCn[c]||0)+1}));
+  const CNS=[['ML','🟡 Mercado Livre'],['Shopee','🟠 Shopee'],['TikTok','🎵 TikTok'],['Amazon','🟣 Amazon']];
+  if(F.avCanal==null)F.avCanal=(CNS.find(([k])=>porCn[k])||['ML'])[0];
+  const cnSel=F.avCanal;
+  const abasCn=`<div class="chips" style="margin:0 0 12px">${CNS.map(([k,t])=>`<button class="chip ${cnSel===k?'on':''}" onclick="F.avCanal='${k}';SEL.clear();LIM=48;desenha()">${t} <span class="cn">${porCn[k]||0}</span></button>`).join('')}<button class="chip ${cnSel===''?'on':''}" onclick="F.avCanal='';SEL.clear();LIM=48;desenha()">Todos os canais <span class="cn">${sams.length}</span></button></div>`;
   const lm=sams.reduce((a,v)=>a+v.lucro,0);
   const L=listaAVenda();
   let h=`${alvo?'':'<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Produtos ativos em <b>pelo menos um canal</b> (Mercado Livre, Shopee, TikTok ou Amazon; sonda temporária do ML não conta). Estoque próprio fica em <b>Minha loja</b>.</p></div></div>'}
+  ${abasCn}
   <div class="kpis">
    <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b><small class="mu">${['ML','Shopee','TikTok','Amazon'].filter(c=>porCn[c]).map(c=>esc(c)+' '+porCn[c]).join(' · ')||'—'}</small></div>
    <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${v7}</b></div>
@@ -2281,8 +2293,7 @@ function tAVenda(alvo){
    <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(sams.length?lm/sams.length:0)}</b></div></div>
   <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar anúncio ativo por nome, marca, EAN ou MLB…" value="${esc(F.avBusca)}" oninput="F.avBusca=this.value;LIM=48;redesenhaAV()">
    ${fornsAv.length?`<select onchange="F.avForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsAv.map(s=>`<option${F.avForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
-   <select onchange="F.avCanal=this.value;LIM=48;desenha()">${[['','Canal: Todos'],['ML','Mercado Livre'],['Shopee','Shopee'],['TikTok','TikTok'],['Amazon','Amazon']].map(([k,t])=>`<option value="${k}"${(F.avCanal||'')===k?' selected':''}>${t}${k&&porCn[k]?' ('+porCn[k]+')':''}</option>`).join('')}</select>
-   <select onchange="F.avFiltro=this.value;LIM=48;desenha()">${[['todos','Disputa: Todos'],['ganhando','🥇 Ganhando catálogo (1º)'],['perdendo','⚔️ Perdendo disputa'],['bloqueado','⛔ Restrito / sem chance'],['entrando','⏳ Entrando na disputa']].map(([k,t])=>`<option value="${k}"${(F.avFiltro||'todos')===k?' selected':''}>${t}</option>`).join('')}</select>
+   ${cnSel&&cnSel!=='ML'?'':`<select onchange="F.avFiltro=this.value;LIM=48;desenha()">${[['todos','Disputa: Todos'],['ganhando','🥇 Ganhando catálogo (1º)'],['perdendo','⚔️ Perdendo disputa'],['bloqueado','⛔ Restrito / sem chance'],['entrando','⏳ Entrando na disputa']].map(([k,t])=>`<option value="${k}"${(F.avFiltro||'todos')===k?' selected':''}>${t}</option>`).join('')}</select>`}
    <select onchange="F.avOrdem=this.value;desenha()">${[['visitas','Mais visitas (7 dias)'],['lucro','Maior lucro'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.avOrdem||'visitas')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contAV"></span></div></div>
   <div class="grid" id="listaAV"></div><div id="maisAV"></div>`;
@@ -2291,7 +2302,7 @@ function tAVenda(alvo){
 }
 function redesenhaAV(L){
   if(!L)L=listaAVenda();
-  document.getElementById('contAV').textContent=L.length+' produto(s) à venda';
+  document.getElementById('contAV').textContent=L.length+' produto(s) à venda'+(F.avCanal?' no '+F.avCanal:'');
   document.getElementById('listaAV').innerHTML=L.length?cabecalhoLinhas()+L.slice(0,LIM).map(cardV).join(''):'<div class="vazio">Nenhum anúncio de dropshipping à venda com esses filtros. Ative seus produtos na aba <b>Aprovados</b>.</div>';
   document.getElementById('maisAV').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaAV()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
