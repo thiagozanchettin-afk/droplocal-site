@@ -67,6 +67,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0
 .vazio{background:#fff;border-radius:var(--r);padding:40px;text-align:center;color:var(--mu);box-shadow:var(--sh)}
 .sec{margin:24px 0 10px;font-size:17px;font-weight:800;letter-spacing:-.01em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.contas-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.conta-card{border:1px solid var(--li);border-radius:14px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.conta-card h4{margin:0;font-size:14px}.conta-card .cl{font-size:12.5px;color:var(--mu,#667085);line-height:1.35}
+.conta-card .btn{margin-top:auto;padding:7px 10px;font-size:12.5px}
+.fazer{border:1px solid var(--li);border-radius:14px;background:#fff;padding:12px 14px;margin-bottom:14px}
+.fazer h3{margin:0 0 8px;font-size:15px}.fazer-it{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--li);font-size:13.5px}
+.fazer-it:first-of-type{border-top:0}.fazer-it .btn{flex:0 0 auto;padding:6px 10px;font-size:12.5px}
+@media (max-width:900px){.contas-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:480px){.contas-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.conta-card{flex:0 0 78%;scroll-snap-align:start}}
 .kpi{background:#fff;border-radius:var(--r);padding:16px;box-shadow:var(--sh);position:relative;overflow:hidden}
 .kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--grad)}
 .kpi b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em}
@@ -454,7 +463,7 @@ const ICO={
 };
 const icone=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO[k]||''}</svg>`;
 const MENU_GRUPOS=[
-  {g:'Operação', itens:[['painel','Painel'],['pedidos','Pedidos'],['anuncios','Anúncios']]},
+  {g:'Operação', itens:[['painel','Hoje'],['pedidos','Pedidos'],['anuncios','Anúncios']]},
   {g:'Conta', itens:[['orquestrador','Orquestrador'],['wbr','WBR & Regras'],['saude','Saúde ML'],['loja','Minha loja'],['usuarios','Usuários']]}
 ];
 const ETAPAS=[['','Novo'],['comprado','Comprado'],['embalado','Embalado'],['postado','Postado']];
@@ -479,7 +488,7 @@ function atualizaTopo(){
     st.innerHTML=`<button type="button" class="st-robo ${atrasado?'wa':'ok'}${onCls}" onclick="vai('orquestrador')" title="${tit}">⚡ ${atrasado?'Há '+ageMin+' min':'Orquestrador'}</button>`;
   }
 }
-function aplicaDados(r){D=JSON.parse(r.json);if(D&&Array.isArray(D.vitrine))D.vitrine=D.vitrine.filter(v=>!ehAlcool(v));E=r.estado||{};atualizaTopo();desenha()}
+function aplicaDados(r){D=JSON.parse(r.json);if(D&&Array.isArray(D.vitrine))D.vitrine=D.vitrine.filter(v=>!ehAlcool(v));E=r.estado||{};atualizaTopo();desenha();carregaCanaisBg(false)}
 function carregar(aviso){
   const b=document.getElementById('refBtn'); if(b)b.disabled=true;
   google.script.run.withSuccessHandler(r=>{if(b)b.disabled=false;aplicaDados(r);if(aviso)toast('Dados atualizados ✓')})
@@ -487,7 +496,7 @@ function carregar(aviso){
 }
 function sincronizarAgora(){
   const b=document.getElementById('syncBtn'); if(b)b.disabled=true;
-  toast('Sincronizando com o Mercado Livre…');
+  toast('Sincronizando todos os canais…');
   google.script.run.withSuccessHandler(r=>{if(b)b.disabled=false;aplicaDados(r);toast('Robô rodou e atualizou tudo ✓')})
     .withFailureHandler(e=>{if(b)b.disabled=false;if(String(e.message||e).includes('SESSAO'))return telaLogin();toast('Erro ao sincronizar: '+(e.message||e))}).atualizarAgora(TOKEN);
 }
@@ -642,6 +651,7 @@ function ehCandidato(v){return !!(v&&v.competitivo&&v.fonte_ml!=='api'&&v.pub&&v
 function ehPedSams(p){return !!(p&&(p.origem==='sams'||p.origem==='amazon'||p.origem==='shopee'||p.sams))}
 function ehPedAmz(p){return !!(p&&(p.origem==='amazon'||p.canal==='amazon'))}
 function ehPedShp(p){return !!(p&&(p.origem==='shopee'||p.canal==='shopee'))}
+function ehPedTt(p){return !!(p&&(p.origem==='tiktok'||p.canal==='tiktok'))}
 function msgSemTaxa(g){return g&&g.semTaxa==='shopee'?'Taxas Shopee ainda não simuladas para este SKU — confira na Central do Vendedor Shopee':'Taxas Amazon ainda não simuladas para este SKU — confira no Seller Central'}
 const SHP_CENTRAL='https://seller.shopee.com.br/portal/sale/order';
 function prazoRest(iso){const t=Date.parse(iso);if(!isFinite(t))return '';const h=Math.round((t-Date.now())/3600000);if(h<0)return ' · ATRASADO';return h<48?' · faltam '+h+'h':' · faltam '+Math.round(h/24)+' dias'}
@@ -689,7 +699,7 @@ function abas(){
   const C=contagensFunil();
   const nA=abertos().length;
   const nS=((D&&D.saude&&D.saude.pendentes&&D.saude.pendentes.length)||0)+((D&&D.saude&&D.saude.sem_fiscal)||0);
-  const badges={pedidos:nA,anuncios:C.selIaPend||C.preSelPend,saude:nS,usuarios:PEND_USU};
+  const badges={painel:(EU&&EU.nivel!=='operador')?acoesContas().filter(x=>x.k==='conta').length:0,pedidos:nA,anuncios:C.selIaPend||C.preSelPend,saude:nS,usuarios:PEND_USU};
   const permOp={pedidos:1,anuncios:1};
   let html='';
   MENU_GRUPOS.forEach(gr=>{
@@ -736,6 +746,79 @@ function desenha(){
   if(bn&&ABA!=='usuarios'){const el=document.getElementById('tela');el.insertAdjacentHTML('afterbegin',bn)}
 }
 
+/* ---------- central de contas (ML · Shopee · TikTok · Amazon) ---------- */
+let CANAIS_BG=0;
+function carregaCanaisBg(force){
+  if(!EU||EU.nivel==='operador'||!TOKEN)return;
+  if(!force&&Date.now()-CANAIS_BG<10*60000)return;
+  CANAIS_BG=Date.now();
+  const fim=()=>{abas();if(ABA==='painel')desenha();else if(ABA==='wbr')desenhaWbrConteudo()};
+  if(!SHP_LOADING){SHP_LOADING=true;google.script.run.withSuccessHandler(r=>{SHP_LOADING=false;SHP_DATA=r||{};SHP_ERR='';fim()}).withFailureHandler(e=>{SHP_LOADING=false;SHP_ERR=(e&&e.message)||String(e);fim()}).statusShopee(TOKEN)}
+  if(!AMZ_LOADING){AMZ_LOADING=true;google.script.run.withSuccessHandler(r=>{AMZ_LOADING=false;AMZ_DATA=r||{};AMZ_ERR='';fim()}).withFailureHandler(e=>{AMZ_LOADING=false;AMZ_ERR=(e&&e.message)||String(e);fim()}).statusAmazon(TOKEN)}
+}
+const SHP_MOT_AUT=/loja_nao_autorizada|autorizacao_expirada|token_revogado|tokens_ilegiveis/;
+function ttResumo(){
+  const V=(D&&D.vitrine)||[];let ativos=0,emAnalise=0,ult=0;
+  V.forEach(v=>{const t=v.tiktok;if(!t||!t.status)return;if(t.status==='ativo')ativos++;else if(t.status==='em_analise')emAnalise++;const ts=Date.parse(t.visto_em);if(isFinite(ts)&&ts>ult)ult=ts});
+  return {ativos,emAnalise,ult};
+}
+function sitCanal(a,ehShp){
+  if(!a)return {cls:'mu',t:'Carregando…'};
+  if(a.situacao==='ligado')return {cls:'ok',t:'● Conectada'};
+  if(a.situacao==='aguardando_aprovacao')return {cls:'wa',t:'Aguardando aprovação'};
+  if(a.situacao==='aguardando_credenciais')return {cls:'wa',t:'Aguardando liberação'};
+  if(a.situacao==='aguardando_autorizacao_loja')return {cls:'er',t:'Autorizar a loja'};
+  if(ehShp&&SHP_MOT_AUT.test(String(a.motivo||'')))return {cls:'er',t:'Reautorizar a loja'};
+  return {cls:'mu',t:'Desligado'};
+}
+function acoesContas(){
+  const out=[], dono=!!(EU&&EU.dono);
+  const bAut='<button class="btn pri" onclick="autorizaShopee(this)">🔑 Autorizar</button>';
+  const bVer=(tab,tx)=>`<button class="btn" onclick="F.wbrTab='${tab}';vai('wbr')">${tx||'Ver →'}</button>`;
+  const s=SHP_DATA;
+  if(s){
+    if(s.situacao==='aguardando_autorizacao_loja')out.push({k:'conta',c:'er',t:'Shopee: autorizar a loja (login do dono na Shopee)',b:dono?bAut:bVer('shopee')});
+    else if(SHP_MOT_AUT.test(String(s.motivo||'')))out.push({k:'conta',c:'er',t:'Shopee: a autorização da loja caiu — reautorize',b:dono?bAut:bVer('shopee')});
+    else if(s.refresh_alerta){const d=Number(s.refresh_dias);out.push({k:'conta',c:d<0?'er':'wa',t:d<0?'Shopee: autorização da loja vencida':'Shopee: reautorizar a loja em '+d+' dia(s)',b:dono?bAut:bVer('shopee')})}
+  }
+  const m=AMZ_DATA;
+  if(m&&m.lwa_secret_alerta){const d=Number(m.lwa_secret_dias);out.push({k:'conta',c:d<0?'er':'wa',t:'Amazon: segredo de acesso '+(d<0?'vencido':'vence em '+d+' dia(s)'),b:bVer('amazon')})}
+  const ab=(D&&D.pedidos)?abertos():[];
+  const atr=ab.filter(p=>prazoRest(p.postar_ate)===' · ATRASADO').length;
+  if(atr)out.push({k:'ped',c:'er',t:atr+' pedido(s) com envio ATRASADO',b:`<button class="btn pri" onclick="F.ped='despachar';vai('pedidos')">Abrir →</button>`});
+  const nC=(D&&D.pedidos)?paraComprar().length:0;
+  if(nC)out.push({k:'ped',c:'wa',t:'🛒 '+nC+' pedido(s) para comprar no fornecedor',b:`<button class="btn" onclick="vai('comprar')">Abrir →</button>`});
+  const nD=ab.filter(p=>fasePedido(p)==='despachar').length;
+  if(nD)out.push({k:'ped',c:'wa',t:'📦 '+nD+' pedido(s) para despachar',b:`<button class="btn" onclick="F.ped='despachar';vai('pedidos')">Abrir →</button>`});
+  const al=(D&&D.resumo&&D.resumo.alertas)||0;
+  if(al)out.push({k:'conta',c:'er',t:'Mercado Livre: '+al+' anúncio(s) com falha ao pausar',b:`<button class="btn" onclick="F.vitMl='alertas';vai('vitrine')">Ver →</button>`});
+  const S=(D&&D.saude)||{}, nS=((S.pendentes&&S.pendentes.length)||0)+(S.sem_fiscal||0);
+  if(nS)out.push({k:'conta',c:'wa',t:'Mercado Livre: '+nS+' pendência(s) de saúde/fiscal',b:`<button class="btn" onclick="vai('saude')">Ver →</button>`});
+  const tt=ttResumo();
+  if(tt.ult&&Date.now()-tt.ult>36*3600000)out.push({k:'conta',c:'wa',t:'TikTok: robô do PC sem leitura há '+Math.round((Date.now()-tt.ult)/3600000)+'h — confira se o PC está ligado',b:''});
+  return out;
+}
+function blocoContas(){
+  if(EU&&EU.nivel==='operador')return '';
+  const R=(D&&D.resumo)||{}, ab=(D&&D.pedidos)?abertos():[];
+  const nML=ab.filter(p=>!ehPedAmz(p)&&!ehPedShp(p)&&!ehPedTt(p)).length;
+  const tt=ttResumo(), s=SHP_DATA, m=AMZ_DATA, dono=!!(EU&&EU.dono);
+  const ss=sitCanal(s,true), sm=sitCanal(m,false);
+  const S=(D&&D.saude)||{}, nS=((S.pendentes&&S.pendentes.length)||0)+(S.sem_fiscal||0);
+  const card=(tit,st,linhas,btn)=>`<div class="conta-card"><h4>${tit}</h4><span class="disp ${st.cls}" style="margin:0">${esc(st.t)}</span>${linhas.map(l=>`<div class="cl">${l}</div>`).join('')}${btn||''}</div>`;
+  const shpBtn=s&&(ss.t==='Autorizar a loja'||ss.t==='Reautorizar a loja')&&dono?'<button class="btn pri" onclick="autorizaShopee(this)">🔑 Autorizar loja</button>':`<button class="btn" onclick="F.wbrTab='shopee';vai('wbr')">Detalhes</button>`;
+  const ttBtn=dono?`<a class="btn" style="text-align:center;text-decoration:none" href="${esc(url('https://seller-br.tiktok.com/homepage?shop_region=BR'))}" target="_blank" rel="noopener noreferrer">Central TikTok ↗</a>`:'';
+  const cards=[
+    card('🟡 Mercado Livre',{cls:nS?'wa':'ok',t:nS?nS+' pendência(s)':'● Conectada'},[`Ativos <b>${Number(R.anuncios_ativos||0)}</b> · pausados ${Number(R.anuncios_pausados||0)}`,`Pedidos em aberto <b>${nML}</b>`],`<button class="btn" onclick="vai('saude')">Saúde ML</button>`),
+    card('🟠 Shopee',ss,[`Ativos <b>${Number((s&&s.anuncios_ativos)!=null?s.anuncios_ativos:(R.shopee_ativos||0))}</b>`,`Pedidos em aberto <b>${Number((s&&s.pedidos_abertos)||0)}</b>`],shpBtn),
+    card('🎵 TikTok',{cls:tt.ativos?'ok':'mu',t:tt.ativos?'● Via robô do PC':'Sem anúncios'},[`Ativos <b>${tt.ativos}</b>${tt.emAnalise?' · em análise '+tt.emAnalise:''}`,`Robô leu: ${tt.ult?esc(new Date(tt.ult).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})):'—'}`],ttBtn),
+    card('🟣 Amazon',sm,[`Ofertas <b>${Number((m&&m.ofertas_ativas)!=null?m.ofertas_ativas:(R.amazon_ativos||0))}</b>`,`Pedidos em aberto <b>${Number((m&&m.pedidos_abertos)||0)}</b>`],`<button class="btn" onclick="F.wbrTab='amazon';vai('wbr')">Detalhes</button>`)
+  ];
+  const ac=acoesContas();
+  const fz=`<div class="fazer"><h3>✅ O que fazer agora${ac.length?' ('+ac.length+')':''}</h3>${ac.length?ac.map(a=>`<div class="fazer-it"><span><span class="disp ${a.c}" style="display:inline;padding:1px 6px;margin:0 6px 0 0">${a.c==='er'?'urgente':'hoje'}</span>${esc(a.t)}</span>${a.b}</div>`).join(''):'<div class="mu" style="font-size:13px">Nada pendente nas contas e pedidos. 👍</div>'}</div>`;
+  return fz+`<div class="contas-grid">${cards.join('')}</div>`;
+}
+
 /* ---------- painel com gráfico de funil ---------- */
 function tPainel(){
   const C=contagensFunil(), S=(D&&D.saude)||{}, sd=S.sonda||{};
@@ -752,7 +835,8 @@ function tPainel(){
     {k:'pedidos_drop', t:'7. Vendas Dropshipping (45d)', s:`Faturamento ${rs(C.fatSams)} · ${C.abSams} em aberto`, n:C.vendasSams, p:rs(C.fatSams), w:45, cor:'linear-gradient(135deg,#12b76a,#059669)', conv:`↓ Conversão final em vendas Dropshipping`}
   ];
   const clicaEtapa=k=>k==='pedidos_drop'?"F.ped='todos';F.pedOrig='sams';vai('pedidos')":`vai('${k}')`;
-  let h=`<div class="pg-head"><div><h2>Painel de Performance</h2><p>O funil abaixo é 100% Dropshipping (pronto para múltiplos fornecedores locais). Sua loja de estoque próprio fica separada ao lado.</p></div></div>
+  let h=`<div class="pg-head"><div><h2>Hoje</h2><p>Suas contas, o que precisa de você e o funil de produtos.</p></div></div>
+  ${blocoContas()}
   <div class="kpis">
    <div class="kpi"><span class="mu">Verificados IA (Drop)</span><b>${C.selIa}</b></div>
    <div class="kpi"><span class="mu">À venda (Drop)</span><b>${C.avSams}</b></div>
@@ -805,7 +889,7 @@ function tPainel(){
 function tPedidos(){
   const todos=D.pedidos||[];
   const orig=F.pedOrig||'todos';
-  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):orig==='amazon'?ehPedAmz(p):orig==='shopee'?ehPedShp(p):orig==='ml'?(!ehPedAmz(p)&&!ehPedShp(p)):true);
+  const filOrig=todos.filter(p=>orig==='sams'?ehPedSams(p):orig==='estoque'?!ehPedSams(p):orig==='amazon'?ehPedAmz(p):orig==='shopee'?ehPedShp(p):orig==='tiktok'?ehPedTt(p):orig==='ml'?(!ehPedAmz(p)&&!ehPedShp(p)&&!ehPedTt(p)):true);
   const grp={comprar:[],despachar:[],transporte:[],entregues:[],cancelados:[]};
   filOrig.forEach(p=>grp[fasePedido(p)].push(p));
   let aba=F.ped;
@@ -838,7 +922,8 @@ function tPedidos(){
     <option value="estoque"${orig==='estoque'?' selected':''}>Estoque próprio (Loja)</option>
     <option value="ml"${orig==='ml'?' selected':''}>🟡 Canal: Mercado Livre</option>
     <option value="amazon"${orig==='amazon'?' selected':''}>🟣 Canal: Amazon</option>
-    <option value="shopee"${orig==='shopee'?' selected':''}>🟠 Canal: Shopee</option></select>
+    <option value="shopee"${orig==='shopee'?' selected':''}>🟠 Canal: Shopee</option>
+    <option value="tiktok"${orig==='tiktok'?' selected':''}>🎵 Canal: TikTok</option></select>
     ${aba==='entregues'&&entComCusto.length?`<span class="tag t-ok">Lucro real apurado (${entComCusto.length} ped.): ${rs(lucEnt)}</span>`:''}
     <span class="cont">${L.length} pedido(s)</span></div></div>`;
   const vazios={
@@ -848,7 +933,7 @@ function tPedidos(){
     entregues:'Nenhum pedido entregue nos últimos 45 dias.',
     cancelados:'Nenhum pedido cancelado.'
   };
-  if(!L.length){document.getElementById('tela').innerHTML=h+`<div class="vazio">${vazios[aba]||'Nenhum pedido.'}</div>`;return}
+  if(!L.length){const vz=orig==='tiktok'?'Nenhum pedido TikTok aqui ainda. Hoje os pedidos do TikTok são lidos pelo robô do PC (aviso no Windows) e ficam na Central do Vendedor TikTok; em breve entram nesta fila.':(vazios[aba]||'Nenhum pedido.');document.getElementById('tela').innerHTML=h+`<div class="vazio">${esc(vz)}</div>`;return}
   const cardPed=(p,idx)=>{
     const rg=regrasOp();
     const s=p.sams, fn=s?fornDe(s):'';
@@ -2333,10 +2418,10 @@ function desenhaWbrAmazon(box){
    <div class="card-hdr"><h3>Ofertas por status</h3></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(of).length?Object.keys(of).map(k=>`<span class="tag ${AMZ_ST_CLS[k]||'t-mu'}">${esc(AMZ_OFERTA_LBL[k]||k)}: ${Number(of[k]||0)}</span>`).join(''):'<span class="mu">Nenhuma oferta criada ainda.</span>'}</div>
   </div>
-  <div class="funil-card" style="margin-bottom:18px">
+  <details class="funil-card" style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:700">🔧 Detalhes técnicos (conexão)</summary>
    <div class="card-hdr"><h3>Credenciais SP-API</h3><span class="mu" style="font-size:12px">Ficam cifradas no servidor — nunca aparecem aqui</span></div>
    ${ck(cr.lwa_client,'App LWA (Client ID/Secret)')}${ck(cr.seller_id,'Seller ID')}${ck(cr.refresh_token,'Autorização do app (refresh token)')}${ck(cr.cifragem,'Cifragem AES-256-GCM')}
-  </div>
+  </details>
   <div class="funil-card">
    <div class="card-hdr"><h3>🟣 Parâmetros do canal Amazon</h3><span class="mu" style="font-size:12px">Comissões por categoria e DBA ficam em ⚙️ Taxas & Blacklist BPP</span></div>
    <p class="sub">Os interruptores de canal e conta bancária só podem ser alterados pelo <b>dono</b>. Nenhuma oferta vai ao ar sem clique em ▶ Ativar na Amazon (aba Aprovados).</p>
@@ -2477,10 +2562,10 @@ function desenhaWbrShopee(box){
    <div class="card-hdr"><h3>Anúncios por status</h3></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap">${Object.keys(an).length?Object.keys(an).map(k=>`<span class="tag ${SHP_ST_CLS[k]||'t-mu'}">${esc(SHP_ANUNCIO_LBL[k]||k)}: ${Number(an[k]||0)}</span>`).join(''):'<span class="mu">Nenhum anúncio criado ainda.</span>'}</div>
   </div>
-  <div class="funil-card" style="margin-bottom:18px">
+  <details class="funil-card" style="margin-bottom:18px"><summary style="cursor:pointer;font-weight:700">🔧 Detalhes técnicos (conexão)</summary>
    <div class="card-hdr"><h3>Credenciais Shopee Open Platform</h3><span class="mu" style="font-size:12px">Ficam cifradas no servidor — nunca aparecem aqui</span></div>
    ${ck(cr.partner===true,'App aprovado (Partner ID/Key)')}${ck(cr.autorizado===true,'Loja autorizada (refresh token)'+(dIso(cr.refresh_expira_em)?' · vence '+esc(dIso(cr.refresh_expira_em)):''))}${ck(Number(cr.lojas||0)>0,'Lojas autorizadas: '+Number(cr.lojas||0))}${ck(cr.cifragem===true,'Cifragem AES-256-GCM')}
-  </div>
+  </details>
   <div class="funil-card">
    <div class="card-hdr"><h3>🟠 Parâmetros do canal Shopee</h3><span class="mu" style="font-size:12px">Comissões e taxa fixa ficam em ⚙️ Taxas & Blacklist BPP</span></div>
    <p class="sub">Os interruptores de canal e conta só podem ser alterados pelo <b>dono</b>. Nenhum anúncio vai ao ar sem clique em ▶ Ativar na Shopee (aba Aprovados).${cf.api_base?' Endpoint: <b>'+esc(cf.api_base)+'</b> (só no servidor).':''}</p>
