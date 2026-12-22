@@ -1471,7 +1471,7 @@ function linhaV(v){
   return `<div class="lv${sel?' sel':''}" data-sku="${sk}">
    <div>${podeSel()?`<input type="checkbox" ${sel?'checked':''} onclick="alternaSel('${sk}',this.checked)" aria-label="Selecionar">`:''}</div>
    <div class="ft" style="background-image:url('${encodeURI(url(v.foto)).replace(/'/g,'%27')}')" onclick="zoom('${sk}')"></div>
-   <div><div class="nm" title="${esc(v.nome)}">${esc(v.nome)}</div><div class="sub">${badge} ${esc(fn)} · ${esc(v.marca||'')} · ${esc((v.secao||'').split(' > ').slice(-1)[0])}${div?` · <span style="color:var(--er)">⚠️ ${esc(div.msg)}</span>`:''}</div></div>
+   <div><div class="nm" title="${esc(v.nome)}">${esc(v.nome)}</div><div class="sub">${badge} ${esc(fn)}${v.marca?' · '+esc(v.marca):''}</div><div class="sub" title="Categoria">🗂️ ${esc(v.secao||'Sem categoria')}${div?` · <span style="color:var(--er)">⚠️ ${esc(div.msg)}</span>`:''}</div></div>
    <div class="num"><b>${rs(v.custo)}</b><span>custo · ML ${rs(v.ml_min)}${v.ml_full?' FULL':''}</span></div>
    <div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP?`<span>${esc(shpP)}</span>`:''}</div>
    <div class="cn">${canais}</div>
@@ -2108,7 +2108,7 @@ function redesenhaApr(L){
     return;
   }
   const fatia=L.slice(0,LIM);
-  if(!F.aprSec){
+  if(!F.aprSec&&VISTA!=='linhas'){
     const grupos={};
     fatia.forEach(v=>{const k=v.secao||'Sem categoria';(grupos[k]=grupos[k]||[]).push(v)});
     el.innerHTML=Object.keys(grupos).sort().map(k=>`<div class="sub-hdr">${esc(k)} <span>(${grupos[k].length})</span></div><div class="grid">${cabecalhoLinhas()}${grupos[k].map(cardV).join('')}</div>`).join('');
