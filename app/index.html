@@ -631,6 +631,9 @@ function abrirDoc(tipo,docId,dl,btn){
 }
 
 function ehAtivoReal(v){return !!(v&&v.pub&&v.pub.status==='active'&&!v.pub.sonda)}
+/* À venda = ativo em QUALQUER canal (ML, Shopee, TikTok, Amazon) — 22/12 */
+function canaisAtivos(v){const c=[];if(!v)return c;if(ehAtivoReal(v))c.push('ML');const s=v.shopee;if(s&&(s.status==='ativo'||s.pode_pausar))c.push('Shopee');const t=v.tiktok;if(t&&!t.fila&&t.status==='ativo')c.push('TikTok');const a=v.amazon;if(a&&(a.status==='ativo'||a.pode_pausar))c.push('Amazon');return c}
+function ehAVenda(v){return canaisAtivos(v).length>0}
 function extraiQtds(txt){
   let t=String(txt||'').toLowerCase().replace(/\b\d+\s*em\s*1\b/g,' ').replace(/\b\d+[ªº]\b/g,' ');
   const out={}, pats=[
@@ -711,8 +714,8 @@ function contagensFunil(){
   const selIaPend=selIa.filter(v=>stV(v)!=='aprovado'&&stV(v)!=='descartado');
   const selDiv=V.filter(v=>ehSelecionado(v)&&!!alertaDivergencia(v));
   const aprTodos=V.filter(v=>stV(v)==='aprovado');
-  const aprPaus=aprTodos.filter(v=>!ehAtivoReal(v));
-  const avSams=V.filter(ehAtivoReal);
+  const aprPaus=aprTodos.filter(v=>!ehAVenda(v));
+  const avSams=V.filter(ehAVenda);
   const lojaTodos=(D&&D.loja)||[];
   const avLoja=lojaTodos.filter(x=>x.status==='active');
   const pausLoja=lojaTodos.filter(x=>x.status==='paused');
@@ -726,7 +729,7 @@ function contagensFunil(){
   const fatSams=pedSams.reduce((a,p)=>a+p.qtd*p.preco_un,0);
   const vendasLoja=new Set(pedLoja.map(p=>p.id)).size;
   const fatLoja=pedLoja.reduce((a,p)=>a+p.qtd*p.preco_un,0);
-  const visSams=avSams.reduce((a,v)=>a+(v.pub.visitas7d||0),0);
+  const visSams=avSams.reduce((a,v)=>a+((v.pub&&v.pub.visitas7d)||0),0);
   const visLoja=avLoja.reduce((a,x)=>a+(x.visitas7d||0),0);
   const visConta=(D&&D.resumo&&D.resumo.visitas_7d!=null)?D.resumo.visitas_7d:(visSams+visLoja);
   return {
@@ -877,7 +880,7 @@ function tPainel(){
     {k:'pre_selecionados', t:'3. Pré-Selecionados (API ML)', s:'Nosso preço ≤ ganhador oficial da API ML', n:C.preSel, p:C.preSelPend?`${C.preSelPend} aguardando IA`:'Todos auditados', w:80, cor:'linear-gradient(135deg,#ff7a1a,#ff5a36)', conv:`↓ ${pctStr(C.preSel,Math.max(1,C.audit))} dos auditados têm ganho real`},
     {k:'selecionados', t:'4. Selecionados Verificados (IA)', s:'Equivalência confirmada pelo Gemini · sem bloqueio BPP', n:C.selIa, p:C.selIaPend?`${C.selIaPend} p/ aprovar`:'Todos avaliados', w:71, cor:'linear-gradient(135deg,#f43f5e,#e11d48)', conv:`↓ ${pctStr(C.selIa,Math.max(1,C.preSel))} dos pré-selecionados verificados pela IA`},
     {k:'aprovados', t:'5. Aprovados', s:`${C.aprPaus} prontos p/ ativar · organizados por seção`, n:C.aprTodos, p:pctStr(C.aprTodos,Math.max(1,C.selIa||C.preSel||C.cad))+' aproveit.', w:62, cor:'linear-gradient(135deg,#db2777,#c026d3)', conv:`↓ ${C.aprTodos} produto(s) aprovados para venda`},
-    {k:'avenda', t:'6. À venda (Dropshipping)', s:`Somente anúncios Drop ativos · ${C.visSams} visitas (7d)`, n:C.avSams, p:C.visSams+' visitas/7d', w:53, cor:'linear-gradient(135deg,#9333ea,#7c3aed)', conv:`↓ ${C.avSams} anúncio(s) Drop ativos gerando visitas`},
+    {k:'avenda', t:'6. À venda (Dropshipping)', s:`Ativos em ML, Shopee, TikTok ou Amazon · ${C.visSams} visitas ML (7d)`, n:C.avSams, p:C.visSams+' visitas/7d', w:53, cor:'linear-gradient(135deg,#9333ea,#7c3aed)', conv:`↓ ${C.avSams} anúncio(s) Drop ativos gerando visitas`},
     {k:'pedidos_drop', t:'7. Vendas Dropshipping (45d)', s:`Faturamento ${rs(C.fatSams)} · ${C.abSams} em aberto`, n:C.vendasSams, p:rs(C.fatSams), w:45, cor:'linear-gradient(135deg,#12b76a,#059669)', conv:`↓ Conversão final em vendas Dropshipping`}
   ];
   const clicaEtapa=k=>k==='pedidos_drop'?"F.ped='todos';F.pedOrig='sams';vai('pedidos')":`vai('${k}')`;
@@ -1523,11 +1526,11 @@ function mudaVista(m){VISTA=m==='cards'?'cards':'linhas';try{localStorage.setIte
 function verCard(sku){const v=(D.vitrine||[]).find(x=>x.sku===sku);if(!v)return;CARD_FORCA=1;let h='';try{h=cardV(v)}finally{CARD_FORCA=0}abre('<div style="max-width:420px;margin:auto">'+h+'</div>');CARD_SKU=sku}
 function chipCanal(nome,e,tit){const m={ativo:['t-ok','🟢 '+nome],publicar:['t-mu','🚀 '+nome+' pronto'],ativar:['t-mu','▶ '+nome+' pronto'],em_criacao:['t-wa','⏳ '+nome],enviando:['t-wa','⏳ '+nome],bloqueado:['t-er','⛔ '+nome],pausado:['t-mu','⏸ '+nome],central:['t-mu',nome+' · Central'],erro:['t-er','⚠️ '+nome],na_fila:['t-wa','⏳ '+nome+' na fila'],planilha:['t-ok','📄 '+nome+': subir planilha']}[e]||['t-mu',nome+' —'];return `<span class="tag ${m[0]}" title="${esc(tit||'')}">${esc(m[1])}</span>`}
 function estML(v){const p=v.pub;if(!p)return {e:'',t:'Ainda não cadastrado no ML'};if(!p.item_id)return {e:'erro',t:p.erro||'Erro no cadastro ML'};if(ehAtivoReal(v))return {e:'ativo',t:'À venda no ML'};if(v.bpp)return {e:'bloqueado',t:'BPP: '+v.bpp.marca};if(v.ia&&v.ia.veredito==='divergente')return {e:'bloqueado',t:'IA: '+(v.ia.motivo||'divergente')};return {e:stV(v)==='aprovado'?'ativar':'pausado',t:'Pausado no ML'}}
-function podeSel(){const a=abaAn();return a!=='avenda'&&(a==='vitrine'?pode('v'):pode('v')||(EU&&EU.dono))}
+function podeSel(){const a=abaAn();return a==='vitrine'?pode('v'):!!(pode('v')||(EU&&EU.dono))}
 function linhaV(v){
   const st=stV(v), fn=fornDe(v), a=abaAn(), sk=id(v.sku), sel=SEL.has(v.sku);
   const ml=estML(v), shp=estadoPubCanal(v,'shopee'), amz=estadoPubCanal(v,'amazon'), tt=estadoPubCanal(v,'tiktok');
-  const badge=ehAtivoReal(v)?'<span class="tag t-ok">🟢 À venda</span>':v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
+  const badge=ehAVenda(v)?`<span class="tag t-ok">🟢 À venda: ${esc(canaisAtivos(v).join(' · '))}</span>`:v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
   const div=alertaDivergencia(v);
   const canais=[chipCanal('ML',ml.e,ml.t),shp?chipCanal('Shopee',shp.estado,(shp.motivos||[]).join(' · ')):'',amz?chipCanal('Amazon',amz.estado,(amz.motivos||[]).join(' · ')):'',tt&&(tt.status||tt.estado==='publicar')?chipCanal('TikTok',tt.estado==='publicar'&&tt.aviso?'bloqueado':tt.estado,(tt.motivos||[]).join(' · ')||tt.status||''):''].join('');
   let ac='';
@@ -1568,12 +1571,12 @@ function acoesMassa(){
   const nMl=vs.filter(v=>estML(v).e==='ativar').length;
   const nTt=vs.filter(v=>{const e=estadoPubCanal(v,'tiktok');return e&&e.estado==='publicar'}).length;
   const nApr=vs.filter(v=>stV(v)!=='aprovado').length;
-  if(a==='aprovados'){
+  if(a==='aprovados'||a==='avenda'){
     if(EU&&EU.dono)L.push({k:'shp',t:'🚀 Publicar na Shopee',n:nShp,cls:'pri',f:massaShopee});
     if(pode('a'))L.push({k:'ml',t:'▶ Ativar no ML',n:nMl,cls:'ml',f:massaML});
     if(EU&&EU.dono)L.push({k:'tt',t:'🎵 Publicar no TikTok',n:nTt,cls:'tt',f:massaTikTok});
     if(EU&&EU.dono&&pode('a'))L.push({k:'tudo',t:'⚡ Publicar em todos os canais',n:nShp+nMl+nTt,cls:'',f:massaTudo});
-    if(pode('v'))L.push({k:'rem',t:'✕ Remover dos Aprovados',n:vs.length,cls:'',f:massaRemover});
+    if(pode('v')&&a==='aprovados')L.push({k:'rem',t:'✕ Remover dos Aprovados',n:vs.length,cls:'',f:massaRemover});
   } else if(pode('v')){
     L.push({k:'apr',t:'✓ Aprovar',n:nApr,cls:'pri',f:massaAprovar});
     if(a!=='vitrine')L.push({k:'desc',t:'✕ Descartar',n:vs.length,cls:'',f:massaDescartar});
@@ -1650,7 +1653,7 @@ function massaTikTok(){
   if(!confirm(`Enviar ${vs.length} produto(s) para a fila do TikTok?\nO robô do PC gera a planilha de carga e você sobe no Seller Center.`))return;
   pedeTikTok(vs.map(v=>id(v.sku)));SEL.clear();
 }
-function massaRemover(){if(!pode('v'))return;const vs=selVs().filter(v=>stV(v)==='aprovado'&&!ehAtivoReal(v));if(!vs.length)return toast('Nenhum dos selecionados pode sair dos Aprovados (os que estão à venda precisam ser pausados antes).',4500);
+function massaRemover(){if(!pode('v'))return;const vs=selVs().filter(v=>stV(v)==='aprovado'&&!ehAVenda(v));if(!vs.length)return toast('Nenhum dos selecionados pode sair dos Aprovados (os que estão à venda precisam ser pausados antes).',4500);
   if(!confirm(`Remover ${vs.length} produto(s) dos Aprovados?`))return;grava(vs.map(v=>[kV(v),'']));SEL.clear();toast(vs.length+' produto(s) removido(s) dos Aprovados',3500);desenha()}
 function massaTudo(){
   if(!(EU&&EU.dono&&pode('a')))return;
@@ -2177,7 +2180,7 @@ function listaAprovados(){
   const base=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
   const ver=F.aprVer||'pausados';
   let L=base.filter(v=>{
-    if(ver==='pausados'&&ehAtivoReal(v))return false;
+    if(ver==='pausados'&&ehAVenda(v))return false;
     if(F.aprForn&&fornDe(v)!==F.aprForn)return false;
     if(F.aprSec&&(v.secao||'Sem categoria').split(' > ')[0]!==F.aprSec)return false;
     return casaTexto(v,F.aprBusca);
@@ -2192,7 +2195,7 @@ function listaAprovados(){
 }
 function tAprovados(alvo){
   const todos=(D.vitrine||[]).filter(v=>stV(v)==='aprovado');
-  const paus=todos.filter(v=>!ehAtivoReal(v)), at=todos.length-paus.length;
+  const paus=todos.filter(v=>!ehAVenda(v)), at=todos.length-paus.length;
   const lm=todos.reduce((a,v)=>a+v.lucro,0);
   const baseChips=(F.aprVer||'pausados')==='pausados'?paus:todos;
   const porSec={};
@@ -2242,9 +2245,10 @@ function redesenhaApr(L){
 
 /* ---------- 4. à venda (ativos reais no Mercado Livre) ---------- */
 function listaAVenda(){
-  let L=(D.vitrine||[]).filter(ehAtivoReal);
-  const f=F.avFiltro||'todos';
+  let L=(D.vitrine||[]).filter(ehAVenda);
+  const f=F.avFiltro||'todos', cn=F.avCanal||'';
   L=L.filter(v=>{
+    if(cn&&!canaisAtivos(v).includes(cn))return false;
     if(F.avForn&&fornDe(v)!==F.avForn)return false;
     if(!casaTexto(v,F.avBusca))return false;
     const st=v.pub&&v.pub.disputa&&v.pub.disputa.st;
@@ -2262,20 +2266,22 @@ function listaAVenda(){
   return L.sort(ord);
 }
 function tAVenda(alvo){
-  const sams=(D.vitrine||[]).filter(ehAtivoReal);
+  const sams=(D.vitrine||[]).filter(ehAVenda);
   const fornsAv=fornsLista(sams);
   const ga=sams.filter(ganhando).length;
-  const v7=sams.reduce((a,v)=>a+(v.pub.visitas7d||0),0);
+  const v7=sams.reduce((a,v)=>a+((v.pub&&v.pub.visitas7d)||0),0);
+  const porCn={};sams.forEach(v=>canaisAtivos(v).forEach(c=>{porCn[c]=(porCn[c]||0)+1}));
   const lm=sams.reduce((a,v)=>a+v.lucro,0);
   const L=listaAVenda();
-  let h=`${alvo?'':'<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Somente anúncios de dropshipping realmente ativos agora (excluindo sonda temporária). Anúncios de estoque próprio ficam em <b>Minha loja</b>.</p></div></div>'}
+  let h=`${alvo?'':'<div class="pg-head"><div><h2>À venda — Dropshipping</h2><p>Produtos ativos em <b>pelo menos um canal</b> (Mercado Livre, Shopee, TikTok ou Amazon; sonda temporária do ML não conta). Estoque próprio fica em <b>Minha loja</b>.</p></div></div>'}
   <div class="kpis">
-   <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b></div>
+   <div class="kpi"><span class="mu">À venda (Drop)</span><b>${sams.length}</b><small class="mu">${['ML','Shopee','TikTok','Amazon'].filter(c=>porCn[c]).map(c=>esc(c)+' '+porCn[c]).join(' · ')||'—'}</small></div>
    <div class="kpi"><span class="mu">Visitas 7d (Drop)</span><b>${v7}</b></div>
    <div class="kpi"><span class="mu">Ganhando catálogo</span><b>${ga}</b></div>
    <div class="kpi"><span class="mu">Lucro médio</span><b>${rs(sams.length?lm/sams.length:0)}</b></div></div>
   <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar anúncio ativo por nome, marca, EAN ou MLB…" value="${esc(F.avBusca)}" oninput="F.avBusca=this.value;LIM=48;redesenhaAV()">
    ${fornsAv.length?`<select onchange="F.avForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${fornsAv.map(s=>`<option${F.avForn===s?' selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
+   <select onchange="F.avCanal=this.value;LIM=48;desenha()">${[['','Canal: Todos'],['ML','Mercado Livre'],['Shopee','Shopee'],['TikTok','TikTok'],['Amazon','Amazon']].map(([k,t])=>`<option value="${k}"${(F.avCanal||'')===k?' selected':''}>${t}${k&&porCn[k]?' ('+porCn[k]+')':''}</option>`).join('')}</select>
    <select onchange="F.avFiltro=this.value;LIM=48;desenha()">${[['todos','Disputa: Todos'],['ganhando','🥇 Ganhando catálogo (1º)'],['perdendo','⚔️ Perdendo disputa'],['bloqueado','⛔ Restrito / sem chance'],['entrando','⏳ Entrando na disputa']].map(([k,t])=>`<option value="${k}"${(F.avFiltro||'todos')===k?' selected':''}>${t}</option>`).join('')}</select>
    <select onchange="F.avOrdem=this.value;desenha()">${[['visitas','Mais visitas (7 dias)'],['lucro','Maior lucro'],['barato','Menor preço']].map(([k,t])=>`<option value="${k}"${(F.avOrdem||'visitas')===k?' selected':''}>${t}</option>`).join('')}</select>
    <span class="cont" id="contAV"></span></div></div>
@@ -2285,7 +2291,7 @@ function tAVenda(alvo){
 }
 function redesenhaAV(L){
   if(!L)L=listaAVenda();
-  document.getElementById('contAV').textContent=L.length+' anúncio(s) Drop';
+  document.getElementById('contAV').textContent=L.length+' produto(s) à venda';
   document.getElementById('listaAV').innerHTML=L.length?cabecalhoLinhas()+L.slice(0,LIM).map(cardV).join(''):'<div class="vazio">Nenhum anúncio de dropshipping à venda com esses filtros. Ative seus produtos na aba <b>Aprovados</b>.</div>';
   document.getElementById('maisAV').innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaAV()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
