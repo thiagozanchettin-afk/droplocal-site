@@ -1483,15 +1483,17 @@ function blocoAmz(v){
   const aba=abaAn();
   if(aba!=='aprovados'&&!(aba==='avenda'&&a.pode_pausar))return '';
   if(stV(v)!=='aprovado'&&!a.pode_pausar)return '';
-  const msgs=(a.mensagens||[]).filter(Boolean);
+  // Estado do botão pelo contrato multi-canal (aprovação recalculada localmente; o backend revalida no clique).
+  const ep=estadoPubCanal(v,'amazon')||{estado:'bloqueado',motivos:[]}, podeAt=ep.estado==='ativar';
+  const msgs=(ep.motivos||[]).filter(Boolean);
   let btns='';
   if(v._amzEnv)btns='<button disabled>⏳ Enviando à Amazon…</button>';
   else if(a.pode_pausar)btns=`<button onclick="pedeAmazon('${id(v.sku)}','pausar',this)">⏸ Pausar na Amazon</button>`;
-  else if(aba==='aprovados')btns=a.pode_ativar
+  else if(aba==='aprovados')btns=podeAt
     ?`<button class="on-a" onclick="pedeAmazon('${id(v.sku)}','ativar',this)">▶ Ativar na Amazon</button>`
     :`<button disabled title="${esc(msgs.join(' · ')||'Oferta Amazon ainda não está pronta.')}">▶ Ativar na Amazon</button>`;
   if(!btns)return '';
-  const lista=(!a.pode_ativar&&!a.pode_pausar&&msgs.length)?`<ul>${msgs.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}${msgs.length>3?`<li>+${msgs.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
+  const lista=(!podeAt&&!a.pode_pausar&&msgs.length)?`<ul>${msgs.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}${msgs.length>3?`<li>+${msgs.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
   return `<div class="amz-acao">${lista}<div class="acoes ac-vit" style="padding-top:2px">${btns}</div></div>`;
 }
 function amzErroHumano(r){
@@ -1508,7 +1510,8 @@ function pedeAmazon(sku,acao,btn){
   const v=(D.vitrine||[]).find(x=>x.sku===sku); if(!v||!v.amazon||v._amzEnv)return;
   const a=v.amazon;
   if(acao==='ativar'){
-    if(!a.pode_ativar)return toast('⛔ '+((a.mensagens||[]).join(' · ')||'Ativação indisponível.'),5000);
+    const ep=estadoPubCanal(v,'amazon');
+    if(!ep||ep.estado!=='ativar')return toast('⛔ '+((ep&&ep.motivos||[]).join(' · ')||'Ativação indisponível.'),5000);
     if(btn&&!btn.dataset.ok){
       const n=(AMZ_DATA&&AMZ_DATA.config&&AMZ_DATA.config.qtd_ativa)?Math.min(2,Number(AMZ_DATA.config.qtd_ativa)):'até 2';
       btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent=`Confirmar: expor ${n} un. a ${rs(a.preco)}?`;
@@ -1536,8 +1539,44 @@ function pedeAmazon(sku,acao,btn){
   }).withFailureHandler(e=>{delete v._amzEnv;toast('Erro: '+(e&&e.message||e),4500);amzRedesenha(sku)}).pedirAnuncioAmazon(sku,acao,TOKEN);
 }
 /* ---------- 🟠 Shopee (Open Platform v2) — selo, simulação e ativar/pausar (só dono, só Aprovados) ---------- */
-const SHP_ST_LBL={sem_anuncio:'sem anúncio',rascunho:'rascunho',inativo:'pronto (inativo)',ativo:'à venda',pausado:'pausado',bloqueado:'bloqueado',erro:'erro'};
-const SHP_ST_CLS={ativo:'t-ok',inativo:'t-shp',pausado:'t-wa',rascunho:'t-mu',bloqueado:'t-er',erro:'t-er'};
+const SHP_ST_LBL={sem_anuncio:'não publicado',em_criacao:'em criação',rascunho:'rascunho',inativo:'pronto (inativo)',ativo:'à venda',pausado:'pausado',bloqueado:'bloqueado',erro:'erro'};
+const SHP_ST_CLS={ativo:'t-ok',inativo:'t-shp',pausado:'t-wa',rascunho:'t-mu',em_criacao:'t-mu',bloqueado:'t-er',erro:'t-er'};
+/* ---------- Publicação multi-canal: UM botão por canal com estado claro ----------
+   Estados (mesmo vocabulário do backend publicacao.js): publicar | ativar | ativo | em_criacao | bloqueado | enviando | central.
+   O crm_json só é refeito a cada rodada (30 min): a aprovação é recalculada AQUI com o estado local (E), para o botão
+   nunca ficar em "Aprove o produto antes" depois de aprovar. O backend revalida TODAS as travas no clique. */
+const PUB_CANAIS={shopee:{nome:'Shopee',ico:'🟠',cria:true},amazon:{nome:'Amazon',ico:'🟣',cria:false},tiktok:{nome:'TikTok',ico:'🎵',cria:false,central:'https://seller-br.tiktok.com/homepage?shop_region=BR'}};
+function pubAjustaBloqueios(v,o,canal){
+  const ap=stV(v)==='aprovado', semId=canal==='shopee'&&!(o&&o.item_id);
+  const bl=Array.isArray(o&&o.bloqueios)?o.bloqueios:[], ms=Array.isArray(o&&o.mensagens)?o.mensagens:[];
+  const B=[],M=[];
+  bl.forEach((c,i)=>{
+    if(c==='nao_aprovado'&&ap)return;                 // aprovado agora (estado local mais novo que o crm_json)
+    if(c==='sem_anuncio_inativo'&&semId)return;       // sem anúncio não bloqueia: "Publicar" cria na hora
+    B.push(c);M.push(ms[i]||c)});
+  if(!ap&&!B.includes('nao_aprovado')){B.push('nao_aprovado');M.push('Aprove o produto antes de publicar.')}
+  return {B,M};
+}
+function estadoPubCanal(v,canal){
+  const o=v&&v[canal], cfg=PUB_CANAIS[canal]||{};
+  if(canal==='tiktok'){
+    if(!o||!o.status)return {canal,estado:'central',status:null,motivos:[],link:cfg.central};
+    const pid=/^[0-9]{15,20}$/.test(String(o.product_id||''))?String(o.product_id):'';
+    return {canal,estado:o.status==='ativo'?'ativo':'central',status:o.status,motivos:[],preco:o.preco,
+      link:pid?'https://seller-br.tiktok.com/product/edit/'+pid+'?shop_region=BR':cfg.central};
+  }
+  if(!o||!o.status)return null;
+  const env=canal==='shopee'?v._shpEnv:canal==='amazon'?v._amzEnv:0;
+  const base={canal,status:o.status,preco:canal==='shopee'?o.p:o.preco,preco_no_ar:o.preco_no_ar,qtd:o.qtd,motivos:[],bloqueios:[]};
+  if(env)return Object.assign(base,{estado:'enviando'});
+  if(o.pode_pausar||o.status==='ativo')return Object.assign(base,{estado:'ativo'});
+  if(o.status==='em_criacao'||o.plano==='em_criacao')return Object.assign(base,{estado:'em_criacao'});
+  const {B,M}=pubAjustaBloqueios(v,o,canal);
+  if(B.length)return Object.assign(base,{estado:'bloqueado',bloqueios:B,motivos:M});
+  if(cfg.cria&&!o.item_id&&o.plano!=='interrompido')return Object.assign(base,{estado:'publicar'});
+  if(['inativo','pausado'].includes(o.status))return Object.assign(base,{estado:'ativar'});
+  return Object.assign(base,{estado:'bloqueado',motivos:[canal==='amazon'?'Oferta Amazon ainda não está pronta.':'Anúncio ainda não está pronto.']});
+}
 function shpMotivo(s){
   if(!s)return '';
   if(s.status==='pausado')return s.motivo_pausa||'';
@@ -1562,8 +1601,9 @@ const TT_STATUS={ativo:'🎵 No TikTok',em_analise:'🎵 TikTok: em análise',re
 function boxTikTokV(v,detalhe){
   const t=v&&v.tiktok; if(!t||!t.status)return '';
   const cls=t.status==='ativo'?'t-tt':t.status==='reprovado'?'t-er':'t-mu';
-  const pid=/^[0-9]{15,20}$/.test(String(t.product_id||''))?String(t.product_id):'';
-  const lnk=pid&&EU&&EU.dono?`<a href="${esc(url('https://seller-br.tiktok.com/product/edit/'+pid+'?shop_region=BR'))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">abrir na Central ↗</a>`:'';
+  // TikTok não tem API: só estado + link para a Central (produto, ou a Central inteira) — nunca botão de publicar.
+  const et=estadoPubCanal(v,'tiktok');
+  const lnk=et&&et.link&&EU&&EU.dono?`<a href="${esc(url(et.link))}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">abrir na Central ↗</a>`:'';
   const preco=t.preco!=null?` · <b>${rs(t.preco)}</b>`:'';
   const est=t.estoque!=null?` · ${Number(t.estoque)} un.`:'';
   const fis=t.fiscal_ok?'':' · <span style="color:var(--er)">sem dados fiscais (NF-e)</span>';
@@ -1600,21 +1640,27 @@ function shpTabelaZoom(sh){
    <tr><td>Imposto (${fmtPctLabel(rg.imposto)}) + Embalagem${sh.rota>0?' + Rota':''}</td><td>− ${rs((sh.imp||0)+(sh.emb||0)+(sh.rota||0))}</td></tr>
    <tr><td><b>Lucro estimado Shopee</b></td><td><b style="color:var(--ok)">${rs(sh.lc)} (${pct(sh.mg)})</b></td></tr></table>${avL}${lst}`;
 }
+function shpQtd(){return (SHP_DATA&&SHP_DATA.config&&SHP_DATA.config.qtd_ativa)?Math.min(2,Number(SHP_DATA.config.qtd_ativa)):'até 2'}
+const SHP_BTN_TXT={publicar:'🚀 Publicar na Shopee',ativar:'▶ Ativar na Shopee'};
 function blocoShp(v){
   const s=v&&v.shopee; if(!s||!s.status||!(EU&&EU.dono))return '';
+  const e=estadoPubCanal(v,'shopee'); if(!e)return '';
   const aba=abaAn();
-  if(aba!=='aprovados'&&!(aba==='avenda'&&s.pode_pausar))return '';
-  if(stV(v)!=='aprovado'&&!s.pode_pausar)return '';
-  const msgs=(s.mensagens||[]).filter(Boolean);
-  let btns='';
-  if(v._shpEnv)btns='<button disabled>⏳ Enviando à Shopee…</button>';
-  else if(s.pode_pausar)btns=`<button onclick="pedeShopee('${id(v.sku)}','pausar',this)">⏸ Pausar na Shopee</button>`;
-  else if(aba==='aprovados')btns=s.pode_ativar
-    ?`<button class="on-a" onclick="pedeShopee('${id(v.sku)}','ativar',this)">▶ Ativar na Shopee</button>`
-    :`<button disabled title="${esc(msgs.join(' · ')||'Anúncio Shopee ainda não está pronto.')}">▶ Ativar na Shopee</button>`;
+  if(aba!=='aprovados'&&!(aba==='avenda'&&e.estado==='ativo'))return '';
+  if(stV(v)!=='aprovado'&&e.estado!=='ativo')return '';
+  const sk=id(v.sku);
+  let btns='',info='';
+  if(e.estado==='enviando')btns='<button disabled>⏳ Publicando na Shopee…</button>';
+  else if(e.estado==='ativo'){btns=`<button onclick="pedeShopee('${sk}','pausar',this)">⏸ Pausar na Shopee</button>`;info=`Ativo na Shopee${s.preco_no_ar!=null?' · '+rs(s.preco_no_ar):''}${s.qtd?' · '+Number(s.qtd)+' un.':''}`}
+  else if(aba!=='aprovados')btns='';
+  else if(e.estado==='publicar'){btns=`<button class="on-a" onclick="pedeShopee('${sk}','ativar',this)">${SHP_BTN_TXT.publicar}</button>`;info=`Cria o anúncio agora e já ativa: ${shpQtd()} un. a ${s.p?rs(s.p):'preço do banco'}`}
+  else if(e.estado==='ativar'){btns=`<button class="on-a" onclick="pedeShopee('${sk}','ativar',this)">${SHP_BTN_TXT.ativar}</button>`;info=`${s.status==='pausado'?'Pausado':'Anúncio criado (inativo)'} · ativa ${shpQtd()} un. a ${s.p?rs(s.p):'preço do banco'}`}
+  else if(e.estado==='em_criacao'){btns='<button disabled>⏳ Em criação na Shopee…</button>';info='O anúncio está sendo criado. Atualize em alguns minutos.'}
+  else btns=`<button disabled title="${esc(e.motivos.join(' · ')||'Bloqueado')}">⛔ Bloqueado na Shopee</button>`;
   if(!btns)return '';
-  const lista=(!s.pode_ativar&&!s.pode_pausar&&msgs.length)?`<ul>${msgs.slice(0,3).map(m=>`<li>${esc(m)}</li>`).join('')}${msgs.length>3?`<li>+${msgs.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
-  return `<div class="shp-acao">${lista}<div class="acoes ac-vit" style="padding-top:2px">${btns}</div></div>`;
+  const m=e.motivos||[];
+  const lista=(e.estado==='bloqueado'&&m.length)?`<ul>${m.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}${m.length>3?`<li>+${m.length-3} motivo(s) — abra o produto para ver todos</li>`:''}</ul>`:'';
+  return `<div class="shp-acao">${lista}${info?`<small class="mu">${esc(info)}</small>`:''}<div class="acoes ac-vit" style="padding-top:2px">${btns}</div></div>`;
 }
 function shpErroHumano(r){
   const e=String((r&&r.erro)||'');
@@ -1630,29 +1676,38 @@ function pedeShopee(sku,acao,btn){
   if(acao!=='ativar'&&acao!=='pausar')return;
   const v=(D.vitrine||[]).find(x=>x.sku===sku); if(!v||!v.shopee||v._shpEnv)return;
   const s=v.shopee;
+  let publicar=false;
   if(acao==='ativar'){
-    if(!s.pode_ativar)return toast('⛔ '+((s.mensagens||[]).join(' · ')||'Ativação indisponível.'),5000);
+    const e=estadoPubCanal(v,'shopee');
+    if(!e||(e.estado!=='publicar'&&e.estado!=='ativar'))return toast('⛔ '+((e&&e.motivos&&e.motivos.join(' · '))||(e&&e.estado==='em_criacao'?'O anúncio já está sendo criado.':'Ativação indisponível.')),5000);
+    publicar=e.estado==='publicar';
     if(btn&&!btn.dataset.ok){
-      const n=(SHP_DATA&&SHP_DATA.config&&SHP_DATA.config.qtd_ativa)?Math.min(2,Number(SHP_DATA.config.qtd_ativa)):'até 2';
-      btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent=`Confirmar: expor ${n} un. a ${s.p?rs(s.p):'preço do banco'}?`;
-      setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent='▶ Ativar na Shopee'}},5000);
+      btn.dataset.ok=1;btn.classList.add('uc-conf');btn.textContent=`Confirmar: ${publicar?'criar e ':''}expor ${shpQtd()} un. a ${s.p?rs(s.p):'preço do banco'}?`;
+      setTimeout(()=>{if(btn.isConnected){delete btn.dataset.ok;btn.classList.remove('uc-conf');btn.textContent=SHP_BTN_TXT[publicar?'publicar':'ativar']}},5000);
       return;
     }
   }
-  v._shpEnv=1;amzRedesenha(sku);toast(acao==='ativar'?'Ativando na Shopee…':'Pausando na Shopee…',4000);
+  v._shpEnv=1;amzRedesenha(sku);toast(acao==='pausar'?'Pausando na Shopee…':publicar?'Criando o anúncio na Shopee… (até ~25 s)':'Ativando na Shopee…',publicar?8000:4000);
   google.script.run.withSuccessHandler(r=>{
     delete v._shpEnv;r=r||{};
+    if(r.item_id&&/^\d+$/.test(String(r.item_id)))s.item_id=String(r.item_id);
     if(r.duplicado){toast('Pedido já enviado há instantes — aguarde a Shopee confirmar.',3500)}
-    else if(r.fila){toast('Pedido na fila: o robô aplica em instantes.',3500)}
+    else if(r.fila){toast((Array.isArray(r.mensagens)&&r.mensagens[0])||'Outra operação nesse anúncio está em andamento. Tente de novo em instantes.',4000)}
+    else if(r.em_criacao||r.estado==='em_criacao'){s.status='em_criacao';s.plano='em_criacao';s.pode_ativar=false;
+      toast('⏳ '+((Array.isArray(r.mensagens)&&r.mensagens[0])||'Anúncio em criação.'),6000)}
+    else if(r.ok&&r.precisa_confirmar){s.status=r.status||'inativo';s.plano='ativar';s.bloqueios=[];s.mensagens=[];s.pode_ativar=true;s.pode_pausar=false;
+      toast('✓ '+(r.aviso||'Anúncio criado. Clique em Ativar para confirmar.'),6000)}
     else if(r.ok){
       if(r.status)s.status=r.status;
       if(acao==='ativar'){if(r.preco!=null)s.preco_no_ar=r.preco;if(r.quantidade!=null)s.qtd=r.quantidade;}
       else s.qtd=0;
+      s.plano=s.status==='ativo'?'ja_ativo':'ativar';
       s.pode_ativar=false;s.pode_pausar=s.status==='ativo';
-      toast(r.aviso?String(r.aviso):(acao==='ativar'?`✓ À venda na Shopee: ${Number(r.quantidade)||1} un. a ${rs(r.preco)}`:'✓ Pausado na Shopee'),4000);
+      toast(r.aviso?String(r.aviso):(acao==='ativar'?`✓ ${r.criado?'Anúncio criado e à venda':'À venda'} na Shopee: ${Number(r.quantidade)||1} un. a ${rs(r.preco)}`:'✓ Pausado na Shopee'),4500);
     } else {
       if(Array.isArray(r.bloqueios)&&r.bloqueios.length){s.bloqueios=r.bloqueios;s.mensagens=Array.isArray(r.mensagens)?r.mensagens:[];s.pode_ativar=false;}
-      toast('⛔ '+((Array.isArray(r.mensagens)&&r.mensagens.length)?r.mensagens.join(' · '):shpErroHumano(r)),6000);
+      if(r.criado){s.status=r.status||'inativo';s.plano='ativar';}
+      toast('⛔ '+((Array.isArray(r.mensagens)&&r.mensagens.length)?r.mensagens.join(' · '):(r.criado?'Anúncio criado, mas a ativação falhou: ':'')+shpErroHumano(r)),6500);
     }
     amzRedesenha(sku);
   }).withFailureHandler(e=>{delete v._shpEnv;toast('Erro: '+(e&&e.message||e),4500);amzRedesenha(sku)}).pedirAnuncioShopee(sku,acao,TOKEN);
