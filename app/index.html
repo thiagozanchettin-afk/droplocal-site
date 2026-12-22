@@ -1356,29 +1356,30 @@ function tAnuncios(){
   if(F._selTab!==tab){SEL.clear();F._selTab=tab}
   F.anTab=tab;
   const canal=canalDaAba(tab);
-  const CS=contagensShopee();
+  const CC={};for(const c in CANAL_CFG)CC[c]=contagensCanal(c);
   const chipT=(k,t,n)=>`<button class="chip ${tab===k?'on':''}" onclick="F.anTab='${k}';LIM=48;desenha()">${t} <span class="cn">${n}</span></button>`;
-  const desc=canal==='shopee'?'<b>Pré-Selecionados</b> (margem ≥ 20% e lucro ≥ R$ 10 com as taxas da Shopee, ordenados pela procura no ML) → <b>Verificados (IA)</b> (mesmo produto confirmado pela IA) → <b>Aprovados na Shopee</b> → <b>À venda na Shopee</b>. Aprovação independente do ML.'
-    :canal==='ml'?'<b>Pré-Selecionados</b> (ganho real na API ML) → <b>Verificados (IA)</b> → <b>Aprovados no ML</b> → <b>À venda no ML</b>. Aprovação independente da Shopee.'
+  F.anTabC=F.anTabC||{};
+  const desc=CANAL_CFG[canal]?`<b>Pré-Selecionados</b> → <b>Verificados (IA)</b> → <b>Aprovados ${canal==='tiktok'?'no':'na'} ${CANAL_CFG[canal].nome}</b> → <b>À venda</b>. Aprovação independente dos outros canais.`
+    :canal==='ml'?'<b>Pré-Selecionados</b> (ganho real na API ML) → <b>Verificados (IA)</b> → <b>Aprovados no ML</b> → <b>À venda no ML</b>. Aprovação independente dos outros canais.'
     :'Varredura dos parceiros (uma caixa por fornecedor). Daqui cada canal faz o próprio funil.';
   const head=`<div class="pg-head"><div><h2>Anúncios</h2><p>${desc}</p></div></div>
   <div class="chips canais-an" style="margin-bottom:8px">
    ${chipT('vitrine','🏬 Vitrine',C.vit)}
    ${!isOp?`<button class="chip ${canal==='ml'?'on':''}" onclick="F.anTab=F.anTabMl||'pre_selecionados';LIM=48;desenha()">🟡 Mercado Livre <span class="cn">${C.avML}</span></button>
-   <button class="chip ${canal==='shopee'?'on':''}" onclick="F.anTab=F.anTabShp||'shp_pre';LIM=48;desenha()">🟠 Shopee <span class="cn">${CS.av}</span></button>`:''}
+   ${Object.keys(CANAL_CFG).map(c=>`<button class="chip ${canal===c?'on':''}" onclick="F.anTab=F.anTabC['${c}']||'${CANAL_CFG[c].pref}pre';LIM=48;desenha()">${CANAL_CFG[c].ic} ${CANAL_CFG[c].nome} <span class="cn">${CC[c].av}</span></button>`).join('')}`:''}
    <span class="vista-tg" title="Como mostrar os produtos"><button class="${VISTA==='linhas'?'on':''}" onclick="mudaVista('linhas')">☰ Linhas</button><button class="${VISTA==='cards'?'on':''}" onclick="mudaVista('cards')">▦ Cards</button></span>
   </div>
   ${canal==='ml'?`<div class="chips sub-canal" style="margin-bottom:14px">${chipT('pre_selecionados','🔎 Pré-Selecionados',C.preSelPend)}${chipT('selecionados','🎯 Verificados (IA)',C.selIaPend)}${chipT('aprovados','✅ Aprovados no ML',C.aprPausML)}${chipT('avenda','🟢 À venda no ML',C.avML)}</div>`:''}
-  ${canal==='shopee'?`<div class="chips sub-canal" style="margin-bottom:14px">${chipT('shp_pre','🔎 Pré-Selecionados',CS.pre.length)}${chipT('shp_sel','🎯 Verificados (IA)',CS.sel.length)}${chipT('shp_apr','✅ Aprovados na Shopee',CS.apr.length)}${chipT('shp_av','🟢 À venda na Shopee',CS.av)}</div>`:''}
+  ${CANAL_CFG[canal]?(()=>{const p=CANAL_CFG[canal].pref,o=CC[canal],na=(canal==='tiktok'?'no ':'na ')+CANAL_CFG[canal].nome;return `<div class="chips sub-canal" style="margin-bottom:14px">${chipT(p+'pre','🔎 Pré-Selecionados',o.pre.length)}${chipT(p+'sel','🎯 Verificados (IA)',o.sel.length)}${chipT(p+'apr','✅ Aprovados '+na,o.apr.length)}${chipT(p+'av','🟢 À venda '+na,o.av)}</div>`})():''}
   <div id="an-stage"></div><div id="massa-box"></div>`;
-  if(canal==='ml')F.anTabMl=tab;else if(canal==='shopee')F.anTabShp=tab;
+  if(canal==='ml')F.anTabMl=tab;else if(CANAL_CFG[canal])F.anTabC[canal]=tab;
   document.getElementById('tela').innerHTML=head;
   const box=document.getElementById('an-stage');
   if(tab==='pre_selecionados') tPreSelecionados(box);
   else if(tab==='selecionados') tSelecionados(box);
   else if(tab==='aprovados') tAprovados(box);
   else if(tab==='avenda'){F.avCanal='ML';tAVenda(box);}
-  else if(canal==='shopee') tShopeeFunil(box,tab);
+  else if(CANAL_CFG[canal]) tCanalFunil(box,tab,canal);
   else tVitrine(box);
   barraMassa();
 }
@@ -1531,47 +1532,102 @@ window.__regua=function(fn,args){
   return {fim:(d,e)=>{const [st,msg]=reguaResultado(fn,d,e);reguaFim(t,st,msg)}};
 };
 
-/* ---------- funil por canal: Shopee (22/12) — aprovação própria em E['vs:'+sku] ---------- */
+/* ---------- funil por canal (22/12): Shopee, TikTok e Amazon — cada um com aprovação própria (vs:/vt:/va:) ---------- */
+const CANAL_CFG={
+  shopee:{pref:'shp_',k:'vs:',nome:'Shopee',ic:'🟠',cor:'#ee4d2d'},
+  tiktok:{pref:'tt_',k:'vt:',nome:'TikTok',ic:'🎵',cor:'#111'},
+  amazon:{pref:'amz_',k:'va:',nome:'Amazon',ic:'🟣',cor:'#7c3aed'}};
 const kVS=v=>'vs:'+v.sku;
-function stS(v){return E[kVS(v)]||''}
-function canalDaAba(t){return String(t||'').startsWith('shp_')?'shopee':(t==='vitrine'||!t?'':'ml')}
+function stC(v,c){return E[CANAL_CFG[c].k+v.sku]||''}
+function stS(v){return stC(v,'shopee')}
+function canalDaAba(t){t=String(t||'');for(const c in CANAL_CFG)if(t.startsWith(CANAL_CFG[c].pref))return c;return (t==='vitrine'||!t)?'':'ml'}
+function etapaDaAba(t){return String(t||'').split('_')[1]||'pre'}
 const SHP_DURO=new Set(['sem_preco_viavel','lucro_abaixo_do_minimo','margem_abaixo_do_minimo','custo_invalido','bebida_alcoolica','perecivel','kit_divergente','marca_bpp','juiz_ia_divergente','fora_da_vitrine','indisponivel_fornecedor']);
 function shpAtivo(v){const s=v&&v.shopee;return !!(s&&(s.status==='ativo'||s.pode_pausar))}
-function shpViavel(v){const s=v&&v.shopee;if(!s||!(Number(s.p)>0)||ehAlcool(v)||v.bpp)return false;if((s.bloqueios||[]).some(c=>SHP_DURO.has(c)))return false;return Number(s.lc)>=10&&Number(s.mg)>=0.2}
-function contagensShopee(){
-  const V=(D&&D.vitrine)||[];const livre=v=>stS(v)!=='aprovado'&&stS(v)!=='descartado'&&!shpAtivo(v);
-  const ord=(a,b)=>((b.vendas_mes||0)-(a.vendas_mes||0))||((Number(b.shopee&&b.shopee.lc)||0)-(Number(a.shopee&&a.shopee.lc)||0));
-  const viav=V.filter(v=>shpViavel(v)&&livre(v));
+/* preço TikTok = mesma fórmula do robô (ops/tiktok_robo/gerar_lote.js): comissão 10%+R$4 (<R$50) ou 6%+R$6, frete 6%, imposto 6%, lucro ≥ R$10 e margem ≥ 20% */
+function precoTikTok(custo){custo=Number(custo)||0;if(!(custo>0))return null;const cv=.12,arred=p=>{const c=Math.ceil(p);return (c-.1>=p)?c-.1:c+.9};
+  let f={c:.10,x:4},p=Math.max((custo+4+10)/(1-.10-cv),(custo+4)/(1-.10-cv-.2));
+  if(arred(p)>49.99){f={c:.06,x:6};p=Math.max(50,(custo+6+10)/(1-.06-cv),(custo+6)/(1-.06-cv-.2))}
+  const pr=+arred(p).toFixed(2),lc=pr-(pr*(f.c+cv)+f.x)-custo;return {p:pr,lc:+lc.toFixed(2),mg:+(lc/pr).toFixed(3)}}
+function ativoC(v,c){if(c==='shopee')return shpAtivo(v);if(c==='tiktok'){const t=v&&v.tiktok;return !!(t&&!t.fila&&t.status==='ativo')}
+  const a=v&&v.amazon;return !!(a&&(a.status==='ativo'||a.pode_pausar))}
+function calcC(v,c){if(c==='shopee'){const s=v.shopee;return s?{p:Number(s.p)||0,lc:Number(s.lc)||0,mg:Number(s.mg)||0}:null}
+  if(c==='amazon'){const a=v.amazon;return a?{p:Number(a.preco)||0,lc:Number(a.lucro)||0,mg:Number(a.margem)||0}:null}
+  return precoTikTok(v.custo)}
+function viavelC(v,c){
+  if(!v||ehAlcool(v)||v.bpp||(v.ia&&v.ia.veredito==='divergente'))return false;
+  const k=calcC(v,c);if(!k||!(k.p>0)||k.lc<10||k.mg<0.2)return false;
+  if(c==='shopee')return !((v.shopee.bloqueios||[]).some(x=>SHP_DURO.has(x)));
+  if(c==='amazon')return !((v.amazon.bloqueios||[]).some(x=>SHP_DURO.has(x)||x==='restricao_categoria'));
+  const ref=Number(v.ml_min)||0;return ref>0&&k.p<=ref;  // TikTok: só entra se o preço calculado não passa do menor preço do ML
+}
+function shpViavel(v){return viavelC(v,'shopee')}
+function contagensCanal(c){
+  const V=(D&&D.vitrine)||[];const livre=v=>stC(v,c)!=='aprovado'&&stC(v,c)!=='descartado'&&!ativoC(v,c);
+  const lc=v=>{const k=calcC(v,c);return k?k.lc:0};
+  const ord=(a,b)=>((b.vendas_mes||0)-(a.vendas_mes||0))||(lc(b)-lc(a));
+  const viav=V.filter(v=>livre(v)&&viavelC(v,c));
   const sel=viav.filter(v=>v.ia&&v.ia.veredito==='igual').sort(ord);
   const pre=viav.filter(v=>!(v.ia&&v.ia.veredito==='igual')).sort(ord);
-  const apr=V.filter(v=>stS(v)==='aprovado'&&!shpAtivo(v)).sort(ord);
-  const avL=V.filter(shpAtivo).sort(ord);
-  const desc=V.filter(v=>stS(v)==='descartado');
-  return {pre,sel,apr,avL,av:avL.length,desc};
+  const apr=V.filter(v=>stC(v,c)==='aprovado'&&!ativoC(v,c)).sort(ord);
+  const avL=V.filter(v=>ativoC(v,c)).sort(ord);
+  return {pre,sel,apr,avL,av:avL.length,desc:V.filter(v=>stC(v,c)==='descartado')};
 }
-function marcaS(sku,s){if(!pode('v'))return toast('Seu nível de acesso não permite aprovar.');const v=D.vitrine.find(x=>x.sku===sku);if(!v)return;grava([[kVS(v),stS(v)===s?'':s]]);if(s==='aprovado'&&stS(v)==='aprovado')toast('✓ Aprovado na Shopee — está em "Aprovados na Shopee"',3500);desenha()}
-function tShopeeFunil(box,tab){
-  const CS=contagensShopee();
-  const L0=tab==='shp_sel'?CS.sel:tab==='shp_apr'?CS.apr:tab==='shp_av'?CS.avL:CS.pre;
-  const b=(F.shpBusca||'');
-  const L=L0.filter(v=>casaTexto(v,b)&&(!F.shpForn||fornDe(v)===F.shpForn));
-  const forns=fornsLista(L0);
-  const lucro=L.reduce((a,v)=>a+(Number(v.shopee&&v.shopee.lc)||0),0);
-  const vazio={shp_pre:'Nenhum produto com margem Shopee viável aguardando. A lista cresce conforme a vitrine é lida.',shp_sel:'Nenhum produto verificado pela IA aguardando aprovação na Shopee.',shp_apr:'Nenhum aprovado aguardando publicação. Aprove em Pré-Selecionados ou Verificados.',shp_av:'Nada à venda na Shopee ainda. Publique a partir de "Aprovados na Shopee".'}[tab]||'';
-  box.innerHTML=`<div class="kpis"><div class="kpi"><span class="mu">Nesta etapa</span><b>${L.length}</b></div><div class="kpi"><span class="mu">Lucro médio Shopee</span><b>${rs(L.length?lucro/L.length:0)}</b></div><div class="kpi"><span class="mu">Procura média ML</span><b>${L.length?Math.round(L.reduce((a,v)=>a+(v.vendas_mes||0),0)/L.length):0}/mês</b></div></div>
-  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar por nome, marca ou EAN…" value="${esc(b)}" oninput="F.shpBusca=this.value;LIM=48;redesenhaShp()">
-   ${forns.length>1?`<select onchange="F.shpForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${forns.map(f=>`<option${F.shpForn===f?' selected':''}>${esc(f)}</option>`).join('')}</select>`:''}
+function contagensShopee(){return contagensCanal('shopee')}
+function marcaC(sku,c,s){if(!pode('v'))return toast('Seu nível de acesso não permite aprovar.');const v=D.vitrine.find(x=>x.sku===sku);if(!v)return;const k=CANAL_CFG[c].k+v.sku;const nv=stC(v,c)===s?'':s;grava([[k,nv]]);if(nv==='aprovado')toast('✓ Aprovado '+(c==='tiktok'?'no ':'na ')+CANAL_CFG[c].nome,3000);desenha()}
+function marcaS(sku,s){marcaC(sku,'shopee',s)}
+function listaEtapa(c,tab){const C=contagensCanal(c),e=etapaDaAba(tab);return e==='sel'?C.sel:e==='apr'?C.apr:e==='av'?C.avL:C.pre}
+function tCanalFunil(box,tab,c){
+  const L0=listaEtapa(c,tab),e=etapaDaAba(tab),nm=CANAL_CFG[c].nome,na=(c==='tiktok'?'no ':'na ')+nm;
+  const L=L0.filter(v=>casaTexto(v,F.cnBusca||'')&&(!F.cnForn||fornDe(v)===F.cnForn));
+  const forns=fornsLista(L0);const lc=L.reduce((a,v)=>a+((calcC(v,c)||{}).lc||0),0);
+  const regra={shopee:'margem ≥ 20% e lucro ≥ R$ 10 com as taxas da Shopee',tiktok:'preço TikTok (taxas + lucro ≥ R$ 10 e margem ≥ 20%) igual ou abaixo do menor preço do ML',amazon:'margem ≥ 20% e lucro ≥ R$ 10 com as taxas da Amazon'}[c];
+  const vazio={pre:'Nenhum produto viável aguardando ('+regra+').',sel:'Nenhum produto verificado pela IA aguardando aprovação '+na+'.',apr:'Nenhum aprovado aguardando publicação. Aprove em Pré-Selecionados ou Verificados.',av:'Nada à venda '+na+' ainda.'}[e];
+  box.innerHTML=`${c==='amazon'?'<div class="mu" style="font-size:12.5px;margin:-6px 0 10px">⚠️ Amazon: a API ainda espera a aprovação de identidade — dá para aprovar, mas publicar só depois da liberação.</div>':''}
+  <div class="kpis"><div class="kpi"><span class="mu">Nesta etapa</span><b>${L.length}</b></div><div class="kpi"><span class="mu">Lucro médio ${esc(nm)}</span><b>${rs(L.length?lc/L.length:0)}</b></div><div class="kpi"><span class="mu">Procura média ML</span><b>${L.length?Math.round(L.reduce((a,v)=>a+(v.vendas_mes||0),0)/L.length):0}/mês</b></div></div>
+  <div class="barra-card"><div class="barra"><input type="search" placeholder="Buscar por nome, marca ou EAN…" value="${esc(F.cnBusca||'')}" oninput="F.cnBusca=this.value;LIM=48;redesenhaCanal()">
+   ${forns.length>1?`<select onchange="F.cnForn=this.value;LIM=48;desenha()"><option value="">Fornecedor: Todos</option>${forns.map(f=>`<option${F.cnForn===f?' selected':''}>${esc(f)}</option>`).join('')}</select>`:''}
    <span class="cont">${L.length} produto(s)</span></div></div>
-  <div class="grid" id="listaShp"></div><div id="maisShp"></div>`;
-  window._SHP_L=L;window._SHP_VAZIO=vazio;redesenhaShp();
+  <div class="grid" id="listaCn"></div><div id="maisCn"></div>`;
+  window._CN_VAZIO=vazio;redesenhaCanal();
 }
-function redesenhaShp(){
-  const tab=F.anTab;const CS=contagensShopee();const L0=tab==='shp_sel'?CS.sel:tab==='shp_apr'?CS.apr:tab==='shp_av'?CS.avL:CS.pre;
-  const L=L0.filter(v=>casaTexto(v,F.shpBusca||'')&&(!F.shpForn||fornDe(v)===F.shpForn));
-  const el=document.getElementById('listaShp');if(!el)return;
-  el.innerHTML=L.length?cabecalhoLinhas()+L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${esc(window._SHP_VAZIO||'Nada aqui.')}</div>`;
-  const m=document.getElementById('maisShp');if(m)m.innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaShp()">Mostrar mais (${L.length-LIM})</button>`:'';
+function redesenhaCanal(){
+  const tab=F.anTab,c=canalDaAba(tab);if(!CANAL_CFG[c])return;
+  const L=listaEtapa(c,tab).filter(v=>casaTexto(v,F.cnBusca||'')&&(!F.cnForn||fornDe(v)===F.cnForn));
+  const el=document.getElementById('listaCn');if(!el)return;
+  el.innerHTML=L.length?cabecalhoLinhas()+L.slice(0,LIM).map(cardV).join(''):`<div class="vazio">${esc(window._CN_VAZIO||'Nada aqui.')}</div>`;
+  const m=document.getElementById('maisCn');if(m)m.innerHTML=L.length>LIM?`<button class="btn mais" onclick="LIM+=48;redesenhaCanal()">Mostrar mais (${L.length-LIM})</button>`:'';
 }
+function acoesLinhaCanal(v,c,e){
+  const sk=id(v.sku),cf=CANAL_CFG[c],na=(c==='tiktok'?'no ':'na ')+cf.nome;let ac='';
+  if((e==='pre'||e==='sel')&&pode('v'))ac+=`<button class="pri" style="background:${cf.cor}" onclick="marcaC('${sk}','${c}','aprovado')">✓ Aprovar ${na}</button><button title="Descartar para ${cf.nome}" onclick="marcaC('${sk}','${c}','descartado')">✕</button>`;
+  if(e==='apr'&&EU&&EU.dono){const ep=estadoPubCanal(v,c);const es=ep&&ep.estado;
+    if(c==='shopee'&&(es==='publicar'||es==='ativar'))ac+=`<button class="pri" style="background:${cf.cor}" onclick="pedeShopee('${sk}','ativar',this)">${es==='publicar'?'🚀':'▶'} Publicar</button>`;
+    else if(c==='tiktok'&&es==='publicar')ac+=`<button class="pri" style="background:${cf.cor}" onclick="pedeTikTok(['${sk}'])">🎵 Gerar planilha</button>`;
+    else if(c==='amazon'&&es==='ativar')ac+=`<button class="pri" style="background:${cf.cor}" onclick="pedeAmazon('${sk}','ativar',this)">▶ Publicar</button>`;
+    else if(es==='enviando'||es==='em_criacao'||es==='na_fila')ac+=`<button disabled>⏳ ${es==='na_fila'?'Na fila':cf.nome}</button>`;
+    else if(es==='planilha')ac+='<span class="tag t-ok">📄 Planilha pronta</span>';}
+  if(e==='apr'&&pode('v'))ac+=`<button title="Tirar dos Aprovados ${na}" onclick="marcaC('${sk}','${c}','')">✕</button>`;
+  if(e==='av'&&EU&&EU.dono){if(c==='shopee')ac+=`<button onclick="pedeShopee('${sk}','pausar',this)">⏸ Pausar</button>`;else if(c==='amazon')ac+=`<button onclick="pedeAmazon('${sk}','pausar',this)">⏸ Pausar</button>`;}
+  return ac;
+}
+function acoesMassaCanal(c,e,vs){
+  const cf=CANAL_CFG[c],na=(c==='tiktok'?'no ':'na ')+cf.nome,L=[];
+  if((e==='pre'||e==='sel')&&pode('v')){L.push({k:'apr_c',t:'✓ Aprovar '+na,n:vs.filter(v=>stC(v,c)!=='aprovado').length,cls:'pri',f:()=>massaMarcaC(c,'aprovado')});L.push({k:'desc_c',t:'✕ Descartar para '+cf.nome,n:vs.length,cls:'',f:()=>massaMarcaC(c,'descartado')})}
+  if(e==='apr'){
+    if(EU&&EU.dono){if(c==='shopee')L.push({k:'shp',t:'🚀 Publicar na Shopee',n:vs.filter(v=>{const x=estadoPubCanal(v,'shopee');return x&&(x.estado==='publicar'||x.estado==='ativar')}).length,cls:'pri',f:massaShopee});
+      if(c==='tiktok')L.push({k:'tt',t:'🎵 Gerar planilha do TikTok',n:vs.filter(v=>{const x=estadoPubCanal(v,'tiktok');return x&&x.estado==='publicar'}).length,cls:'pri',f:massaTikTok});
+      if(c==='amazon')L.push({k:'amz',t:'▶ Publicar na Amazon',n:vs.filter(v=>{const x=estadoPubCanal(v,'amazon');return x&&x.estado==='ativar'}).length,cls:'pri',f:massaAmazon});}
+    if(pode('v'))L.push({k:'rem_c',t:'✕ Tirar dos Aprovados '+na,n:vs.length,cls:'',f:()=>massaMarcaC(c,'')});
+  }
+  if(e==='av'&&EU&&EU.dono&&c==='shopee')L.push({k:'pau_s',t:'⏸ Pausar na Shopee',n:vs.filter(shpAtivo).length,cls:'',f:massaPausaShopee});
+  return L;
+}
+function massaMarcaC(c,s){if(!pode('v'))return;const vs=selVs();if(!vs.length)return;const cf=CANAL_CFG[c],na=(c==='tiktok'?'no ':'na ')+cf.nome;grava(vs.map(v=>[cf.k+v.sku,s]));SEL.clear();toast(s==='aprovado'?`✓ ${vs.length} aprovado(s) ${na}`:s==='descartado'?`${vs.length} descartado(s) para ${cf.nome}`:`${vs.length} tirado(s) dos Aprovados ${na}`,3500);desenha()}
+function massaMarcaS(s){massaMarcaC('shopee',s)}
+function massaAmazon(){if(!(EU&&EU.dono))return;const vs=selVs().filter(v=>{const x=estadoPubCanal(v,'amazon');return x&&x.estado==='ativar'});if(!vs.length)return toast('Nenhum selecionado está pronto para a Amazon.',3500);
+  if(!confirm(`Publicar ${vs.length} produto(s) na Amazon? As travas são conferidas de novo no servidor, um por vez.`))return;
+  rodaMassa('Publicando na Amazon',vs.map(v=>({nome:v.nome.slice(0,60),fazer:async()=>chamaApi('pedirAnuncioAmazon',v.sku,'ativar')})))}
 
 /* ---------- visão em linhas + seleção em massa (22/12) ---------- */
 let VISTA=(()=>{try{return localStorage.getItem('crm_vista')||'linhas'}catch(e){return 'linhas'}})();
@@ -1586,23 +1642,20 @@ function podeSel(){const a=abaAn();return a==='vitrine'?pode('v'):!!(pode('v')||
 function linhaV(v){
   const st=stV(v), fn=fornDe(v), a=abaAn(), sk=id(v.sku), sel=SEL.has(v.sku);
   const ml=estML(v), shp=estadoPubCanal(v,'shopee'), amz=estadoPubCanal(v,'amazon'), tt=estadoPubCanal(v,'tiktok');
-  const badge=canalDaAba(a)==='shopee'?(shpAtivo(v)?'<span class="tag t-ok">🟢 À venda na Shopee</span>':stS(v)==='aprovado'?'<span class="tag t-ok">✓ Aprovado na Shopee</span>':''):ehAVenda(v)?`<span class="tag t-ok">🟢 À venda: ${esc(canaisAtivos(v).join(' · '))}</span>`:v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
+  const cA=canalDaAba(a);
+  const badge=CANAL_CFG[cA]?(ativoC(v,cA)?`<span class="tag t-ok">🟢 À venda ${cA==='tiktok'?'no':'na'} ${CANAL_CFG[cA].nome}</span>`:stC(v,cA)==='aprovado'?`<span class="tag t-ok">✓ Aprovado ${cA==='tiktok'?'no':'na'} ${CANAL_CFG[cA].nome}</span>`:''):ehAVenda(v)?`<span class="tag t-ok">🟢 À venda: ${esc(canaisAtivos(v).join(' · '))}</span>`:v.bpp?'<span class="tag t-er">🛡️ BPP</span>':st==='aprovado'?'<span class="tag t-ok">✓ Aprovado</span>':st==='descartado'?'<span class="tag t-er">Descartado</span>':ehSelecionadoVerificadoIA(v)?'<span class="tag t-ok">🎯 IA</span>':'';
   const div=alertaDivergencia(v);
   const canais=[chipCanal('ML',ml.e,ml.t),shp?chipCanal('Shopee',shp.estado,(shp.motivos||[]).join(' · ')):'',amz?chipCanal('Amazon',amz.estado,(amz.motivos||[]).join(' · ')):'',tt&&(tt.status||tt.estado==='publicar')?chipCanal('TikTok',tt.estado==='publicar'&&tt.aviso?'bloqueado':tt.estado,(tt.motivos||[]).join(' · ')||tt.status||''):''].join('');
   let ac='';
-  if(canalDaAba(a)==='shopee'){
-    if((a==='shp_pre'||a==='shp_sel')&&pode('v'))ac+=`<button class="pri" style="background:#ee4d2d" onclick="marcaS('${sk}','aprovado')">✓ Aprovar na Shopee</button><button title="Descartar para a Shopee" onclick="marcaS('${sk}','descartado')">✕</button>`;
-    if(a==='shp_apr'&&EU&&EU.dono&&shp){if(shp.estado==='publicar'||shp.estado==='ativar')ac+=`<button class="pri" style="background:#ee4d2d" onclick="pedeShopee('${sk}','ativar',this)">${shp.estado==='publicar'?'🚀':'▶'} Publicar</button>`;else if(shp.estado==='enviando'||shp.estado==='em_criacao')ac+='<button disabled>⏳ Shopee</button>';}
-    if(a==='shp_apr'&&pode('v'))ac+=`<button title="Tirar dos Aprovados na Shopee" onclick="marcaS('${sk}','')">✕</button>`;
-    if(a==='shp_av'&&EU&&EU.dono)ac+=`<button onclick="pedeShopee('${sk}','pausar',this)">⏸ Pausar</button>`;
+  if(CANAL_CFG[canalDaAba(a)]){
+    ac+=acoesLinhaCanal(v,canalDaAba(a),etapaDaAba(a));
   } else if(a==='aprovados'||a==='avenda'){
     if(pode('a')&&ml.e==='ativo')ac+=`<button onclick="pedeML('${sk}','pausar')" ${v._enviando?'disabled':''}>⏸ ML</button>`;
     else if(pode('a')&&ml.e==='ativar')ac+=`<button class="pri" onclick="pedeML('${sk}','ativar')" ${v._enviando?'disabled':''}>▶ ML</button>`;
-    if(EU&&EU.dono&&tt&&tt.estado==='publicar')ac+=`<button class="pri" style="background:#111" onclick="pedeTikTok(['${sk}'])">🎵 TikTok</button>`;
     if(a==='aprovados'&&st==='aprovado')ac+=`<button title="Remover dos Aprovados" onclick="devolve('${sk}',this)">✕</button>`;
   } else if(pode('v')){
     ac+=st==='aprovado'?'<span class="tag t-ok">✓ ML</span>':`<button class="pri" onclick="marca('${sk}','aprovado')">✓ Aprovar no ML</button>`;
-    if(a==='vitrine'&&shpViavel(v))ac+=stS(v)==='aprovado'||shpAtivo(v)?'<span class="tag t-ok">✓ Shopee</span>':`<button class="pri" style="background:#ee4d2d" onclick="marcaS('${sk}','aprovado')">✓ Shopee</button>`;
+    if(a==='vitrine')Object.keys(CANAL_CFG).forEach(c=>{if(!viavelC(v,c))return;const cf=CANAL_CFG[c];ac+=stC(v,c)==='aprovado'||ativoC(v,c)?`<span class="tag t-ok">✓ ${cf.nome}</span>`:`<button class="pri" style="background:${cf.cor}" title="Aprovar ${c==='tiktok'?'no':'na'} ${cf.nome}" onclick="marcaC('${sk}','${c}','aprovado')">✓ ${cf.nome}</button>`});
     if(a!=='vitrine')ac+=`<button onclick="marca('${sk}','descartado')">${st==='descartado'?'↺':'✕'}</button>`;
   }
   ac+=`<button title="Ver detalhes completos" onclick="verCard('${sk}')">⋯</button>`;
@@ -1617,13 +1670,13 @@ function linhaV(v){
    <div class="ac">${ac}</div></div>`;
 }
 function precoCanalLinha(v,a,shpP){
-  const cn=canalDaAba(a)==='shopee'?'Shopee':a==='avenda'?(F.avCanal||''):'';
+  const cn=CANAL_CFG[canalDaAba(a)]?CANAL_CFG[canalDaAba(a)].nome:a==='avenda'?(F.avCanal||''):'';
   if(cn==='Shopee'&&v.shopee){const s=v.shopee,p=s.preco_no_ar!=null?s.preco_no_ar:s.p;return `<div class="num"><b>${rs(p)}</b><span style="color:var(--ok)">lucro ${rs(s.lc)} (${pct(s.mg)})</span><span> · ${s.qtd!=null?Number(s.qtd)+' un. no ar':'Shopee'}</span></div>`}
   if(cn==='TikTok'&&v.tiktok){const t=v.tiktok;return `<div class="num"><b>${rs(t.preco)}</b><span>${t.estoque!=null?Number(t.estoque)+' un. no TikTok':'TikTok'}${t.fiscal_ok?'':' · sem fiscal'}</span></div>`}
   if(cn==='Amazon'&&v.amazon){const z=v.amazon;return `<div class="num"><b>${rs(z.preco_no_ar!=null?z.preco_no_ar:z.preco)}</b><span>Amazon</span></div>`}
   return `<div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP&&cn!=='ML'?`<span>${esc(shpP)}</span>`:''}</div>`;
 }
-function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>${canalDaAba(abaAn())==='shopee'?'Preço · lucro Shopee':abaAn()==='avenda'&&F.avCanal?'Preço no '+esc(F.avCanal):'Venda · lucro'}</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
+function cabecalhoLinhas(){return VISTA==='linhas'?`<div class="lv lv-h"><div>${podeSel()?'<input type="checkbox" title="Selecionar todos visíveis" onclick="selVisiveis(this.checked)">':''}</div><div></div><div>Produto</div><div>Custo</div><div>${CANAL_CFG[canalDaAba(abaAn())]?'Preço · lucro '+CANAL_CFG[canalDaAba(abaAn())].nome:abaAn()==='avenda'&&F.avCanal?'Preço no '+esc(F.avCanal):'Venda · lucro'}</div><div>Canais</div><div style="text-align:right">${podeSel()?opcoesMenuMassa():'Ações'}</div></div>`:''}
 function alternaSel(sku,on){const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);const el=document.querySelector('.lv[data-sku="'+sku+'"]');if(el)el.classList.toggle('sel',on);barraMassa()}
 function selVisiveis(on){document.querySelectorAll('.lv[data-sku]').forEach(el=>{const sku=el.dataset.sku;const v=(D.vitrine||[]).find(x=>id(x.sku)===sku);if(!v)return;on?SEL.add(v.sku):SEL.delete(v.sku);el.classList.toggle('sel',on);const c=el.querySelector('input[type=checkbox]');if(c)c.checked=on});barraMassa()}
 function limpaSel(){SEL.clear();desenha()}
@@ -1635,19 +1688,13 @@ function acoesMassa(){
   const nMl=vs.filter(v=>estML(v).e==='ativar').length;
   const nTt=vs.filter(v=>{const e=estadoPubCanal(v,'tiktok');return e&&e.estado==='publicar'}).length;
   const nApr=vs.filter(v=>stV(v)!=='aprovado').length;
-  if(canalDaAba(a)==='shopee'){
-    if((a==='shp_pre'||a==='shp_sel')&&pode('v')){L.push({k:'apr_s',t:'✓ Aprovar na Shopee',n:vs.filter(v=>stS(v)!=='aprovado').length,cls:'pri',f:()=>massaMarcaS('aprovado')});L.push({k:'desc_s',t:'✕ Descartar para a Shopee',n:vs.length,cls:'',f:()=>massaMarcaS('descartado')})}
-    if(a==='shp_apr'){if(EU&&EU.dono)L.push({k:'shp',t:'🚀 Publicar na Shopee',n:nShp,cls:'pri',f:massaShopee});if(pode('v'))L.push({k:'rem_s',t:'✕ Tirar dos Aprovados na Shopee',n:vs.length,cls:'',f:()=>massaMarcaS('')})}
-    if(a==='shp_av'&&EU&&EU.dono)L.push({k:'pau_s',t:'⏸ Pausar na Shopee',n:vs.filter(shpAtivo).length,cls:'',f:massaPausaShopee});
-    return L;
-  }
+  if(CANAL_CFG[canalDaAba(a)])return acoesMassaCanal(canalDaAba(a),etapaDaAba(a),vs);
   if(a==='aprovados'||a==='avenda'){
     if(pode('a'))L.push({k:'ml',t:'▶ Ativar no ML',n:nMl,cls:'ml',f:massaML});
-    if(EU&&EU.dono)L.push({k:'tt',t:'🎵 Publicar no TikTok',n:nTt,cls:'tt',f:massaTikTok});
     if(pode('v')&&a==='aprovados')L.push({k:'rem',t:'✕ Remover dos Aprovados',n:vs.length,cls:'',f:massaRemover});
   } else if(pode('v')){
     L.push({k:'apr',t:'✓ Aprovar no ML',n:nApr,cls:'pri',f:massaAprovar});
-    if(a==='vitrine')L.push({k:'apr_s',t:'✓ Aprovar na Shopee',n:vs.filter(v=>shpViavel(v)&&stS(v)!=='aprovado'&&!shpAtivo(v)).length,cls:'pri',f:()=>{const ok=selVs().filter(v=>shpViavel(v)&&stS(v)!=='aprovado'&&!shpAtivo(v));grava(ok.map(v=>[kVS(v),'aprovado']));SEL.clear();toast(`✓ ${ok.length} aprovado(s) na Shopee`,3500);desenha()}});
+    if(a==='vitrine')Object.keys(CANAL_CFG).forEach(c=>{const ok=vs.filter(v=>viavelC(v,c)&&stC(v,c)!=='aprovado'&&!ativoC(v,c));L.push({k:'apr_'+c,t:'✓ Aprovar '+(c==='tiktok'?'no ':'na ')+CANAL_CFG[c].nome,n:ok.length,cls:'pri',f:()=>{const ok2=selVs().filter(v=>viavelC(v,c)&&stC(v,c)!=='aprovado'&&!ativoC(v,c));grava(ok2.map(v=>[CANAL_CFG[c].k+v.sku,'aprovado']));SEL.clear();toast(`✓ ${ok2.length} aprovado(s) ${c==='tiktok'?'no':'na'} ${CANAL_CFG[c].nome}`,3500);desenha()}})});
     if(a!=='vitrine')L.push({k:'desc',t:'✕ Descartar',n:vs.length,cls:'',f:massaDescartar});
   }
   return L;
@@ -1717,7 +1764,6 @@ async function pedeTikTok(skus){
   if(!ig.length)toast(`🎵 ${ad} produto(s) na fila do TikTok. O robô do PC gera a planilha em até ~15 min e avisa no Windows.`,6500);
   else abre(`<h3 style="margin-top:0">🎵 Fila do TikTok</h3><p>✓ <b>${ad}</b> na fila · ⛔ <b>${ig.length}</b> não entraram</p><ul style="max-height:50vh;overflow:auto;padding-left:18px">${ig.map(i=>{const v=(D.vitrine||[]).find(x=>x.sku===i.sku);return `<li>${esc((v&&v.nome||i.sku).slice(0,70))}: ${esc(i.motivo)}</li>`}).join('')}</ul><p class="mu" style="font-size:12.5px">Como funciona: o TikTok não tem API para a nossa loja. O robô do PC monta a planilha de carga (preço, fotos, EAN, categoria) e avisa; você sobe em <b>Seller Center → Produtos → Carga em massa → Passo 2</b>. Depois o robô completa os dados fiscais sozinho.</p>`);
 }
-function massaMarcaS(s){if(!pode('v'))return;const vs=selVs();if(!vs.length)return;grava(vs.map(v=>[kVS(v),s]));SEL.clear();toast(s==='aprovado'?`✓ ${vs.length} aprovado(s) na Shopee`:s==='descartado'?`${vs.length} descartado(s) para a Shopee`:`${vs.length} tirado(s) dos Aprovados na Shopee`,3500);desenha()}
 function massaPausaShopee(){if(!(EU&&EU.dono))return;const vs=selVs().filter(shpAtivo);if(!vs.length)return;if(!confirm(`Pausar ${vs.length} anúncio(s) na Shopee (estoque 0)?`))return;
   rodaMassa('Pausando na Shopee',vs.map(v=>({nome:v.nome.slice(0,60),fazer:async()=>{v._shpEnv=1;const r=await chamaApi('pedirAnuncioShopee',v.sku,'pausar');delete v._shpEnv;if(r.ok&&v.shopee){v.shopee.status='pausado';v.shopee.pode_pausar=false;v.shopee.qtd=0}return r}})))}
 function massaTikTok(){
@@ -1878,7 +1924,7 @@ const SHP_ST_CLS={ativo:'t-ok',inativo:'t-shp',pausado:'t-wa',rascunho:'t-mu',em
    nunca ficar em "Aprove o produto antes" depois de aprovar. O backend revalida TODAS as travas no clique. */
 const PUB_CANAIS={shopee:{nome:'Shopee',ico:'🟠',cria:true},amazon:{nome:'Amazon',ico:'🟣',cria:false},tiktok:{nome:'TikTok',ico:'🎵',cria:false,central:'https://seller-br.tiktok.com/homepage?shop_region=BR'}};
 function pubAjustaBloqueios(v,o,canal){
-  const ap=(canal==='shopee'?stS(v):stV(v))==='aprovado', semId=canal==='shopee'&&!(o&&o.item_id);
+  const ap=(CANAL_CFG[canal]?stC(v,canal):stV(v))==='aprovado', semId=canal==='shopee'&&!(o&&o.item_id);
   const bl=Array.isArray(o&&o.bloqueios)?o.bloqueios:[], ms=Array.isArray(o&&o.mensagens)?o.mensagens:[];
   const B=[],M=[];
   bl.forEach((c,i)=>{
@@ -1897,7 +1943,7 @@ function estadoPubCanal(v,canal){
       if(o.status==='planilha_pronta')return {canal,estado:'planilha',status:o.status,motivos:['Planilha '+(o.planilha||'')+' pronta: suba em Seller Center → Produtos → Carga em massa → Passo 2.'],link:cfg.central};
       return {canal,estado:'publicar',status:o.status,motivos:[o.motivo||'Não entrou na planilha.'],aviso:true,link:cfg.central};
     }
-    if(!o||!o.status)return stV(v)==='aprovado'&&!v.bpp&&!(v.ia&&v.ia.veredito==='divergente')?{canal,estado:'publicar',status:null,motivos:[],link:cfg.central}:{canal,estado:'central',status:null,motivos:[],link:cfg.central};
+    if(!o||!o.status)return stC(v,'tiktok')==='aprovado'&&!v.bpp&&!(v.ia&&v.ia.veredito==='divergente')?{canal,estado:'publicar',status:null,motivos:[],link:cfg.central}:{canal,estado:'central',status:null,motivos:[],link:cfg.central};
     const pid=/^[0-9]{15,20}$/.test(String(o.product_id||''))?String(o.product_id):'';
     return {canal,estado:o.status==='ativo'?'ativo':'central',status:o.status,motivos:[],preco:o.preco,
       link:pid?'https://seller-br.tiktok.com/product/edit/'+pid+'?shop_region=BR':cfg.central};
