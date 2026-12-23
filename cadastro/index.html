@@ -1370,7 +1370,7 @@ function tAnuncios(){
    <span class="vista-tg" title="Como mostrar os produtos"><button class="${VISTA==='linhas'?'on':''}" onclick="mudaVista('linhas')">☰ Linhas</button><button class="${VISTA==='cards'?'on':''}" onclick="mudaVista('cards')">▦ Cards</button></span>
   </div>
   ${canal==='ml'?`<div class="chips sub-canal" style="margin-bottom:14px">${chipT('pre_selecionados','🔎 Pré-Selecionados',C.preSelPend)}${chipT('selecionados','🎯 Verificados (IA)',C.selIaPend)}${chipT('aprovados','✅ Aprovados no ML',C.aprPausML)}${chipT('avenda','🟢 À venda no ML',C.avML)}</div>`:''}
-  ${CANAL_CFG[canal]?(()=>{const p=CANAL_CFG[canal].pref,o=CC[canal],na=(canal==='tiktok'?'no ':'na ')+CANAL_CFG[canal].nome;return `<div class="chips sub-canal" style="margin-bottom:14px">${chipT(p+'pre','🔎 Pré-Selecionados',o.pre.length)}${chipT(p+'sel','🎯 Verificados (IA)',o.sel.length)}${chipT(p+'apr','✅ Aprovados '+na,o.apr.length)}${chipT(p+'av','🟢 À venda '+na,o.av)}</div>`})():''}
+  ${CANAL_CFG[canal]?(()=>{const p=CANAL_CFG[canal].pref,o=CC[canal],na=(canal==='tiktok'?'no ':'na ')+CANAL_CFG[canal].nome;return `<div class="chips sub-canal" style="margin-bottom:14px">${chipT(p+'pre','🔎 Pré-Selecionados',o.pre.length)}${chipT(p+'sel','🎯 Verificados (IA)',o.sel.length)}${chipT(p+'apr','✅ Aprovados '+na,o.apr.length)}${chipT(p+'av','🟢 À venda '+na,o.av)}${canal==='shopee'?chipT('shp_est','🧠 Estrategista',(D.vitrine||[]).filter(v=>v.shopee&&v.shopee.item_id&&v.shopee.diag&&v.shopee.diag.nota<60).length):''}</div>`})():''}
   <div id="an-stage"></div><div id="massa-box"></div>`;
   if(canal==='ml')F.anTabMl=tab;else if(CANAL_CFG[canal])F.anTabC[canal]=tab;
   document.getElementById('tela').innerHTML=head;
@@ -1379,6 +1379,7 @@ function tAnuncios(){
   else if(tab==='selecionados') tSelecionados(box);
   else if(tab==='aprovados') tAprovados(box);
   else if(tab==='avenda'){F.avCanal='ML';tAVenda(box);}
+  else if(tab==='shp_est') tShopeeEstrategista(box);
   else if(CANAL_CFG[canal]) tCanalFunil(box,tab,canal);
   else tVitrine(box);
   barraMassa();
@@ -1595,6 +1596,34 @@ function tCanalFunil(box,tab,c){
 function kpisVisShopee(L){const t=L.reduce((a,v)=>a+((v.shopee&&v.shopee.visitas)||0),0),s7=L.filter(v=>v.shopee&&v.shopee.visitas7d!=null),v7=s7.reduce((a,v)=>a+v.shopee.visitas7d,0),cu=L.reduce((a,v)=>a+((v.shopee&&v.shopee.curtidas)||0),0);
   return `<div class="kpi"><span class="mu">👁 Visualizações Shopee</span><b>${t}</b></div><div class="kpi"><span class="mu">👁 Últimos 7 dias</span><b>${s7.length?v7:'—'}</b></div><div class="kpi"><span class="mu">❤ Curtidas</span><b>${cu}</b></div>`}
 function visShopee(s){if(!s||s.visitas==null)return '';return `<span title="Visualizações do anúncio na Shopee (acumulado${s.visitas7d!=null?'; +'+s.visitas7d+' nos últimos 7 dias':''})"> · 👁 ${Number(s.visitas)}${s.visitas7d!=null?' (+'+Number(s.visitas7d)+' 7d)':''}${s.curtidas?' · ❤ '+Number(s.curtidas):''}${s.vendas_total?' · '+Number(s.vendas_total)+' vend.':''}</span>`}
+/* ---------- Estrategista Shopee (22/12) ---------- */
+function corNota(n){return n>=75?'var(--ok)':n>=50?'#d97706':'var(--er)'}
+function notaShp(s){return s&&s.item_id&&s.diag?` · <b style="color:${corNota(s.diag.nota)}" title="Nota do Estrategista Shopee (0–100)">nota ${Number(s.diag.nota)}</b>`:''}
+function campanhasShopee(n){const h=new Date(Date.now()-3*36e5),o=[];for(let k=0;o.length<n&&k<24;k++){const y=h.getUTCFullYear()+Math.floor((h.getUTCMonth()+k)/12),m=(h.getUTCMonth()+k)%12,d=new Date(Date.UTC(y,m,m+1));if(d.getTime()+864e5<=h.getTime())continue;o.push({nome:(m+1)+'.'+(m+1),data:d.toLocaleDateString('pt-BR',{timeZone:'UTC'}),dias:Math.ceil((d-h)/864e5)})}return o}
+function tShopeeEstrategista(box){
+  const L=(D.vitrine||[]).filter(v=>v.shopee&&v.shopee.item_id&&v.shopee.diag);
+  const n=L.length,media=n?Math.round(L.reduce((a,v)=>a+v.shopee.diag.nota,0)/n):0,otim=L.filter(v=>v.shopee.diag.otimizado).length;
+  const it=(v,k)=>v.shopee.diag.itens.find(i=>i.k===k)||{};
+  const caros=L.filter(v=>it(v,'preco').pts===0),fotos=L.filter(v=>!it(v,'fotos').ok),semTr=L.filter(v=>it(v,'tracao').quem==='dono'),pub=L.filter(v=>!it(v,'no_ar').ok);
+  const camp=campanhasShopee(3);
+  const lista=(vs,max)=>vs.slice(0,max||6).map(v=>`<li>${esc(v.nome.slice(0,70))} <span class="mu">· ${rs(v.shopee.preco_no_ar||v.shopee.p)}${v.ml_min?' vs ML '+rs(v.ml_min):''}</span></li>`).join('')+(vs.length>(max||6)?`<li class="mu">+ ${vs.length-(max||6)} outro(s)</li>`:'');
+  const bloco=(ic,t,vs,txt)=>vs.length?`<div class="card" style="padding:14px;margin-bottom:10px"><b>${ic} ${t} (${vs.length})</b><div class="mu" style="font-size:12.5px;margin:4px 0 6px">${txt}</div><ul style="margin:0;padding-left:18px;font-size:13px">${lista(vs)}</ul></div>`:'';
+  const ord=L.slice().sort((a,b)=>a.shopee.diag.nota-b.shopee.diag.nota);
+  box.innerHTML=`<div class="kpis"><div class="kpi"><span class="mu">Anúncios analisados</span><b>${n}</b></div><div class="kpi"><span class="mu">Nota média</span><b style="color:${corNota(media)}">${media}/100</b></div><div class="kpi"><span class="mu">Título/descrição otimizados</span><b>${otim}/${n}</b></div><div class="kpi"><span class="mu">Muito acima do ML</span><b>${caros.length}</b></div></div>
+  <div class="card" style="padding:14px;margin-bottom:12px"><b>📅 Próximas campanhas da Shopee</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${camp.map(c=>`<div class="kpi" style="min-width:150px"><span class="mu">${esc(c.nome)} · ${esc(c.data)}</span><b>${c.dias} dia(s)</b><small class="mu">${c.dias<=14?'Hora de preparar: Ads ~2 semanas antes':'Preparar 2 semanas antes'}</small></div>`).join('')}</div>
+   <div class="mu" style="font-size:12.5px;margin-top:8px">Inscrever produtos em campanha, cupom e Ads é decisão sua (Central do Vendedor). Leve só os produtos com preço competitivo (nota alta).</div></div>
+  <h3 style="margin:14px 0 8px">🙋 Para você decidir</h3>
+  ${bloco('💸','Preço muito acima do ML',caros,'Com as taxas da Shopee e a margem mínima, o preço fica mais de 25% acima do menor do ML. O comprador compara e dificilmente compra. Sugestão: pausar esses e concentrar nos competitivos.')}
+  ${bloco('📉','Sem visualizações depois de 7 dias',semTr,'Sem tráfego orgânico. Se quiser testar, Shopee Ads com orçamento diário baixo nos de melhor nota; senão, deixe rodar.')}
+  ${bloco('📷','Poucas fotos',fotos,'O fornecedor só tem 1 ou 2 fotos. Fotos de outros ângulos (ideal 5 a 9) aumentam o clique. Dá para adicionar na Central.')}
+  ${bloco('▶','Criados mas não publicados',pub,'Estão inativos esperando o seu “Publicar”.')}
+  ${!(caros.length+semTr.length+fotos.length+pub.length)?'<div class="vazio">Nada pendente para você agora.</div>':''}
+  <h3 style="margin:14px 0 8px">🤖 O que o robô faz sozinho</h3>
+  <ul style="font-size:13px;margin:0 0 12px;padding-left:18px"><li>Reescreve o título com as palavras-chave do catálogo (sem inventar quantidade, kit ou promoção) e a descrição com ficha completa (marca, conteúdo, EAN, nota fiscal, prazo). Só em anúncio sem venda, 5 por rodada.</li><li>Confere GTIN e atributos, sobe o preço se ficar abaixo do piso e pausa quando falta no fornecedor.</li><li>Lê visualizações, curtidas e vendas a cada 3 h.</li><li>Nunca mexe em preço para baixo, margem, cupom, desconto, Ads ou campanhas.</li></ul>
+  <h3 style="margin:14px 0 8px">📋 Anúncios por nota (piores primeiro)</h3>
+  <div class="grid">${ord.slice(0,LIM).map(v=>{const d=v.shopee.diag,fal=d.itens.filter(i=>!i.ok).sort((a,b)=>(b.peso-b.pts)-(a.peso-a.pts)).slice(0,2);return `<div class="lv" style="grid-template-columns:56px 1fr 2fr"><div style="font-weight:700;font-size:18px;color:${corNota(d.nota)}">${d.nota}</div><div><div class="nm" title="${esc(v.nome)}">${esc(v.nome)}</div><div class="sub">${esc(v.shopee.status||'')}${visShopee(v.shopee)}</div></div><div class="sub">${fal.map(i=>`${i.quem==='dono'?'🙋':'🤖'} ${esc(i.t)}${i.dica?' — <span class="mu">'+esc(i.dica)+'</span>':''}`).join('<br>')||'✓ Tudo certo'}</div></div>`}).join('')}</div>
+  ${ord.length>LIM?`<button class="btn mais" onclick="LIM+=48;desenha()">Mostrar mais (${ord.length-LIM})</button>`:''}`;
+}
 function redesenhaCanal(){
   const tab=F.anTab,c=canalDaAba(tab);if(!CANAL_CFG[c])return;
   const L=listaEtapa(c,tab).filter(v=>casaTexto(v,F.cnBusca||'')&&(!F.cnForn||fornDe(v)===F.cnForn));
@@ -1675,7 +1704,7 @@ function linhaV(v){
 }
 function precoCanalLinha(v,a,shpP){
   const cn=CANAL_CFG[canalDaAba(a)]?CANAL_CFG[canalDaAba(a)].nome:a==='avenda'?(F.avCanal||''):'';
-  if(cn==='Shopee'&&v.shopee){const s=v.shopee,p=s.preco_no_ar!=null?s.preco_no_ar:s.p;return `<div class="num"><b>${rs(p)}</b><span style="color:var(--ok)">lucro ${rs(s.lc)} (${pct(s.mg)})</span><span> · ${s.qtd!=null?Number(s.qtd)+' un. no ar':'Shopee'}</span>${visShopee(s)}</div>`}
+  if(cn==='Shopee'&&v.shopee){const s=v.shopee,p=s.preco_no_ar!=null?s.preco_no_ar:s.p;return `<div class="num"><b>${rs(p)}</b><span style="color:var(--ok)">lucro ${rs(s.lc)} (${pct(s.mg)})</span><span> · ${s.qtd!=null?Number(s.qtd)+' un. no ar':'Shopee'}</span>${visShopee(s)}${notaShp(s)}</div>`}
   if(cn==='TikTok'&&v.tiktok){const t=v.tiktok;return `<div class="num"><b>${rs(t.preco)}</b><span>${t.estoque!=null?Number(t.estoque)+' un. no TikTok':'TikTok'}${t.fiscal_ok?'':' · sem fiscal'}</span></div>`}
   if(cn==='Amazon'&&v.amazon){const z=v.amazon;return `<div class="num"><b>${rs(z.preco_no_ar!=null?z.preco_no_ar:z.preco)}</b><span>Amazon</span></div>`}
   return `<div class="num"><b>${rs(v.preco_venda)}</b><span style="color:var(--ok)">lucro ${rs(v.lucro)} (${pct(v.margem)})</span>${v.vendas_mes!=null?`<span> · ~${v.vendas_mes}/mês</span>`:''}${shpP&&cn!=='ML'?`<span>${esc(shpP)}</span>`:''}</div>`;
